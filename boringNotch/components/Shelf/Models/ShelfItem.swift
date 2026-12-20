@@ -147,9 +147,21 @@ struct ShelfItem: Identifiable, Codable, Equatable {
         guard case let .file(bookmarkData) = kind,
               let url = Bookmark(data: bookmarkData).resolvedURL else { return }
 
-        // Handle temporary files
-        if isTemporary || TemporaryFileStorageService.shared.isTemporaryDropURL(url) {
-            TemporaryFileStorageService.shared.removeTemporaryFileIfNeeded(at: url)
+        let storage = TemporaryFileStorageService.shared
+
+        // System-made drop copies (Caches/TemporaryDrop) may still be read by a
+        // drag destination, so they are deleted after a grace period, unless
+        // the same file has been added back to the shelf meanwhile.
+        if storage.isTemporaryDropURL(url) {
+            storage.scheduleTemporaryDropRemoval(at: url) { candidate in
+                await ShelfStateViewModel.shared.references(fileURL: candidate)
+            }
+            return
+        }
+
+        // Files the app wrote itself under NSTemporaryDirectory()
+        if isTemporary {
+            storage.removeTemporaryFileIfNeeded(at: url)
             return
         }
     }

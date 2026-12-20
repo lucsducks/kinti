@@ -15,8 +15,35 @@ enum TempFileType {
     case url(URL)
 }
 
-final class TemporaryFileStorageService {
+final class TemporaryFileStorageService: Sendable {
     static let shared = TemporaryFileStorageService()
+
+    /// Orphaned `TemporaryDrop` entries younger than this are never purged, so
+    /// a drop that is still being written (or another running instance's
+    /// not-yet-persisted item) is left alone.
+    static let defaultOrphanMinimumAge: TimeInterval = 6 * 60 * 60
+
+    /// `TemporaryDrop` copies of removed shelf items are deleted after this
+    /// delay, so a drag destination (Mail, AirDrop, …) that reads the file
+    /// lazily can still finish. Leftovers are caught by the startup purge.
+    static let defaultDeferredRemovalDelay: TimeInterval = 120
+
+    private let temporaryDropRootOverride: URL?
+    private let temporaryDirectoryOverride: URL?
+    private let orphanMinimumAge: TimeInterval
+    private let deferredRemovalDelay: TimeInterval
+
+    init(
+        temporaryDropRoot: URL? = nil,
+        temporaryDirectory: URL? = nil,
+        orphanMinimumAge: TimeInterval = TemporaryFileStorageService.defaultOrphanMinimumAge,
+        deferredRemovalDelay: TimeInterval = TemporaryFileStorageService.defaultDeferredRemovalDelay
+    ) {
+        self.temporaryDropRootOverride = temporaryDropRoot
+        self.temporaryDirectoryOverride = temporaryDirectory
+        self.orphanMinimumAge = orphanMinimumAge
+        self.deferredRemovalDelay = deferredRemovalDelay
+    }
 
     // MARK: - Public Interface
 
@@ -28,18 +55,22 @@ final class TemporaryFileStorageService {
         }
     }
 
+    /// Deletes `url` immediately, but only when it lives inside a directory
+    /// this service manages (`NSTemporaryDirectory()` or `Caches/TemporaryDrop`).
+    /// Empty parent folders are removed up to, never including, that root.
     func removeTemporaryFileIfNeeded(at url: URL) {
         guard let rootDirectory = managedTemporaryRoot(for: url) else {
             Log.shelf.debug("Attempted to remove temporary file outside temp directory: \(url.path)")
             return
         }
 
+        let rootDepth = canonicalComponents(of: rootDirectory).count
         do {
             try FileManager.default.removeItem(at: url)
             Log.shelf.debug("Deleted file: \(url.path)")
 
-            var folderURL = url.deletingLastPathComponent()
-            while folderURL.standardizedFileURL != rootDirectory.standardizedFileURL {
+            var folderURL = canonicalURL(of: url).deletingLastPathComponent()
+            while canonicalComponents(of: folderURL).count > rootDepth {
                 let contents = try FileManager.default.contentsOfDirectory(atPath: folderURL.path)
                 guard contents.isEmpty else {
                     Log.shelf.debug("Folder not deleted — it still contains \(contents.count) item(s).")
@@ -54,42 +85,94 @@ final class TemporaryFileStorageService {
         }
     }
 
+    /// Schedules deletion of a `TemporaryDrop` copy after `deferredRemovalDelay`.
+    /// `isStillReferenced` is asked right before deleting; if it returns true
+    /// (the file was added back to the shelf meanwhile) nothing is removed.
+    func scheduleTemporaryDropRemoval(
+        at url: URL,
+        isStillReferenced: @escaping @Sendable (URL) async -> Bool = { _ in false }
+    ) {
+        guard isTemporaryDropURL(url) else { return }
+        let delay = deferredRemovalDelay
+        Task.detached(priority: .utility) { [self] in
+            if delay > 0 {
+                try? await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
+            }
+            guard await !isStillReferenced(url) else {
+                Log.shelf.debug("Skipped deferred removal; file is referenced again: \(url.path)")
+                return
+            }
+            self.removeTemporaryFileIfNeeded(at: url)
+        }
+    }
+
     func isTemporaryDropURL(_ url: URL) -> Bool {
         guard let rootDirectory = temporaryDropDirectoryURL else { return false }
         return isDescendant(url, of: rootDirectory)
     }
 
-    func cleanupOrphanedTemporaryDropFiles(referencedURLs: [URL]) {
-        guard let rootDirectory = temporaryDropDirectoryURL else { return }
+    /// Removes top-level `TemporaryDrop` entries that no shelf item references.
+    ///
+    /// Fails closed: an entry is kept when its name appears anywhere in a
+    /// referenced path (even if the paths differ by symlinks, `/private`, or
+    /// case), when its age cannot be read, or when it is younger than
+    /// `orphanMinimumAge`. Callers must only pass a complete reference list.
+    /// - Returns: the number of entries removed.
+    @discardableResult
+    func cleanupOrphanedTemporaryDropFiles(referencedURLs: [URL], now: Date = Date()) -> Int {
+        guard let rootDirectory = temporaryDropDirectoryURL else { return 0 }
 
         var isDirectory: ObjCBool = false
         guard FileManager.default.fileExists(atPath: rootDirectory.path, isDirectory: &isDirectory),
               isDirectory.boolValue else {
-            return
+            return 0
         }
 
-        let referencedEntries = Set(referencedURLs.compactMap {
-            temporaryDropEntry(containing: $0, under: rootDirectory)?.standardizedFileURL.path
-        })
+        var protectedNames = Set<String>()
+        for url in referencedURLs {
+            for component in url.standardizedFileURL.pathComponents + canonicalComponents(of: url) {
+                protectedNames.insert(component.lowercased())
+            }
+        }
 
         let entries: [URL]
         do {
             entries = try FileManager.default.contentsOfDirectory(
                 at: rootDirectory,
-                includingPropertiesForKeys: nil
+                includingPropertiesForKeys: [.contentModificationDateKey, .creationDateKey],
+                options: []
             )
         } catch {
             Log.shelf.error("Failed to list temporary drop files: \(error.localizedDescription)")
-            return
+            return 0
         }
 
-        for entry in entries where !referencedEntries.contains(entry.standardizedFileURL.path) {
+        var removedCount = 0
+        var removedBytes: Int64 = 0
+        for entry in entries {
+            guard !protectedNames.contains(entry.lastPathComponent.lowercased()) else { continue }
+
+            let values = try? entry.resourceValues(forKeys: [.contentModificationDateKey, .creationDateKey])
+            guard let lastTouched = [values?.contentModificationDate, values?.creationDate].compactMap({ $0 }).max(),
+                  now.timeIntervalSince(lastTouched) >= orphanMinimumAge else {
+                continue
+            }
+
+            let size = allocatedSize(of: entry)
             do {
                 try FileManager.default.removeItem(at: entry)
+                removedCount += 1
+                removedBytes += size
             } catch {
                 Log.shelf.error("Failed to remove orphaned temporary drop at \(entry.path): \(error.localizedDescription)")
             }
         }
+
+        if removedCount > 0 {
+            let formatted = ByteCountFormatter.string(fromByteCount: removedBytes, countStyle: .file)
+            Log.shelf.notice("Purged \(removedCount) orphaned temporary drop(s), freeing \(formatted, privacy: .public)")
+        }
+        return removedCount
     }
 
     // MARK: - Private Implementation
@@ -155,39 +238,59 @@ final class TemporaryFileStorageService {
     }
 
     private var temporaryDropDirectoryURL: URL? {
-        FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first?
+        if let temporaryDropRootOverride { return temporaryDropRootOverride }
+        return FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first?
             .appendingPathComponent("TemporaryDrop", isDirectory: true)
     }
 
+    private var managedTemporaryDirectoryURL: URL {
+        temporaryDirectoryOverride ?? URL(fileURLWithPath: NSTemporaryDirectory(), isDirectory: true)
+    }
+
     private func managedTemporaryRoot(for url: URL) -> URL? {
-        let tempDirectory = URL(fileURLWithPath: NSTemporaryDirectory(), isDirectory: true)
-        if isDescendant(url, of: tempDirectory) {
-            return tempDirectory
-        }
+        // Most specific root first, so folder cleanup never climbs past it.
         if let temporaryDropDirectoryURL, isDescendant(url, of: temporaryDropDirectoryURL) {
             return temporaryDropDirectoryURL
+        }
+        let tempDirectory = managedTemporaryDirectoryURL
+        if isDescendant(url, of: tempDirectory) {
+            return tempDirectory
         }
         return nil
     }
 
+    /// Absolute path with `..`/`.` removed and symlinks resolved, so that
+    /// `/var/...` and `/private/var/...` compare equal.
+    private func canonicalURL(of url: URL) -> URL {
+        url.standardizedFileURL.resolvingSymlinksInPath().standardizedFileURL
+    }
+
+    private func canonicalComponents(of url: URL) -> [String] {
+        canonicalURL(of: url).pathComponents
+    }
+
+    /// Strict (case-sensitive) containment check on canonical paths. Used to
+    /// gate deletions, so any mismatch means "outside" and nothing is removed.
     private func isDescendant(_ url: URL, of rootDirectory: URL) -> Bool {
-        let pathComponents = url.standardizedFileURL.pathComponents
-        let rootComponents = rootDirectory.standardizedFileURL.pathComponents
+        let pathComponents = canonicalComponents(of: url)
+        let rootComponents = canonicalComponents(of: rootDirectory)
         return pathComponents.count > rootComponents.count
             && pathComponents.starts(with: rootComponents)
     }
 
-    private func temporaryDropEntry(containing url: URL, under rootDirectory: URL) -> URL? {
-        let pathComponents = url.standardizedFileURL.pathComponents
-        let rootComponents = rootDirectory.standardizedFileURL.pathComponents
-        guard pathComponents.count > rootComponents.count,
-              pathComponents.starts(with: rootComponents) else {
-            return nil
+    private func allocatedSize(of url: URL) -> Int64 {
+        let keys: [URLResourceKey] = [.totalFileAllocatedSizeKey, .isRegularFileKey]
+        if let values = try? url.resourceValues(forKeys: Set(keys)), values.isRegularFile == true {
+            return Int64(values.totalFileAllocatedSize ?? 0)
         }
-        return rootDirectory.appendingPathComponent(
-            pathComponents[rootComponents.count],
-            isDirectory: true
-        )
+        guard let enumerator = FileManager.default.enumerator(at: url, includingPropertiesForKeys: keys) else {
+            return 0
+        }
+        var total: Int64 = 0
+        for case let fileURL as URL in enumerator {
+            total += Int64((try? fileURL.resourceValues(forKeys: Set(keys)).totalFileAllocatedSize) ?? 0)
+        }
+        return total
     }
 
     private func createFile(at url: URL, data: Data) -> URL? {

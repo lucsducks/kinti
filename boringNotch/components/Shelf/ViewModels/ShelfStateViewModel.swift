@@ -27,17 +27,39 @@ final class ShelfStateViewModel: ObservableObject {
         let loadResult = ShelfPersistenceService.shared.load()
         items = loadResult.items
 
-        guard loadResult.isComplete else { return }
+        // Only purge orphaned drop copies when every persisted item was read
+        // and every file bookmark resolved; otherwise we cannot tell which
+        // copies are still referenced.
+        guard loadResult.isComplete else {
+            Log.shelf.notice("Skipping TemporaryDrop purge: shelf persistence incomplete")
+            return
+        }
 
         var referencedURLs: [URL] = []
         for item in items {
             guard case .file(let bookmarkData) = item.kind else { continue }
-            guard let url = Bookmark(data: bookmarkData).resolvedURL else { return }
+            guard let url = Bookmark(data: bookmarkData).resolvedURL else {
+                Log.shelf.notice("Skipping TemporaryDrop purge: a shelf bookmark did not resolve")
+                return
+            }
             referencedURLs.append(url)
         }
-        TemporaryFileStorageService.shared.cleanupOrphanedTemporaryDropFiles(
-            referencedURLs: referencedURLs
-        )
+
+        Task.detached(priority: .utility) {
+            TemporaryFileStorageService.shared.cleanupOrphanedTemporaryDropFiles(
+                referencedURLs: referencedURLs
+            )
+        }
+    }
+
+    /// True when some current shelf item resolves to `fileURL`.
+    func references(fileURL: URL) -> Bool {
+        let target = fileURL.standardizedFileURL.resolvingSymlinksInPath().path
+        return items.contains { item in
+            guard case .file(let bookmarkData) = item.kind,
+                  let url = Bookmark(data: bookmarkData).resolvedURL else { return false }
+            return url.standardizedFileURL.resolvingSymlinksInPath().path == target
+        }
     }
 
     private func schedulePersistence() {
