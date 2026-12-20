@@ -9,6 +9,14 @@ import Foundation
 import AppKit
 import UniformTypeIdentifiers
 
+/// Disk usage of the system-made drop copies in `Caches/TemporaryDrop`.
+struct TemporaryDropUsage: Equatable, Sendable {
+    let entryCount: Int
+    let bytes: Int64
+
+    static let empty = TemporaryDropUsage(entryCount: 0, bytes: 0)
+}
+
 enum TempFileType {
     case data(Data, suggestedName: String?)
     case text(String)
@@ -27,6 +35,10 @@ final class TemporaryFileStorageService: Sendable {
     /// delay, so a drag destination (Mail, AirDrop, …) that reads the file
     /// lazily can still finish. Leftovers are caught by the startup purge.
     static let defaultDeferredRemovalDelay: TimeInterval = 120
+
+    /// Minimum age for the user-triggered purge in Settings: short, but still
+    /// protects a drop whose copy is being written right now.
+    static let manualPurgeMinimumAge: TimeInterval = 5 * 60
 
     private let temporaryDropRootOverride: URL?
     private let temporaryDirectoryOverride: URL?
@@ -119,60 +131,59 @@ final class TemporaryFileStorageService: Sendable {
     /// `orphanMinimumAge`. Callers must only pass a complete reference list.
     /// - Returns: the number of entries removed.
     @discardableResult
-    func cleanupOrphanedTemporaryDropFiles(referencedURLs: [URL], now: Date = Date()) -> Int {
+    func cleanupOrphanedTemporaryDropFiles(
+        referencedURLs: [URL],
+        now: Date = Date(),
+        minimumAge: TimeInterval? = nil
+    ) -> Int {
         guard let rootDirectory = temporaryDropDirectoryURL else { return 0 }
+        return purgeUnreferencedEntries(
+            in: rootDirectory,
+            referencedURLs: referencedURLs,
+            now: now,
+            minimumAge: max(0, minimumAge ?? orphanMinimumAge),
+            label: "temporary drop",
+            isCandidate: { _ in true }
+        )
+    }
 
-        var isDirectory: ObjCBool = false
-        guard FileManager.default.fileExists(atPath: rootDirectory.path, isDirectory: &isDirectory),
-              isDirectory.boolValue else {
-            return 0
+    /// Removes the app's own leftovers in `NSTemporaryDirectory()`: the
+    /// `<UUID>/` folders written for dropped data, text and links, and the
+    /// `zip_<UUID>/` folders made for sharing. Anything else there belongs
+    /// to the system or other code and is never touched. Same fail-closed
+    /// rules as the `TemporaryDrop` purge.
+    @discardableResult
+    func cleanupOrphanedTemporaryDirectoryFiles(
+        referencedURLs: [URL],
+        now: Date = Date(),
+        minimumAge: TimeInterval? = nil
+    ) -> Int {
+        purgeUnreferencedEntries(
+            in: managedTemporaryDirectoryURL,
+            referencedURLs: referencedURLs,
+            now: now,
+            minimumAge: max(0, minimumAge ?? orphanMinimumAge),
+            label: "temporary file",
+            isCandidate: Self.isAppTemporaryEntryName
+        )
+    }
+
+    /// True for `<UUID>` and `zip_<UUID>`, the only names this service creates.
+    static func isAppTemporaryEntryName(_ name: String) -> Bool {
+        let uuidPart = name.hasPrefix("zip_") ? String(name.dropFirst(4)) : name
+        return UUID(uuidString: uuidPart) != nil
+    }
+
+    /// Number of top-level entries in `TemporaryDrop` and their allocated size.
+    func temporaryDropUsage() -> TemporaryDropUsage {
+        guard let rootDirectory = temporaryDropDirectoryURL,
+              let entries = try? FileManager.default.contentsOfDirectory(
+                at: rootDirectory, includingPropertiesForKeys: nil
+              ) else {
+            return .empty
         }
-
-        var protectedNames = Set<String>()
-        for url in referencedURLs {
-            for component in url.standardizedFileURL.pathComponents + canonicalComponents(of: url) {
-                protectedNames.insert(component.lowercased())
-            }
-        }
-
-        let entries: [URL]
-        do {
-            entries = try FileManager.default.contentsOfDirectory(
-                at: rootDirectory,
-                includingPropertiesForKeys: [.contentModificationDateKey, .creationDateKey],
-                options: []
-            )
-        } catch {
-            Log.shelf.error("Failed to list temporary drop files: \(error.localizedDescription)")
-            return 0
-        }
-
-        var removedCount = 0
-        var removedBytes: Int64 = 0
-        for entry in entries {
-            guard !protectedNames.contains(entry.lastPathComponent.lowercased()) else { continue }
-
-            let values = try? entry.resourceValues(forKeys: [.contentModificationDateKey, .creationDateKey])
-            guard let lastTouched = [values?.contentModificationDate, values?.creationDate].compactMap({ $0 }).max(),
-                  now.timeIntervalSince(lastTouched) >= orphanMinimumAge else {
-                continue
-            }
-
-            let size = allocatedSize(of: entry)
-            do {
-                try FileManager.default.removeItem(at: entry)
-                removedCount += 1
-                removedBytes += size
-            } catch {
-                Log.shelf.error("Failed to remove orphaned temporary drop at \(entry.path): \(error.localizedDescription)")
-            }
-        }
-
-        if removedCount > 0 {
-            let formatted = ByteCountFormatter.string(fromByteCount: removedBytes, countStyle: .file)
-            Log.shelf.notice("Purged \(removedCount) orphaned temporary drop(s), freeing \(formatted, privacy: .public)")
-        }
-        return removedCount
+        let bytes = entries.reduce(Int64(0)) { $0 + allocatedSize(of: $1) }
+        return TemporaryDropUsage(entryCount: entries.count, bytes: bytes)
     }
 
     // MARK: - Private Implementation
@@ -235,6 +246,71 @@ final class TemporaryFileStorageService: Sendable {
                 return nil
             }
         }
+    }
+
+    /// Shared purge loop. An entry is removed only if `isCandidate` accepts
+    /// its name, no referenced path mentions it, and its newest date is at
+    /// least `minimumAge` old.
+    private func purgeUnreferencedEntries(
+        in rootDirectory: URL,
+        referencedURLs: [URL],
+        now: Date,
+        minimumAge: TimeInterval,
+        label: String,
+        isCandidate: (String) -> Bool
+    ) -> Int {
+        var isDirectory: ObjCBool = false
+        guard FileManager.default.fileExists(atPath: rootDirectory.path, isDirectory: &isDirectory),
+              isDirectory.boolValue else {
+            return 0
+        }
+
+        var protectedNames = Set<String>()
+        for url in referencedURLs {
+            for component in url.standardizedFileURL.pathComponents + canonicalComponents(of: url) {
+                protectedNames.insert(component.lowercased())
+            }
+        }
+
+        let entries: [URL]
+        do {
+            entries = try FileManager.default.contentsOfDirectory(
+                at: rootDirectory,
+                includingPropertiesForKeys: [.contentModificationDateKey, .creationDateKey],
+                options: []
+            )
+        } catch {
+            Log.shelf.error("Failed to list \(label, privacy: .public) entries: \(error.localizedDescription)")
+            return 0
+        }
+
+        var removedCount = 0
+        var removedBytes: Int64 = 0
+        for entry in entries {
+            let name = entry.lastPathComponent
+            guard isCandidate(name), !protectedNames.contains(name.lowercased()) else { continue }
+
+            let values = try? entry.resourceValues(forKeys: [.contentModificationDateKey, .creationDateKey])
+            guard let lastTouched = [values?.contentModificationDate, values?.creationDate].compactMap({ $0 }).max(),
+                  now.timeIntervalSince(lastTouched) >= minimumAge else {
+                continue
+            }
+
+            let size = allocatedSize(of: entry)
+            do {
+                try FileManager.default.removeItem(at: entry)
+                removedCount += 1
+                removedBytes += size
+            } catch {
+                Log.shelf.error("Failed to remove orphaned \(label, privacy: .public) at \(entry.path): \(error.localizedDescription)")
+            }
+        }
+
+        if removedCount > 0 {
+            let formatted = ByteCountFormatter.string(fromByteCount: removedBytes, countStyle: .file)
+            Log.shelf.notice("Purged \(removedCount) orphaned \(label, privacy: .public)(s), freeing \(formatted, privacy: .public)")
+        }
+        return removedCount
     }
 
     private var temporaryDropDirectoryURL: URL? {

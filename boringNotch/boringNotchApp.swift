@@ -64,6 +64,9 @@ struct DynamicNotchApp: App {
         // Initialize the settings window controller with the updater controller
         SettingsWindowController.shared.setUpdaterController(updaterController)
 
+        // Unit tests only need the binary loaded; skip migration and updates.
+        guard !AppRuntime.isHostingUnitTests else { return }
+
         let updaterController = self.updaterController
         Task { @MainActor in
             let sourceURL = Bundle.main.bundleURL
@@ -134,6 +137,8 @@ final class BoringSparkleUpdaterDelegate: NSObject, SPUUpdaterDelegate {
 /// All notch-window / per-screen view-model / drag-detector lifecycle lives
 /// in `NotchWindowManager` (see managers/NotchWindowManager.swift).
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    /// True once launch setup ran; termination cleanup is skipped otherwise.
+    private var didSetUpApplication = false
     let camera = CameraModel()
     var statusItem: NSStatusItem?
     @ObservedObject var coordinator = BoringViewCoordinator.shared
@@ -169,6 +174,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationWillTerminate(_ notification: Notification) {
         if LegacyAppBundleMigration.isRelaunching { return }
+        // Tests, duplicates and instances still waiting for a relaunch never
+        // set anything up; touching the shelf here would load (and purge) it,
+        // and flushing a stale copy would overwrite the running instance's.
+        guard didSetUpApplication else { return }
 
         // Flush debounced shelf persistence to avoid losing recent changes
         ShelfStateViewModel.shared.flushSync()
@@ -212,6 +221,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        if AppRuntime.isHostingUnitTests {
+            Log.app.notice("Hosting unit tests; skipping launch setup")
+            return
+        }
+
+        MainActor.assumeIsolated {
+            guard let other = SingleInstanceGuard.otherRunningInstance() else {
+                setUpApplication()
+                return
+            }
+            // Probably a relaunch: give the old instance time to quit.
+            Task { @MainActor [weak self] in
+                if await SingleInstanceGuard.waitForExit(of: other) {
+                    self?.setUpApplication()
+                } else {
+                    SingleInstanceGuard.quitAsDuplicate(keeping: other)
+                }
+            }
+        }
+    }
+
+    private func setUpApplication() {
+        didSetUpApplication = true
         SettingsWindowController.shared.setCamera(camera)
         migrateDisplayModeIfNeeded()
 
@@ -480,5 +512,49 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         onboardingWindowController?.window?.level = .floating
         onboardingWindowController?.window?.makeKeyAndOrderFront(nil)
         onboardingWindowController?.window?.orderFrontRegardless()
+    }
+}
+
+/// Detects when the app binary is only hosting unit tests, so launch-time
+/// side effects (notch windows, updater, bundle migration, onboarding, shelf
+/// loading and cache purges on the real container) are skipped.
+enum AppRuntime {
+    static let isHostingUnitTests: Bool = {
+        let environment = ProcessInfo.processInfo.environment
+        return environment["XCTestConfigurationFilePath"] != nil
+            || environment["XCTestBundlePath"] != nil
+            || environment["XCTestSessionIdentifier"] != nil
+    }()
+}
+
+/// Keeps a single Boring Notch running. Two instances would draw two notches
+/// and race on the same shelf file and caches. A relaunch (Restart button,
+/// bundle migration, updater) starts the new copy before the old one quits,
+/// so a newcomer first waits for the other instance to exit.
+@MainActor
+enum SingleInstanceGuard {
+    /// How long a new instance waits for an older one to quit (relaunch).
+    static let relaunchGracePeriod: Duration = .seconds(10)
+
+    static func otherRunningInstance() -> NSRunningApplication? {
+        guard let bundleIdentifier = Bundle.main.bundleIdentifier else { return nil }
+        let currentPID = ProcessInfo.processInfo.processIdentifier
+        return NSRunningApplication.runningApplications(withBundleIdentifier: bundleIdentifier)
+            .first { $0.processIdentifier != currentPID && !$0.isTerminated }
+    }
+
+    /// Waits until `other` exits or the grace period ends.
+    /// - Returns: true when the other instance is gone.
+    static func waitForExit(of other: NSRunningApplication) async -> Bool {
+        let deadline = ContinuousClock.now.advanced(by: relaunchGracePeriod)
+        while !other.isTerminated, ContinuousClock.now < deadline {
+            try? await Task.sleep(for: .milliseconds(200))
+        }
+        return other.isTerminated
+    }
+
+    static func quitAsDuplicate(keeping other: NSRunningApplication) {
+        Log.app.notice("Another Boring Notch is already running (pid \(other.processIdentifier, privacy: .public)); quitting this instance")
+        NSApplication.shared.terminate(nil)
     }
 }

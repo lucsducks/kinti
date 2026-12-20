@@ -35,21 +35,40 @@ final class ShelfStateViewModel: ObservableObject {
             return
         }
 
+        guard let referencedURLs = referencedFileURLs() else { return }
+
+        Task.detached(priority: .utility) {
+            let storage = TemporaryFileStorageService.shared
+            storage.cleanupOrphanedTemporaryDropFiles(referencedURLs: referencedURLs)
+            storage.cleanupOrphanedTemporaryDirectoryFiles(referencedURLs: referencedURLs)
+        }
+    }
+
+    /// File URLs of every current shelf item, or nil when some bookmark does
+    /// not resolve (then no purge may run, because a copy could be in use).
+    private func referencedFileURLs() -> [URL]? {
         var referencedURLs: [URL] = []
         for item in items {
             guard case .file(let bookmarkData) = item.kind else { continue }
             guard let url = Bookmark(data: bookmarkData).resolvedURL else {
                 Log.shelf.notice("Skipping TemporaryDrop purge: a shelf bookmark did not resolve")
-                return
+                return nil
             }
             referencedURLs.append(url)
         }
+        return referencedURLs
+    }
 
-        Task.detached(priority: .utility) {
-            TemporaryFileStorageService.shared.cleanupOrphanedTemporaryDropFiles(
-                referencedURLs: referencedURLs
-            )
-        }
+    /// User-triggered purge from Settings. Copies referenced by shelf items
+    /// are kept; returns nil when the purge was skipped for safety.
+    func purgeUnusedTemporaryDropCopies() async -> Int? {
+        guard let referencedURLs = referencedFileURLs() else { return nil }
+        return await Task.detached(priority: .userInitiated) {
+            let storage = TemporaryFileStorageService.shared
+            let age = TemporaryFileStorageService.manualPurgeMinimumAge
+            return storage.cleanupOrphanedTemporaryDropFiles(referencedURLs: referencedURLs, minimumAge: age)
+                + storage.cleanupOrphanedTemporaryDirectoryFiles(referencedURLs: referencedURLs, minimumAge: age)
+        }.value
     }
 
     /// True when some current shelf item resolves to `fileURL`.

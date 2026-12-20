@@ -24,7 +24,7 @@ extension NSItemProvider {
 
     /// Loads raw data for the given type identifier
     func loadData() async -> Data? {
-        NSLog(String(describing: self.registeredTypeIdentifiers))
+        Log.shelf.debug("loadData types: \(self.registeredTypeIdentifiers.joined(separator: ","), privacy: .public)")
         guard hasItemConformingToTypeIdentifier(UTType.data.identifier) else { return nil }
         return await withCheckedContinuation { (cont: CheckedContinuation<Data?, Never>) in
             loadItem(forTypeIdentifier: UTType.data.identifier, options: nil) { item, error in

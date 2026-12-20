@@ -13,6 +13,9 @@ struct ShelfSettingsView: View {
     @Default(.quickShareProvider) var quickShareProvider
     @Default(.expandedDragDetection) var expandedDragDetection: Bool
     @StateObject private var quickShareService = QuickShareService.shared
+    @State private var dropUsage: TemporaryDropUsage?
+    @State private var isPurgingDrops = false
+    @State private var purgeSkipped = false
 
     private var selectedProvider: QuickShareProvider? {
         quickShareService.availableProviders.first(where: { $0.id == quickShareProvider })
@@ -47,6 +50,38 @@ struct ShelfSettingsView: View {
                 }
             } header: {
                 Text("General")
+            }
+
+            Section {
+                HStack {
+                    Text("Copies of dropped files")
+                    Spacer()
+                    if let dropUsage {
+                        Text(dropUsageDescription(dropUsage))
+                            .foregroundColor(.secondary)
+                            .monospacedDigit()
+                    } else {
+                        ProgressView().controlSize(.small)
+                    }
+                }
+                Button {
+                    Task { await purgeUnusedDrops() }
+                } label: {
+                    if isPurgingDrops {
+                        ProgressView().controlSize(.small)
+                    } else {
+                        Text("Remove unused copies")
+                    }
+                }
+                .disabled(isPurgingDrops || (dropUsage?.entryCount ?? 0) == 0)
+            } header: {
+                Text("Storage")
+            } footer: {
+                Text(purgeSkipped
+                     ? "Nothing was removed because a shelf item could not be located. Remove missing items and try again."
+                     : "Some apps hand over a copy of each dropped file. Copies still on the shelf, or created in the last few minutes, are never removed.")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
             }
 
             Section {
@@ -105,5 +140,25 @@ struct ShelfSettingsView: View {
         }
         .accentColor(.effectiveAccent)
         .navigationTitle("Shelf")
+        .task { await refreshDropUsage() }
+    }
+
+    private func dropUsageDescription(_ usage: TemporaryDropUsage) -> String {
+        let size = ByteCountFormatter.string(fromByteCount: usage.bytes, countStyle: .file)
+        return String(localized: "\(usage.entryCount) items · \(size)")
+    }
+
+    private func refreshDropUsage() async {
+        dropUsage = await Task.detached(priority: .utility) {
+            TemporaryFileStorageService.shared.temporaryDropUsage()
+        }.value
+    }
+
+    private func purgeUnusedDrops() async {
+        isPurgingDrops = true
+        defer { isPurgingDrops = false }
+        let removed = await ShelfStateViewModel.shared.purgeUnusedTemporaryDropCopies()
+        purgeSkipped = removed == nil
+        await refreshDropUsage()
     }
 }

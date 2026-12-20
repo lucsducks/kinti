@@ -191,6 +191,59 @@ final class TemporaryDropCleanupTests: XCTestCase {
         XCTAssertEqual(makeService().cleanupOrphanedTemporaryDropFiles(referencedURLs: []), 0)
     }
 
+    func testPurgeMinimumAgeOverride() throws {
+        // Default minimum age (3 days) keeps a 2-day-old orphan...
+        let service = makeService(minimumAge: 3 * 24 * 60 * 60)
+        let orphan = try makeDrop(entry: "ORPHAN")
+        XCTAssertEqual(service.cleanupOrphanedTemporaryDropFiles(referencedURLs: []), 0)
+        XCTAssertTrue(exists(orphan))
+
+        // ...while the shorter Settings override removes it.
+        XCTAssertEqual(service.cleanupOrphanedTemporaryDropFiles(referencedURLs: [], minimumAge: 60), 1)
+        XCTAssertFalse(exists(orphan))
+    }
+
+    // MARK: - Usage (Settings)
+
+    func testUsageCountsEntriesAndBytes() throws {
+        let service = makeService()
+        XCTAssertEqual(service.temporaryDropUsage().entryCount, 0)
+        try makeDrop(entry: "A")
+        try makeDrop(entry: "B")
+
+        let usage = service.temporaryDropUsage()
+        XCTAssertEqual(usage.entryCount, 2)
+        XCTAssertGreaterThan(usage.bytes, 0)
+    }
+
+    // MARK: - Temporary directory purge
+
+    func testAppTemporaryEntryNames() {
+        XCTAssertTrue(TemporaryFileStorageService.isAppTemporaryEntryName(UUID().uuidString))
+        XCTAssertTrue(TemporaryFileStorageService.isAppTemporaryEntryName("zip_\(UUID().uuidString)"))
+        XCTAssertFalse(TemporaryFileStorageService.isAppTemporaryEntryName("com.apple.SwiftUI.filePromises"))
+        XCTAssertFalse(TemporaryFileStorageService.isAppTemporaryEntryName("zip_notauuid"))
+    }
+
+    func testTemporaryDirectoryPurgeOnlyTouchesOwnOldUnreferencedEntries() throws {
+        let service = makeService()
+        let referenced = try makeDrop(entry: UUID().uuidString, in: tempRoot)
+        let orphan = try makeDrop(entry: UUID().uuidString, in: tempRoot)
+        let zipOrphan = try makeDrop(entry: "zip_\(UUID().uuidString)", in: tempRoot)
+        let young = try makeDrop(entry: UUID().uuidString, in: tempRoot, aged: false)
+        let foreign = try makeDrop(entry: "com.apple.SomethingElse", in: tempRoot)
+
+        let removed = service.cleanupOrphanedTemporaryDirectoryFiles(referencedURLs: [referenced])
+
+        XCTAssertEqual(removed, 2)
+        XCTAssertTrue(exists(referenced))
+        XCTAssertFalse(exists(orphan))
+        XCTAssertFalse(exists(zipOrphan))
+        XCTAssertTrue(exists(young))
+        XCTAssertTrue(exists(foreign), "names the service did not create are never touched")
+        XCTAssertTrue(exists(dropRoot), "the TemporaryDrop root is not inside the temp root")
+    }
+
     // MARK: - Deferred removal
 
     func testDeferredRemovalDeletesUnreferencedCopy() async throws {
