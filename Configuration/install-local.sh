@@ -65,4 +65,7 @@ if [ -e "$TARGET" ]; then
 	mv "$TARGET" "$HOME/.Trash/$APP_NAME $(date +%Y%m%d%H%M%S).app"
 fi
 ditto "$APP" "$TARGET"
+# macOS caches icons by app; without this an old one can linger.
+/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$TARGET" || true
+touch "$TARGET"
 echo "Installed: $TARGET"
