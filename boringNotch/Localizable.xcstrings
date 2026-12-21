@@ -3729,125 +3729,131 @@
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Boring Notch"
+            "value" : "Kinti"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Boring Notch"
+            "value" : "Kinti"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Boring Notch"
+            "value" : "Kinti"
           }
         },
         "en-GB" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Boring Notch"
+            "value" : "Kinti"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Boring Notch"
+            "value" : "Kinti"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Boring Notch"
+            "value" : "Kinti"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Boring Notch"
+            "value" : "Kinti"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Boring Notch"
+            "value" : "Kinti"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Boring Notch"
+            "value" : "Kinti"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Boring Notch"
+            "value" : "Kinti"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Boring Notch"
+            "value" : "Kinti"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Boring Notch"
+            "value" : "Kinti"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Boring Notch"
+            "value" : "Kinti"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Boring Notch"
+            "value" : "Kinti"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Boring Notch"
+            "value" : "Kinti"
           }
         },
         "zh-Hant-HK" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Boring Notch"
+            "value" : "Kinti"
           }
         }
       }
     },
     "Boring Notch can analyze the audio playing from your music app to draw a live FFT waveform in the notch, with only a minimal impact on CPU usage." : {
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kinti can analyze the audio playing from your music app to draw a live FFT waveform in the notch, with only a minimal impact on CPU usage."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Boring Notch puede analizar el audio de tu app de música para dibujar en el notch una onda FFT en vivo, con un impacto mínimo en el uso de CPU."
+            "value" : "Kinti puede analizar el audio de tu app de música para dibujar en el notch una onda FFT en vivo, con un impacto mínimo en el uso de CPU."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Boring Notch peut analyser la lecture audio depuis votre application musicale pour animer dans l'encoche la forme d'onde FFT en temps réel, avec un impact minimal sur l'utilisation du processeur."
+            "value" : "Kinti peut analyser la lecture audio depuis votre application musicale pour animer dans l'encoche la forme d'onde FFT en temps réel, avec un impact minimal sur l'utilisation du processeur."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Boring Notch kan de audio analyseren die via je muziek-app wordt afgespeeld om een live FFT-golfvorm in de inkeping weer te geven, met slechts een minimale invloed op het CPU-gebruik."
+            "value" : "Kinti kan de audio analyseren die via je muziek-app wordt afgespeeld om een live FFT-golfvorm in de inkeping weer te geven, met slechts een minimale invloed op het CPU-gebruik."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Boring Notch может анализировать воспроизведение звука из вашего музыкального приложения, чтобы нарисовать форму звука живого FFT в вырезе, при минимальном влиянии на использование ЦП."
+            "value" : "Kinti может анализировать воспроизведение звука из вашего музыкального приложения, чтобы нарисовать форму звука живого FFT в вырезе, при минимальном влиянии на использование ЦП."
           }
         }
       }
@@ -3858,129 +3864,147 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Boring Notch kann im Hintergrund nach Updates suchen. Sie können jederzeit auch manuell über die Menüleiste nach Updates suchen."
+            "value" : "Kinti kann im Hintergrund nach Updates suchen. Sie können jederzeit auch manuell über die Menüleiste nach Updates suchen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kinti can check for updates in the background. You can still check manually from the menu bar at any time."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Boring Notch puede comprobar si hay actualizaciones en segundo plano. Puede comprobar manualmente desde la barra del menú en cualquier momento."
+            "value" : "Kinti puede comprobar si hay actualizaciones en segundo plano. Puede comprobar manualmente desde la barra del menú en cualquier momento."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Boring Notch peut vérifier les mises à jour en arrière-plan. Vous pouvez toujours vérifier manuellement à partir de la barre de menus à tout moment."
+            "value" : "Kinti peut vérifier les mises à jour en arrière-plan. Vous pouvez toujours vérifier manuellement à partir de la barre de menus à tout moment."
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Boring notch יכול לבדוק עדכונים ברקע. אתה עדיין יכול בכל עת לבדוק ידנית בשורת התפריט."
+            "value" : "Kinti יכול לבדוק עדכונים ברקע. אתה עדיין יכול בכל עת לבדוק ידנית בשורת התפריט."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Boring Notch può controllare gli aggiornamenti in background. È comunque possibile controllare manualmente dalla barra dei menu in qualsiasi momento."
+            "value" : "Kinti può controllare gli aggiornamenti in background. È comunque possibile controllare manualmente dalla barra dei menu in qualsiasi momento."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Boring Notchはバックグラウンドでアップデートを確認します。また、メニューバーからいつでも確認することもできます。"
+            "value" : "Kintiはバックグラウンドでアップデートを確認します。また、メニューバーからいつでも確認することもできます。"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Boring Notch kan op de achtergrond controleren of er updates beschikbaar zijn. Je kunt dit op elk moment ook handmatig controleren via de menubalk."
+            "value" : "Kinti kan op de achtergrond controleren of er updates beschikbaar zijn. Je kunt dit op elk moment ook handmatig controleren via de menubalk."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O Boring Notch pode verificar atualizações em segundo plano. Mesmo assim, você ainda pode verificar manualmente a partir da barra de menus a qualquer momento."
+            "value" : "O Kinti pode verificar atualizações em segundo plano. Mesmo assim, você ainda pode verificar manualmente a partir da barra de menus a qualquer momento."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Boring Notch может проверить наличие обновлений в фоновом режиме. Вы все еще можете вручную проверить в строке меню в любое время."
+            "value" : "Kinti может проверить наличие обновлений в фоновом режиме. Вы все еще можете вручную проверить в строке меню в любое время."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Boring Notch arka planda güncellemeleri denetleyebilir. Güncellemeleri menü çubuğundan istediğiniz zaman denetleyebilirsiniz."
+            "value" : "Kinti arka planda güncellemeleri denetleyebilir. Güncellemeleri menü çubuğundan istediğiniz zaman denetleyebilirsiniz."
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Boring Notch може перевіряти наявність оновлень у фоновому режимі. Ви також можете в будь-який момент перевірити їх вручну через інструментальну панель."
+            "value" : "Kinti може перевіряти наявність оновлень у фоновому режимі. Ви також можете в будь-який момент перевірити їх вручну через інструментальну панель."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Boring Notch 可以在后台检查更新。你也可以随时通过菜单栏手动检查。"
+            "value" : "Kinti 可以在后台检查更新。你也可以随时通过菜单栏手动检查。"
           }
         }
       }
     },
     "Boring Notch can show all your upcoming events in one place. Access to your calendar is needed to display your schedule." : {
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kinti can show all your upcoming events in one place. Access to your calendar is needed to display your schedule."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Boring Notch puede mostrar todos tus próximos eventos en un solo lugar. Necesita acceso a tu calendario para mostrar tu agenda."
+            "value" : "Kinti puede mostrar todos tus próximos eventos en un solo lugar. Necesita acceso a tu calendario para mostrar tu agenda."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Boring Notch peut afficher tous vos événements à venir en un seul endroit. L'accès à votre calendrier est nécessaire pour afficher votre planning."
+            "value" : "Kinti peut afficher tous vos événements à venir en un seul endroit. L'accès à votre calendrier est nécessaire pour afficher votre planning."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Boring Notch kan al je aankomende afspraken op één plek weergeven. Toegang tot je agenda is nodig om je planning weer te geven."
+            "value" : "Kinti kan al je aankomende afspraken op één plek weergeven. Toegang tot je agenda is nodig om je planning weer te geven."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Boring Notch может показать все ваши предстоящие события в одном месте. Доступ к календарю необходим для отображения вашего графика."
+            "value" : "Kinti может показать все ваши предстоящие события в одном месте. Доступ к календарю необходим для отображения вашего графика."
           }
         }
       }
     },
     "Boring Notch can show your scheduled reminders alongside your calendar events. Access to Reminders is needed to display your reminders." : {
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kinti can show your scheduled reminders alongside your calendar events. Access to Reminders is needed to display your reminders."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Boring Notch puede mostrar tus recordatorios junto a los eventos del calendario. Necesita acceso a Recordatorios para mostrarlos."
+            "value" : "Kinti puede mostrar tus recordatorios junto a los eventos del calendario. Necesita acceso a Recordatorios para mostrarlos."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Boring Notch peut afficher vos rappels programmés à côté des événements de votre calendrier. L'accès aux rappels est nécessaire pour afficher vos rappels."
+            "value" : "Kinti peut afficher vos rappels programmés à côté des événements de votre calendrier. L'accès aux rappels est nécessaire pour afficher vos rappels."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Boring Notch kan je geplande herinneringen naast je agenda-afspraken weergeven. Toegang tot 'Herinneringen' is nodig om je herinneringen weer te geven."
+            "value" : "Kinti kan je geplande herinneringen naast je agenda-afspraken weergeven. Toegang tot 'Herinneringen' is nodig om je herinneringen weer te geven."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Boring Notch может отображать ваши запланированные напоминания вместе с событиями календаря. Доступ к Напоминаниям необходим для их отображения."
+            "value" : "Kinti может отображать ваши запланированные напоминания вместе с событиями календаря. Доступ к Напоминаниям необходим для их отображения."
           }
         }
       }
@@ -3991,71 +4015,77 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Boring Notch could not verify Now Playing. Try again, or reopen the app if it keeps happening."
+            "value" : "Kinti could not verify Now Playing. Try again, or reopen the app if it keeps happening."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Boring Notch no pudo verificar la Reproduciendo Ahora. Inténtalo de nuevo o vuelve a abrir la aplicación si sigue sucediendo."
+            "value" : "Kinti no pudo verificar la Reproduciendo Ahora. Inténtalo de nuevo o vuelve a abrir la aplicación si sigue sucediendo."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Boring Notch n'a pas pu vérifier « À l'écoute ». Essayez à nouveau, ou rouvrez l'application si cela continue de se produire."
+            "value" : "Kinti n'a pas pu vérifier « À l'écoute ». Essayez à nouveau, ou rouvrez l'application si cela continue de se produire."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Boring Notch kon niet controleren of ‘Huidig onderdeel’ beschikbaar is. Probeer het opnieuw of open de app opnieuw als het probleem blijft optreden."
+            "value" : "Kinti kon niet controleren of ‘Huidig onderdeel’ beschikbaar is. Probeer het opnieuw of open de app opnieuw als het probleem blijft optreden."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O Boring Notch não pôde verificar a Reprodução agora. Tente novamente ou reabra o aplicativo se continuar acontecendo."
+            "value" : "O Kinti não pôde verificar a Reprodução agora. Tente novamente ou reabra o aplicativo se continuar acontecendo."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Boring Notch не смог проверить воспроизведение. Попробуйте еще раз или перезапустите приложение, если это повторится."
+            "value" : "Kinti не смог проверить воспроизведение. Попробуйте еще раз или перезапустите приложение, если это повторится."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Boring Notch, Şu An Çalınan içeriği doğrulayamadı. Tekrar deneyin, sorun sürerse uygulamayı kapatıp yeniden açın."
+            "value" : "Kinti, Şu An Çalınan içeriği doğrulayamadı. Tekrar deneyin, sorun sürerse uygulamayı kapatıp yeniden açın."
           }
         }
       }
     },
     "Boring Notch includes a mirror feature that lets you quickly check your appearance using your camera, right from the notch. Camera access is required only to show this live preview. You can turn the mirror feature on or off at any time in the app." : {
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kinti includes a mirror feature that lets you quickly check your appearance using your camera, right from the notch. Camera access is required only to show this live preview. You can turn the mirror feature on or off at any time in the app."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Boring Notch incluye un espejo para que revises rápidamente tu aspecto con la cámara, directamente desde el notch. El acceso a la cámara solo se usa para esta vista en vivo. Puedes activar o desactivar el espejo cuando quieras en la app."
+            "value" : "Kinti incluye un espejo para que revises rápidamente tu aspecto con la cámara, directamente desde el notch. El acceso a la cámara solo se usa para esta vista en vivo. Puedes activar o desactivar el espejo cuando quieras en la app."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Boring Notch comprend une fonction de miroir qui vous permet de vérifier rapidement votre apparence à l'aide de votre caméra, directement depuis l'encoche. L'accès à la caméra n'est nécessaire que pour afficher cet aperçu en direct. Vous pouvez activer ou désactiver la fonction miroir à tout moment dans l'application."
+            "value" : "Kinti comprend une fonction de miroir qui vous permet de vérifier rapidement votre apparence à l'aide de votre caméra, directement depuis l'encoche. L'accès à la caméra n'est nécessaire que pour afficher cet aperçu en direct. Vous pouvez activer ou désactiver la fonction miroir à tout moment dans l'application."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Boring Notch bevat een spiegel-functie waarmee je snel je uiterlijk kunt controleren met je camera, rechtstreeks vanuit de inkeping. Toegang tot de camera is alleen nodig om dit live voorbeeld weer te geven. Je kunt de spiegel-functie op elk moment vanuit de app in- of uitschakelen."
+            "value" : "Kinti bevat een spiegel-functie waarmee je snel je uiterlijk kunt controleren met je camera, rechtstreeks vanuit de inkeping. Toegang tot de camera is alleen nodig om dit live voorbeeld weer te geven. Je kunt de spiegel-functie op elk moment vanuit de app in- of uitschakelen."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "В Boring Notch имеется зеркало, которое позволяет быстро проверить ваш внешний вид с помощью вашей камеры прямо в вырезе. Доступ к камере требуется только для отображения этого предварительного просмотра в реальном времени. Вы можете включить или выключить функцию зеркала в любое время в приложении."
+            "value" : "В Kinti имеется зеркало, которое позволяет быстро проверить ваш внешний вид с помощью вашей камеры прямо в вырезе. Доступ к камере требуется только для отображения этого предварительного просмотра в реальном времени. Вы можете включить или выключить функцию зеркала в любое время в приложении."
           }
         }
       }
@@ -4066,77 +4096,83 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Boring Notch lost its Now Playing connection. Reconnecting automatically..."
+            "value" : "Kinti lost its Now Playing connection. Reconnecting automatically..."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Boring Notch perdió la conexión con la Reproduciendo Ahora. Reconectando automáticamente..."
+            "value" : "Kinti perdió la conexión con la Reproduciendo Ahora. Reconectando automáticamente..."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Boring Notch a perdu le lien avec « À l'écoute ». Reconnexion en cours..."
+            "value" : "Kinti a perdu le lien avec « À l'écoute ». Reconnexion en cours..."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Boring Notch ha perso la connessione alla Riproduzione in corso. Riconessione automatica..."
+            "value" : "Kinti ha perso la connessione alla Riproduzione in corso. Riconessione automatica..."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Boring Notch heeft de verbinding met ‘Huidig onderdeel’ verloren. Er wordt automatisch opnieuw verbinding gemaakt..."
+            "value" : "Kinti heeft de verbinding met ‘Huidig onderdeel’ verloren. Er wordt automatisch opnieuw verbinding gemaakt..."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Boring Notch perdeu sua conexão com reproduzindo agora. Reconectando automaticamente..."
+            "value" : "Kinti perdeu sua conexão com reproduzindo agora. Reconectando automaticamente..."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Boring Notch потерял соединение с воспроизведением. Автоматическое переподключение..."
+            "value" : "Kinti потерял соединение с воспроизведением. Автоматическое переподключение..."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Boring Notch, Şu An Çalınıyor bağlantısını kaybetti. Otomatik olarak yeniden bağlanılıyor..."
+            "value" : "Kinti, Şu An Çalınıyor bağlantısını kaybetti. Otomatik olarak yeniden bağlanılıyor..."
           }
         }
       }
     },
     "Boring Notch Settings" : {
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kinti Settings"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ajustes de Boring Notch"
+            "value" : "Ajustes de Kinti"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Réglages Boring Notch"
+            "value" : "Réglages Kinti"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Boring Notch instellingen"
+            "value" : "Kinti instellingen"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Настройки Boring Notch"
+            "value" : "Настройки Kinti"
           }
         }
       }
@@ -4147,31 +4183,31 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Boring Notch's Now Playing components are unavailable. Reopen or reinstall the app."
+            "value" : "Kinti's Now Playing components are unavailable. Reopen or reinstall the app."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Los componentes de Reproduciendo Ahora de Boring Notch no están disponibles. Vuelve a abrir o reinstala la aplicación."
+            "value" : "Los componentes de Reproduciendo Ahora de Kinti no están disponibles. Vuelve a abrir o reinstala la aplicación."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les composants « À l'écoute » de Boring Notch ne sont pas disponibles. Redémarrez ou réinstallez l'application."
+            "value" : "Les composants « À l'écoute » de Kinti ne sont pas disponibles. Redémarrez ou réinstallez l'application."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "I componenti della Riproduzione in corso di Boring Notch non sono disponibili. Riapri o reinstalla l'app."
+            "value" : "I componenti della Riproduzione in corso di Kinti non sono disponibili. Riapri o reinstalla l'app."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "De ‘Huidig onderdeel’ componenten van Boring Notch zijn niet beschikbaar. Open de app opnieuw of installeer deze opnieuw."
+            "value" : "De ‘Huidig onderdeel’ componenten van Kinti zijn niet beschikbaar. Open de app opnieuw of installeer deze opnieuw."
           }
         },
         "pt-BR" : {
@@ -4183,13 +4219,13 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Компоненты воспроизведения Boring Notch сейчас недоступны. Переоткройте или переустановите приложение."
+            "value" : "Компоненты воспроизведения Kinti сейчас недоступны. Переоткройте или переустановите приложение."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Boring Notch'un Şu An Çalınan bileşenleri şu anda kullanılamıyor. Uygulamayı yeniden açın ya da tekrar yükleyin."
+            "value" : "Kinti'un Şu An Çalınan bileşenleri şu anda kullanılamıyor. Uygulamayı yeniden açın ya da tekrar yükleyin."
           }
         }
       }
@@ -4199,97 +4235,97 @@
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "boring.notch"
+            "value" : "Kinti"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "boring.notch"
+            "value" : "Kinti"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "boring.notch"
+            "value" : "Kinti"
           }
         },
         "en-GB" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "boring.notch"
+            "value" : "Kinti"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "boring.notch"
+            "value" : "Kinti"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "boring.notch"
+            "value" : "Kinti"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "boring.notch"
+            "value" : "Kinti"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "boring.notch"
+            "value" : "Kinti"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "boring.notch"
+            "value" : "Kinti"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "boring.notch"
+            "value" : "Kinti"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "boring.notch"
+            "value" : "Kinti"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "boring.notch"
+            "value" : "Kinti"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "boring.notch"
+            "value" : "Kinti"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "boring.notch"
+            "value" : "Kinti"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "boring.notch"
+            "value" : "Kinti"
           }
         },
         "zh-Hant-HK" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "boring.notch"
+            "value" : "Kinti"
           }
         }
       }
@@ -5261,19 +5297,19 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Das Ändern der App-Sprache erfordert einen Neustart von Boring Notch."
+            "value" : "Das Ändern der App-Sprache erfordert einen Neustart von Kinti."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Changing the app language requires restarting Boring Notch."
+            "value" : "Changing the app language requires restarting Kinti."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cambiar el idioma de la aplicación requiere reiniciar Boring Notch."
+            "value" : "Cambiar el idioma de la aplicación requiere reiniciar Kinti."
           }
         },
         "fr" : {
@@ -5285,55 +5321,55 @@
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "שינוי שפת האפליקציה דורש הפעלה מחדש של ה Boring notch."
+            "value" : "שינוי שפת האפליקציה דורש הפעלה מחדש של ה Kinti."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La modifica della lingua dell'app richiede il riavvio di Boring Notch."
+            "value" : "La modifica della lingua dell'app richiede il riavvio di Kinti."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "アプリの言語を変更するにはBoring Notchを再起動する必要があります。"
+            "value" : "アプリの言語を変更するにはKintiを再起動する必要があります。"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Om de taal van de app te wijzigen, moet je Boring Notch opnieuw opstarten."
+            "value" : "Om de taal van de app te wijzigen, moet je Kinti opnieuw opstarten."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Alterar o idioma do aplicativo requer reiniciar o Boring Notch."
+            "value" : "Alterar o idioma do aplicativo requer reiniciar o Kinti."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Изменение языка приложения требует перезапуска Boring Notch."
+            "value" : "Изменение языка приложения требует перезапуска Kinti."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Uygulama dilini değiştirmek için Boring Notch'u yeniden başlatmak gerekir."
+            "value" : "Uygulama dilini değiştirmek için Kinti'u yeniden başlatmak gerekir."
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Зміна мови програми вимагає перезапуску Boring Notch."
+            "value" : "Зміна мови програми вимагає перезапуску Kinti."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "更改应用语言需要重启 Boring Notch。"
+            "value" : "更改应用语言需要重启 Kinti。"
           }
         }
       }
@@ -10762,7 +10798,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Habilitar espejo boring"
+            "value" : "Habilitar espejo"
           }
         },
         "fr" : {
@@ -15741,73 +15777,79 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Immer Boring Notch aktualisiert haben"
+            "value" : "Immer Kinti aktualisiert haben"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep Kinti Updated"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mantener Boring Notch actualizado"
+            "value" : "Mantener Kinti actualizado"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Garder Boring Notch à jour"
+            "value" : "Garder Kinti à jour"
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "השאר את Boring Notch מעודכן"
+            "value" : "השאר את Kinti מעודכן"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mantieni Boring Notch aggiornato"
+            "value" : "Mantieni Kinti aggiornato"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Boring Notchを最新に保つ"
+            "value" : "Kintiを最新に保つ"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Houd Boring Notch up-to-date"
+            "value" : "Houd Kinti up-to-date"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mantenha o Boring Notch atualizado"
+            "value" : "Mantenha o Kinti atualizado"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Сохранять Boring Notch обновленным"
+            "value" : "Сохранять Kinti обновленным"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Boring Notch'u Güncel Tut"
+            "value" : "Kinti'u Güncel Tut"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Зберігати Boring Notch оновленим"
+            "value" : "Зберігати Kinti оновленим"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "保持 Boring Notch 处于最新版本"
+            "value" : "保持 Kinti 处于最新版本"
           }
         }
       }
@@ -25499,115 +25541,115 @@
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Restartovat Boring Notch"
+            "value" : "Restartovat Kinti"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Boring Notch neu starten"
+            "value" : "Kinti neu starten"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Restart Boring Notch"
+            "value" : "Restart Kinti"
           }
         },
         "en-GB" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Restart Boring Notch"
+            "value" : "Restart Kinti"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Reiniciar Boring Notch"
+            "value" : "Reiniciar Kinti"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Redémarrer Boring Notch"
+            "value" : "Redémarrer Kinti"
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "הפעל מחדש את Boring Notch"
+            "value" : "הפעל מחדש את Kinti"
           }
         },
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Boring Notch újraindítása"
+            "value" : "Kinti újraindítása"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Riavvia Boring Notch"
+            "value" : "Riavvia Kinti"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Boring Notchを再起動"
+            "value" : "Kintiを再起動"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Boring Notch 재시작"
+            "value" : "Kinti 재시작"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Herstart Boring Notch"
+            "value" : "Herstart Kinti"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Uruchom ponownie Boring Notch"
+            "value" : "Uruchom ponownie Kinti"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Reiniciar o Boring Notch"
+            "value" : "Reiniciar o Kinti"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Перезапустить Boring Notch"
+            "value" : "Перезапустить Kinti"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Boring Notch'u yeniden başlat"
+            "value" : "Kinti'u yeniden başlat"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Перезапустити Boring Notch"
+            "value" : "Перезапустити Kinti"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "重启 Boring Notch"
+            "value" : "重启 Kinti"
           }
         },
         "zh-Hant-HK" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "重啟 Boring Notch"
+            "value" : "重啟 Kinti"
           }
         }
       }
@@ -35387,43 +35429,49 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Der Helfer von Boring Notch antwortet nicht. Starte die App neu und versuche es erneut."
+            "value" : "Der Helfer von Kinti antwortet nicht. Starte die App neu und versuche es erneut."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kinti's helper is not responding. Restart the app and try again."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El ayudante de Boring Notch no responde. Reinicia la app y vuelve a intentarlo."
+            "value" : "El ayudante de Kinti no responde. Reinicia la app y vuelve a intentarlo."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "L’assistant de Boring Notch ne répond pas. Redémarrez l’app et réessayez."
+            "value" : "L’assistant de Kinti ne répond pas. Redémarrez l’app et réessayez."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "L’helper di Boring Notch non risponde. Riavvia l’app e riprova."
+            "value" : "L’helper di Kinti non risponde. Riavvia l’app e riprova."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Boring Notch のヘルパーが応答しません。アプリを再起動してもう一度お試しください。"
+            "value" : "Kinti のヘルパーが応答しません。アプリを再起動してもう一度お試しください。"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O auxiliar do Boring Notch não está respondendo. Reinicie o app e tente novamente."
+            "value" : "O auxiliar do Kinti não está respondendo. Reinicie o app e tente novamente."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Boring Notch 的辅助程序没有响应。请重启应用后重试。"
+            "value" : "Kinti 的辅助程序没有响应。请重启应用后重试。"
           }
         }
       }
@@ -36206,6 +36254,282 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你的 Claude 和 Codex 会话及每周限额，每 5 分钟从 CodexBar 读取。"
+          }
+        }
+      }
+    },
+    "Catalog" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Katalog"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Catálogo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Catalogue"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Catalogo"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "カタログ"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Catálogo"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目录"
+          }
+        }
+      }
+    },
+    "Agents" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agenten"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agentes"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agents"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agenti"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "エージェント"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agentes"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "代理"
+          }
+        }
+      }
+    },
+    "Usage" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nutzung"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consumo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utilisation"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utilizzo"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用量"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uso"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用量"
+          }
+        }
+      }
+    },
+    "Development" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entwicklung"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desarrollo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Développement"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sviluppo"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開発"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desenvolvimento"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开发"
+          }
+        }
+      }
+    },
+    "Add only what you use. Each app is set up with one click." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Füge nur hinzu, was du nutzt. Jede App wird mit einem Klick eingerichtet."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agrega solo lo que uses. Cada app se configura con un clic."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajoutez seulement ce que vous utilisez. Chaque app se configure en un clic."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiungi solo ciò che usi. Ogni app si configura con un clic."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使うものだけを追加できます。各アプリはワンクリックで設定されます。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adicione só o que você usa. Cada app é configurado com um clique."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只添加你需要的内容。每个应用一键完成设置。"
+          }
+        }
+      }
+    },
+    "Based on Boring Notch by TheBoredTeam (GPL-3.0)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Basiert auf Boring Notch von TheBoredTeam (GPL-3.0)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Basada en Boring Notch, de TheBoredTeam (GPL-3.0)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Basé sur Boring Notch de TheBoredTeam (GPL-3.0)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Basata su Boring Notch di TheBoredTeam (GPL-3.0)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TheBoredTeam の Boring Notch をベースにしています（GPL-3.0）"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Baseado no Boring Notch, da TheBoredTeam (GPL-3.0)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "基于 TheBoredTeam 的 Boring Notch（GPL-3.0）"
           }
         }
       }

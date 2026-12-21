@@ -13,7 +13,22 @@ import Defaults
 import SwiftUI
 
 struct AgentFeedModule: Identifiable {
+    enum Category: CaseIterable {
+        case agents
+        case usage
+        case development
+
+        var title: LocalizedStringKey {
+            switch self {
+            case .agents: "Agents"
+            case .usage: "Usage"
+            case .development: "Development"
+            }
+        }
+    }
+
     let id: String
+    let category: Category
     let name: String
     let summary: String
     let symbol: String
@@ -21,30 +36,35 @@ struct AgentFeedModule: Identifiable {
     static let catalog: [AgentFeedModule] = [
         AgentFeedModule(
             id: "claude-code",
+            category: .agents,
             name: "Claude Code",
             summary: String(localized: "Shows when Claude Code is waiting for you or has finished."),
             symbol: "sparkles"
         ),
         AgentFeedModule(
             id: "approvals",
+            category: .agents,
             name: String(localized: "Approvals from the notch"),
             summary: String(localized: "Allow or deny Claude Code's tool requests from the notch. Requests you do not answer go back to Claude's own prompt."),
             symbol: "hand.raised"
         ),
         AgentFeedModule(
             id: "codex",
+            category: .agents,
             name: "Codex",
             summary: String(localized: "Shows when a Codex turn finishes. A notify program you already use keeps working."),
             symbol: "curlybraces"
         ),
         AgentFeedModule(
             id: "limits",
+            category: .usage,
             name: String(localized: "Plan limits"),
             summary: String(localized: "Your Claude and Codex session and weekly limits, read from CodexBar every 5 minutes."),
             symbol: "gauge.with.dots.needle.50percent"
         ),
         AgentFeedModule(
             id: "github",
+            category: .development,
             name: String(localized: "GitHub pull requests"),
             summary: String(localized: "CI results and requested changes on your open pull requests, read-only through the GitHub CLI."),
             symbol: "arrow.triangle.pull"
@@ -152,35 +172,55 @@ final class AgentFeedModuleStore: ObservableObject {
     }
 }
 
+/// Settings → Catalog: optional apps on top, their options below.
+struct CatalogSettingsView: View {
+    var body: some View {
+        Form {
+            AgentFeedModulesSection()
+            AgentActivityFeedSettingsSection()
+        }
+        .formStyle(.grouped)
+        .navigationTitle("Catalog")
+        .task { await AgentFeedModuleStore.shared.reload() }
+    }
+}
+
 struct AgentFeedModulesSection: View {
     @ObservedObject private var store = AgentFeedModuleStore.shared
 
     var body: some View {
         Section {
-            ForEach(AgentFeedModule.catalog) { module in
-                row(for: module)
+            HStack {
+                Text("Add only what you use. Each app is set up with one click.")
+                    .foregroundStyle(.secondary)
+                Spacer()
+                Button("Install all available") {
+                    Task { await store.installAvailable() }
+                }
+                .disabled(store.isBusy || !hasInstallable)
             }
             if store.helperUnavailable {
                 Text("Boring Notch's helper is not responding. Restart the app and try again.")
                     .font(.caption)
                     .foregroundStyle(.red)
             }
-        } header: {
-            HStack {
-                Text("Modules")
-                Spacer()
-                Button("Install all available") {
-                    Task { await store.installAvailable() }
-                }
-                .controlSize(.small)
-                .disabled(store.isBusy || !hasInstallable)
-            }
-        } footer: {
-            Text("Each module changes only its own entries and keeps a backup next to every file it edits (….bak-notch-feed-…). Remove a module here to undo it.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
         }
-        .task { await store.reload() }
+
+        ForEach(AgentFeedModule.Category.allCases, id: \.self) { category in
+            Section {
+                ForEach(AgentFeedModule.catalog.filter { $0.category == category }) { module in
+                    row(for: module)
+                }
+            } header: {
+                Text(category.title)
+            } footer: {
+                if category == AgentFeedModule.Category.allCases.last {
+                    Text("Each module changes only its own entries and keeps a backup next to every file it edits (….bak-notch-feed-…). Remove a module here to undo it.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+        }
     }
 
     private var hasInstallable: Bool {

@@ -28,7 +28,7 @@ struct AboutView: View {
     /// issue form query parameter API. Keys must match the form field ids;
     /// renaming the template or its version fields breaks shipped apps.
     private var bugReportURL: URL? {
-        var components = URLComponents(string: "https://github.com/TheBoredTeam/boring.notch/issues/new")
+        var components = URLComponents(string: "https://github.com/lucsducks/kinti/issues/new")
         components?.queryItems = [
             URLQueryItem(name: "template", value: "1-bug-report-form.yml"),
             URLQueryItem(name: "version", value: reportVersion),
@@ -69,7 +69,9 @@ struct AboutView: View {
                     Text("Version info")
                 }
 
-                UpdaterSettingsView(updater: updaterController.updater)
+                if SoftwareUpdateStore.isEnabled {
+                    UpdaterSettingsView(updater: updaterController.updater)
+                }
 
                 HStack(spacing: 30) {
                     Spacer(minLength: 0)
@@ -107,6 +109,10 @@ struct AboutView: View {
             }
             VStack(spacing: 0) {
                 Divider()
+                Text("Based on Boring Notch by TheBoredTeam (GPL-3.0)")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .padding(.top, 5)
                 Text("Made with 🫶🏻 by not so boring not.people")
                     .foregroundStyle(.secondary)
                     .padding(.top, 5)
@@ -117,7 +123,9 @@ struct AboutView: View {
             .frame(maxWidth: .infinity, alignment: .center)
         }
         .toolbar {
-            CheckForUpdatesView(updater: updaterController.updater)
+            if SoftwareUpdateStore.isEnabled {
+                CheckForUpdatesView(updater: updaterController.updater)
+            }
         }
         .navigationTitle("About")
     }

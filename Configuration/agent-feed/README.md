@@ -1,6 +1,6 @@
 # Feed de actividad: módulos opcionales
 
-Boring Notch puede mostrar en el notch:
+Kinti puede mostrar en el notch:
 
 - cuándo tu agente (Claude Code o Codex) **terminó** o **te está esperando**;
 - cuánto llevas usado de tus **límites del plan** (sesión y semana);
@@ -15,7 +15,7 @@ Cada módulo se instala por separado y se puede quitar cuando quieras.
 
 ## 1. Instalar con un clic (recomendado)
 
-1. Abre **Ajustes → Notificaciones → Módulos**.
+1. Abre **Ajustes → Catálogo**.
 2. Pulsa **Instalar** en los módulos que quieras, o **Instalar todo lo disponible**.
 
 No hay que elegir carpeta ni tocar archivos: la app ya lee esa carpeta y activa el feed
@@ -23,7 +23,7 @@ No hay que elegir carpeta ni tocar archivos: la app ya lee esa carpeta y activa 
 Codex, CodexBar o la CLI de GitHub con sesión iniciada), la fila lo dice y el botón queda
 desactivado. **Quitar** deshace el módulo.
 
-La instalación la hace el ayudante interno de Boring Notch, porque la app tiene sandbox y no
+La instalación la hace el ayudante interno de Kinti, porque la app tiene sandbox y no
 puede editar `~/.claude`, `~/.codex` ni los LaunchAgents. El ayudante solo acepta
 `install`, `uninstall` y `status` para estos cinco módulos.
 
@@ -110,7 +110,7 @@ atómica: se escribe un temporal y luego se usa `mv`.
 
 La app muestra estos textos en el idioma de tu Mac: español, portugués de Brasil, francés,
 alemán, italiano, japonés y chino simplificado. Para otros idiomas usa el inglés. Puedes
-elegir el idioma solo para Boring Notch en **Configuración del Sistema → General → Idioma
+elegir el idioma solo para Kinti en **Configuración del Sistema → General → Idioma
 y región → Aplicaciones**.
 
 El instalador `notch-feed` habla español o inglés, según el primer idioma de tu Mac.

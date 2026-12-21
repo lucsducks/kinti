@@ -5,7 +5,7 @@
 //  SPDX-License-Identifier: GPL-3.0-only
 //
 //  Runs the agent-feed installer (AgentFeed/notch-feed, bundled with this
-//  helper) for Settings → Notifications → Modules. The app is sandboxed and
+//  helper) for Settings → Catalog. The app is sandboxed and
 //  cannot edit ~/.claude, ~/.codex or LaunchAgents itself; this helper is
 //  not, and only the app that embeds it can connect. Only a fixed set of
 //  commands and module names is accepted.

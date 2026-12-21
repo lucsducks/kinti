@@ -24,13 +24,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "boring.notch analyzes audio from your music app to draw a real-time waveform in the notch. Audio is processed locally and never leaves your Mac."
+            "value" : "Kinti analyzes audio from your music app to draw a real-time waveform in the notch. Audio is processed locally and never leaves your Mac."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Boring Notch analiza el audio de tu app de música para dibujar una onda en tiempo real en el notch. El audio se procesa en tu Mac y nunca sale de ella."
+            "value" : "Kinti analiza el audio de tu app de música para dibujar una onda en tiempo real en el notch. El audio se procesa en tu Mac y nunca sale de ella."
           }
         }
       }

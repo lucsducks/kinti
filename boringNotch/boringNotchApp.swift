@@ -80,6 +80,7 @@ struct DynamicNotchApp: App {
                 }
                 NSLog("Failed to migrate legacy Boring Notch app bundle at %@", sourceURL.path)
             }
+            guard SoftwareUpdateStore.isEnabled else { return }
             updaterController.startUpdater()
         }
     }
@@ -92,7 +93,9 @@ struct DynamicNotchApp: App {
                 }
             }
             .keyboardShortcut(KeyEquivalent(","), modifiers: .command)
-            CheckForUpdatesView(updater: updaterController.updater)
+            if SoftwareUpdateStore.isEnabled {
+                CheckForUpdatesView(updater: updaterController.updater)
+            }
             Button("Restart Boring Notch") {
                 ApplicationRelauncher.restart()
             }
@@ -107,6 +110,9 @@ struct DynamicNotchApp: App {
 @MainActor
 enum SoftwareUpdateStore {
     static var updater: SPUUpdater?
+    /// Off in Kinti: the feeds publish official Boring Notch releases, which
+    /// would replace this app. Controlled by BNUpdatesDisabled in Info.plist.
+    static let isEnabled = Bundle.main.object(forInfoDictionaryKey: "BNUpdatesDisabled") as? Bool != true
 }
 
 @MainActor

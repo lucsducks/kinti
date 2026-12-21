@@ -5,7 +5,7 @@
 //  SPDX-License-Identifier: GPL-3.0-only
 //
 //  Settings for the local agent activity feed (AgentActivityFeedMonitor):
-//  one-click modules, the feed on/off switch and, optionally, another folder.
+//  the feed on/off switch and, optionally, another folder.
 //
 
 import Defaults
@@ -19,8 +19,6 @@ struct AgentActivityFeedSettingsSection: View {
     @ObservedObject private var monitor = AgentActivityFeedMonitor.shared
 
     var body: some View {
-        AgentFeedModulesSection()
-
         Section {
             Toggle("Show coding agents in the notch", isOn: $enabled)
 
