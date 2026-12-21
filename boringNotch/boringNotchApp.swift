@@ -125,7 +125,9 @@ final class BoringSparkleUpdaterDelegate: NSObject, SPUUpdaterDelegate {
     }
 
     @objc func feedURLString(for updater: SPUUpdater) -> String? {
-        Defaults[.updateChannel].feedURLString
+        // No feed at all in Kinti, so nothing can fetch Boring Notch releases.
+        guard SoftwareUpdateStore.isEnabled else { return nil }
+        return Defaults[.updateChannel].feedURLString
     }
 
     @objc func allowedChannels(for updater: SPUUpdater) -> Set<String> {
