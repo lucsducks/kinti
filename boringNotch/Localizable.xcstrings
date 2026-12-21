@@ -36533,6 +36533,66 @@
           }
         }
       }
+    },
+    "%lld items · %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld elementos · %@"
+          }
+        }
+      }
+    },
+    "Copies of dropped files" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copias de archivos arrastrados"
+          }
+        }
+      }
+    },
+    "Remove unused copies" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Borrar copias sin usar"
+          }
+        }
+      }
+    },
+    "Storage" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Almacenamiento"
+          }
+        }
+      }
+    },
+    "Nothing was removed because a shelf item could not be located. Remove missing items and try again." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se borró nada porque no se encontró un elemento de la bandeja. Quita los elementos que faltan y vuelve a intentarlo."
+          }
+        }
+      }
+    },
+    "Some apps hand over a copy of each dropped file. Copies still on the shelf, or created in the last few minutes, are never removed." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Algunas apps entregan una copia de cada archivo que arrastras. Nunca se borran las copias que siguen en la bandeja ni las creadas en los últimos minutos."
+          }
+        }
+      }
     }
   },
   "version" : "1.1"
