@@ -345,7 +345,7 @@ final class NotchWindowManager {
             height: notchHeight
         )
 
-        let detector = DragDetector(notchRegion: notchRegion)
+        let detector = DragDetector(notchRegion: notchRegion, screenFrame: screenFrame)
 
         detector.onDragEntersNotchRegion = { [weak self] in
             Task { @MainActor in
