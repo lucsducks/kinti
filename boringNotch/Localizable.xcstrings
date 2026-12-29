@@ -63,6 +63,26 @@
         }
       }
     },
+    "%@ credits" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ créditos"
+          }
+        }
+      }
+    },
+    "%@ · %@: %@ left" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · %2$@: quedan %3$@"
+          }
+        }
+      }
+    },
     "'Now Playing' was the only option on previous versions and works with all media apps." : {
       "localizations" : {
         "cs" : {
@@ -578,6 +598,16 @@
         }
       }
     },
+    "A line under the notch for a few seconds" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una línea debajo del notch por unos segundos"
+          }
+        }
+      }
+    },
     "About" : {
       "localizations" : {
         "cs" : {
@@ -998,6 +1028,36 @@
         }
       }
     },
+    "Activity" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actividad"
+          }
+        }
+      }
+    },
+    "Activity comes from the modules in Catalog. Limits come from CodexBar: turn providers on and sign in there. Notices are what the closed notch shows by itself; permission requests always do." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La actividad viene de los módulos del Catálogo. Los límites vienen de CodexBar: activa ahí los proveedores e inicia sesión. Los avisos son lo que el notch cerrado muestra por su cuenta; los pedidos de permiso siempre aparecen."
+          }
+        }
+      }
+    },
+    "Activity only" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo actividad"
+          }
+        }
+      }
+    },
     "Actual Size" : {
       "localizations" : {
         "de" : {
@@ -1394,6 +1454,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Agrega una pestaña con el uso de CPU y memoria. Solo se mide mientras esa pestaña está abierta. El modo compacto no tiene pestañas, así que ahí no aparece."
+          }
+        }
+      }
+    },
+    "Adds what this version can show, such as when the agent is working" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agrega lo que esta versión puede mostrar, como cuándo está trabajando el agente"
+          }
+        }
+      }
+    },
+    "Agent notices" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avisos de agentes"
+          }
+        }
+      }
+    },
+    "Agents and limits" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agentes y límites"
           }
         }
       }
@@ -5602,6 +5692,16 @@
         }
       }
     },
+    "Charging notices" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avisos de carga"
+          }
+        }
+      }
+    },
     "Charging on Hold: Desktop Mode" : {
       "localizations" : {
         "cs" : {
@@ -6553,6 +6653,16 @@
         }
       }
     },
+    "Choose the apps in Notifications" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige las apps en Notificaciones"
+          }
+        }
+      }
+    },
     "Choose which service to use when sharing files from the shelf. Click the shelf button to select files, or drag files onto it to share immediately." : {
       "localizations" : {
         "de" : {
@@ -7187,6 +7297,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "關閉手勢"
+          }
+        }
+      }
+    },
+    "CodexBar does not share its numbers yet. Paste this in Terminal once; it turns that on and changes nothing else:" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CodexBar todavía no comparte sus datos. Pega esto una vez en Terminal; solo activa esa opción y no cambia nada más:"
+          }
+        }
+      }
+    },
+    "Coding agents" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agentes de programación"
           }
         }
       }
@@ -8227,6 +8357,16 @@
         }
       }
     },
+    "Copied" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copiado"
+          }
+        }
+      }
+    },
     "Copy" : {
       "comment" : "Context menu item: Copy",
       "localizations" : {
@@ -8348,6 +8488,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "複製"
+          }
+        }
+      }
+    },
+    "Copy Command" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copiar comando"
           }
         }
       }
@@ -8814,6 +8964,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "創建 PDF"
+          }
+        }
+      }
+    },
+    "Credits" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Créditos"
           }
         }
       }
@@ -9551,6 +9711,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "自訂音樂播放器顯示按鈕，音量啟用時自動展開。"
+          }
+        }
+      }
+    },
+    "Daily" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diario"
           }
         }
       }
@@ -11914,6 +12084,16 @@
         }
       }
     },
+    "Everything else (%lld)" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todos los demás (%lld)"
+          }
+        }
+      }
+    },
     "Expanded drag detection area" : {
       "localizations" : {
         "de" : {
@@ -13356,6 +13536,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hareketler"
+          }
+        }
+      }
+    },
+    "Get CodexBar" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obtener CodexBar"
           }
         }
       }
@@ -15424,6 +15614,16 @@
         }
       }
     },
+    "In the notch" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En el notch"
+          }
+        }
+      }
+    },
     "Inline" : {
       "comment" : "Sneak Peek style: Inline",
       "localizations" : {
@@ -15539,6 +15739,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "內聯式"
+          }
+        }
+      }
+    },
+    "Install its module in Catalog" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Instala su módulo en Catálogo"
           }
         }
       }
@@ -15974,6 +16184,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Тримати новіші речі попереду"
+          }
+        }
+      }
+    },
+    "Keep the Mac awake while agents work" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mantener la Mac despierta mientras trabajan los agentes"
+          }
+        }
+      }
+    },
+    "Keeping this Mac awake while an agent works" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta Mac sigue despierta mientras trabaja un agente"
           }
         }
       }
@@ -16517,6 +16747,36 @@
         }
       }
     },
+    "Limit in Home" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Límite en Inicio"
+          }
+        }
+      }
+    },
+    "Limit read %@ ago" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Límite leído hace %@"
+          }
+        }
+      }
+    },
+    "Limits come from CodexBar, a free app that knows how to read them. Without it, everything else keeps working." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los límites vienen de CodexBar, una app gratuita que sabe leerlos. Sin ella, todo lo demás sigue funcionando."
+          }
+        }
+      }
+    },
     "Looking for devices…" : {
       "localizations" : {
         "es" : {
@@ -16892,6 +17152,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lunar yüklenmemiş ya da ona ulaşılamıyor"
+          }
+        }
+      }
+    },
+    "Made from its official documentation; not tried with the agent itself yet." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hecho según su documentación oficial; todavía sin probar con el agente real."
           }
         }
       }
@@ -18680,6 +18950,36 @@
         }
       }
     },
+    "Microphone" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Micrófono"
+          }
+        }
+      }
+    },
+    "Microphone button" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Botón del micrófono"
+          }
+        }
+      }
+    },
+    "Microphone muted" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Micrófono silenciado"
+          }
+        }
+      }
+    },
     "Mirror" : {
       "comment" : "Camera mirror placeholder title",
       "localizations" : {
@@ -18799,6 +19099,46 @@
         }
       }
     },
+    "Monthly" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mensual"
+          }
+        }
+      }
+    },
+    "Move %@ down" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bajar %@"
+          }
+        }
+      }
+    },
+    "Move %@ up" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subir %@"
+          }
+        }
+      }
+    },
+    "Music in the closed notch" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Música en el notch cerrado"
+          }
+        }
+      }
+    },
     "Music Source" : {
       "localizations" : {
         "cs" : {
@@ -18913,6 +19253,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "音樂來源"
+          }
+        }
+      }
+    },
+    "Mute or unmute the microphone:" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Silenciar o activar el micrófono:"
+          }
+        }
+      }
+    },
+    "Mute the microphone" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Silenciar el micrófono"
           }
         }
       }
@@ -19137,6 +19497,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已靜音"
+          }
+        }
+      }
+    },
+    "Mutes it for every app. Set a shortcut in Shortcuts" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo silencia para todas las apps. Elige un atajo en Atajos"
           }
         }
       }
@@ -20120,6 +20490,16 @@
         }
       }
     },
+    "Not found on this Mac." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se encontró en esta Mac."
+          }
+        }
+      }
+    },
     "Not Now" : {
       "localizations" : {
         "cs" : {
@@ -20234,6 +20614,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "暫不"
+          }
+        }
+      }
+    },
+    "Not on this Mac (%lld)" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No están en esta Mac (%lld)"
+          }
+        }
+      }
+    },
+    "Not set up" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin configurar"
           }
         }
       }
@@ -20642,6 +21042,36 @@
         }
       }
     },
+    "Nothing found" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin resultados"
+          }
+        }
+      }
+    },
+    "Notices" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avisos"
+          }
+        }
+      }
+    },
+    "Notices from %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avisos de %@"
+          }
+        }
+      }
+    },
     "Notifications" : {
       "localizations" : {
         "de" : {
@@ -20690,6 +21120,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bildirimler"
+          }
+        }
+      }
+    },
+    "Notifications from apps" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notificaciones de apps"
           }
         }
       }
@@ -20960,6 +21400,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "好的"
+          }
+        }
+      }
+    },
+    "Old limit, from %@ ago. Refresh it in CodexBar" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Límite viejo, de hace %@. Actualízalo en CodexBar"
+          }
+        }
+      }
+    },
+    "On battery, stop below" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Con batería, dejar de hacerlo por debajo de"
+          }
+        }
+      }
+    },
+    "On in CodexBar, without numbers yet" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activo en CodexBar, todavía sin datos"
           }
         }
       }
@@ -21359,6 +21829,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "開啟日曆設定"
+          }
+        }
+      }
+    },
+    "Open CodexBar" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir CodexBar"
           }
         }
       }
@@ -23294,6 +23774,16 @@
         }
       }
     },
+    "Preview of the open notch" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vista previa del notch abierto"
+          }
+        }
+      }
+    },
     "Previous" : {
       "localizations" : {
         "es" : {
@@ -23437,6 +23927,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "進度條樣式"
+          }
+        }
+      }
+    },
+    "Provider" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Proveedor"
           }
         }
       }
@@ -25496,6 +25996,16 @@
         }
       }
     },
+    "Reset Order" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restablecer orden"
+          }
+        }
+      }
+    },
     "Reset to Defaults" : {
       "localizations" : {
         "de" : {
@@ -25962,6 +26472,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "隱藏劉海模式下圓角自適應縮放"
+          }
+        }
+      }
+    },
+    "Search agents and providers" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buscar agentes y proveedores"
           }
         }
       }
@@ -29021,6 +29541,26 @@
         }
       }
     },
+    "Show the activity of %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar la actividad de %@"
+          }
+        }
+      }
+    },
+    "Show the limits of %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar los límites de %@"
+          }
+        }
+      }
+    },
     "Shows a smaller opened notch with just the music player — no tabs, calendar or mirror." : {
       "localizations" : {
         "de" : {
@@ -29079,6 +29619,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Muestra la línea actual mientras suena la música. La letra se busca en internet por título y artista."
+          }
+        }
+      }
+    },
+    "Shows when Claude Code works, waits for you or finishes." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Muestra cuándo Claude Code trabaja, te espera o termina."
+          }
+        }
+      }
+    },
+    "Shows when Codex works, waits for you or finishes. After installing, accept Kinti's hooks with /hooks in Codex. A notify program you already use keeps working." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Muestra cuándo Codex trabaja, te espera o termina. Después de instalarlo, acepta los hooks de Kinti con /hooks en Codex. Si ya usas un programa en notify, sigue funcionando."
+          }
+        }
+      }
+    },
+    "Shows when it works or finishes. It does not say when it waits for you." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Muestra cuándo trabaja o termina. No avisa cuándo te espera."
+          }
+        }
+      }
+    },
+    "Shows when it works, waits for you or finishes." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Muestra cuándo trabaja, te espera o termina."
           }
         }
       }
@@ -29171,6 +29751,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Boyutlandırma"
+          }
+        }
+      }
+    },
+    "Sleep" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reposo"
           }
         }
       }
@@ -30337,6 +30927,46 @@
         }
       }
     },
+    "The display can still turn off. Closing the lid still puts the Mac to sleep. The Mac may sleep again when no agent works, or after 30 minutes without a sign of life from it. Modules installed before this version need their update in this page to report that they keep working." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La pantalla sí puede apagarse. Al cerrar la tapa, la Mac entra en reposo igual que siempre. La Mac vuelve a poder dormir cuando ningún agente trabaja o tras 30 minutos sin señales de él. Los módulos instalados antes de esta versión deben actualizarse en esta página para avisar que siguen trabajando."
+          }
+        }
+      }
+    },
+    "The highest one" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El más alto"
+          }
+        }
+      }
+    },
+    "The limits and balances of every provider you turned on in CodexBar, read every 5 minutes." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los límites y saldos de cada proveedor que activaste en CodexBar, leídos cada 5 minutos."
+          }
+        }
+      }
+    },
+    "The one you chose (no data)" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El que elegiste (sin datos)"
+          }
+        }
+      }
+    },
     "Time to Full Charge: %@" : {
       "localizations" : {
         "de" : {
@@ -30963,6 +31593,16 @@
         }
       }
     },
+    "Turn the microphone on" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activar el micrófono"
+          }
+        }
+      }
+    },
     "Two-finger swipe up on notch to close, two-finger swipe down on notch to open when **Open notch on hover** option is disabled" : {
       "localizations" : {
         "cs" : {
@@ -31452,6 +32092,16 @@
         }
       }
     },
+    "Update" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actualizar"
+          }
+        }
+      }
+    },
     "Update channel" : {
       "comment" : "Software updates channel picker label",
       "localizations" : {
@@ -31489,6 +32139,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Güncelleme kanalı"
+          }
+        }
+      }
+    },
+    "Updated %@ ago" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actualizado hace %@"
+          }
+        }
+      }
+    },
+    "Updated just now" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actualizado ahora"
           }
         }
       }
@@ -33273,6 +33943,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "歡迎"
+          }
+        }
+      }
+    },
+    "What to Show" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qué mostrar"
           }
         }
       }
