@@ -232,10 +232,8 @@ struct AgentsTabView: View {
     private func row(_ activity: AgentActivity, now: Date) -> some View {
         HStack(spacing: 8) {
             AgentStateDot(state: activity.state)
-            Image(systemName: AgentStyle.symbol(for: activity.source))
-                .font(.system(size: 11, weight: .semibold))
+            AgentProviderMark(source: activity.source)
                 .foregroundStyle(.white.opacity(0.9))
-                .frame(width: 16)
             Text(activity.project)
                 .font(.system(size: 12, weight: .medium))
                 .foregroundStyle(.white)
@@ -275,10 +273,8 @@ struct ApprovalExpandedView: View {
         HStack(alignment: .center, spacing: 16) {
             VStack(alignment: .leading, spacing: 7) {
                 HStack(spacing: 6) {
-                    Image(systemName: AgentStyle.symbol(for: request.source))
-                        .font(.system(size: 11, weight: .semibold))
+                    AgentProviderMark(source: request.source)
                         .foregroundStyle(.white)
-                        .accessibilityHidden(true)
                     Text("\(AgentActivity.displayName(for: request.source)) asks for permission in \(request.project)")
                         .foregroundStyle(.white.opacity(0.8))
                         .truncationMode(.middle)

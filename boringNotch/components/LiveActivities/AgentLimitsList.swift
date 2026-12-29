@@ -36,17 +36,24 @@ struct AgentProviderMark: View {
 struct AgentLimitsList: View {
     /// Above this many the rows are grouped by provider.
     static let maximumRoomyRows = 6
+    /// Above this many each provider takes one line until it is clicked.
+    static let maximumOpenProviders = 2
 
     let quotas: [QuotaReading]
     let balances: [BalanceReading]
     let now: Date
+    @State private var opened: Set<String> = []
 
     struct ProviderGroup: Identifiable, Equatable {
         let id: String
         var quotas: [QuotaReading] = []
         var balances: [BalanceReading] = []
 
-        var updatedAt: Date? { (quotas.map(\.updatedAt) + balances.map(\.updatedAt)).max() }
+        /// The limit closest to running out; a number that is not old goes first.
+        func tightest(now: Date) -> QuotaReading? {
+            let fresh = quotas.filter { !AgentActivityFeed.isStale($0, now: now) }
+            return (fresh.isEmpty ? quotas : fresh).max { $0.usedPercent < $1.usedPercent }
+        }
     }
 
     /// Providers in the order they first appear.
@@ -71,7 +78,14 @@ struct AgentLimitsList: View {
                 ForEach(quotas) { roomyRow($0) }
                 ForEach(balances) { roomyRow($0) }
             } else {
-                ForEach(Self.groups(quotas, balances)) { group($0) }
+                let groups = Self.groups(quotas, balances)
+                ForEach(groups) { group in
+                    if groups.count <= Self.maximumOpenProviders {
+                        self.group(group)
+                    } else {
+                        foldable(group)
+                    }
+                }
             }
             if let latest = (quotas.map(\.updatedAt) + balances.map(\.updatedAt)).max(),
                now.timeIntervalSince(latest) <= AgentActivityFeed.freshLimitAge {
@@ -132,6 +146,55 @@ struct AgentLimitsList: View {
     }
 
     // MARK: Many
+
+    private func foldable(_ group: ProviderGroup) -> some View {
+        let isOpen = opened.contains(group.id)
+        return Button {
+            if isOpen { opened.remove(group.id) } else { opened.insert(group.id) }
+        } label: {
+            Group {
+                if isOpen { self.group(group) } else { line(group) }
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(description(of: group))
+        .accessibilityElement(children: .ignore)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityLabel(description(of: group))
+    }
+
+    private func description(of group: ProviderGroup) -> String {
+        (group.quotas.map { AgentStyle.details(of: $0, now: now) } + group.balances.map { AgentStyle.details(of: $0, now: now) })
+            .joined(separator: "\n")
+    }
+
+    private func line(_ group: ProviderGroup) -> some View {
+        HStack(spacing: 6) {
+            AgentProviderMark(source: group.id, size: 14)
+            Text(AgentActivity.displayName(for: group.id))
+                .fontWeight(.medium)
+                .foregroundStyle(.white)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            if let quota = group.tightest(now: now) {
+                AgentQuotaBar(usedPercent: quota.usedPercent, isStale: AgentActivityFeed.isStale(quota, now: now))
+                    .frame(width: 34)
+                Text(AgentStyle.percent(quota.usedPercent))
+                    .foregroundStyle(.white)
+                    .frame(width: 36, alignment: .trailing)
+                trailing(quota)
+                    .frame(width: 40, alignment: .trailing)
+            } else if let balance = group.balances.first {
+                Text(AgentStyle.amount(balance))
+                    .foregroundStyle(.white)
+                if AgentActivityFeed.isStale(balance, now: now) { StaleAge(date: balance.updatedAt, now: now) }
+            }
+        }
+        .foregroundStyle(.white)
+        .font(.system(size: 11).monospacedDigit())
+        .lineLimit(1)
+        .frame(minHeight: 15)
+    }
 
     private func group(_ group: ProviderGroup) -> some View {
         VStack(alignment: .leading, spacing: 3) {
