@@ -62,6 +62,8 @@ struct ContentView: View {
 
     private let extendedHoverPadding: CGFloat = 30
     private let zeroHeightHoverPadding: CGFloat = 10
+    /// Space reserved for the title (left of the cutout) and artist (right).
+    private let inlineMusicPeekLabelWidth: CGFloat = 110
     private let nowPlayingFallbackNoticeWidth: CGFloat = 330
     /// Matches the popovers' dismiss delay; long enough to reach a control
     /// inside the panel without closing under the pointer.
@@ -568,9 +570,11 @@ struct ContentView: View {
     private func openNotch(on tab: NotchViews?) {
         if doOpen(), let tab, !Defaults[.compactMode] || tab == .timer { coordinator.currentView = tab }
     }
+}
 
-    // MARK: - Layers
+// MARK: - Layers
 
+extension ContentView {
     /// What is on the shape. Each layer is as large as it will be in the end,
     /// so nothing is squeezed while the shape is on its way.
     private var layers: some View {
@@ -899,9 +903,6 @@ struct ContentView: View {
         return margin + (2 * inlineMusicPeekLabelWidth)
     }
 
-    /// Space reserved for the title (left of the cutout) and artist (right).
-    private let inlineMusicPeekLabelWidth: CGFloat = 110
-
     @ViewBuilder
     func MusicLiveActivity() -> some View {
         HStack(spacing: 0) {
@@ -1026,8 +1027,8 @@ struct ContentView: View {
             EmptyView()
         }
     }
-
 }
+
 // MARK: - Gesture & Hover Handling
 
 extension ContentView {
