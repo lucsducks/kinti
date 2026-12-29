@@ -67,24 +67,24 @@
   <h2 id="t-agentes">Deja la terminal. Kinti te llama.</h2>
   <p class="entrada">Pides algo a tu agente y te vas a otra ventana. Esto es lo que ves arriba mientras tanto.</p>
   <ol class="jornada">
-    <li><div><h3>Trabaja, y no te distrae</h3><p>Mientras el agente avanza, el notch sigue como siempre.</p></div><div class="pantalla" style="--n:0" role="img" aria-label="Notch cerrado, sin avisos"><div class="notch" data-cerrado="trabaja" aria-hidden="true"></div></div></li>
-    <li><div><h3>Se detiene porque te necesita</h3><p>Aparece un reloj de arena con el nombre de la carpeta del proyecto.</p></div><div class="pantalla" style="--n:1" role="img" aria-label="Notch con reloj de arena y el proyecto mi-tienda"><div class="notch" data-cerrado="espera" aria-hidden="true"></div></div></li>
-    <li><div><h3>Te pide permiso ahí mismo</h3><p>Lees el comando y pulsas Permitir o Denegar. Si no respondes en 45 segundos, Claude Code te pregunta en la terminal. Nada se aprueba solo.</p></div><div class="pantalla" style="--n:2" role="img" aria-label="Notch con una mano levantada y el proyecto mi-tienda"><div class="notch" data-cerrado="aprobar" aria-hidden="true"></div></div></li>
-    <li><div><h3>Termina</h3><p>Una marca verde, y a los 90 segundos se va sola.</p></div><div class="pantalla" style="--n:3" role="img" aria-label="Notch con marca verde y el proyecto mi-blog"><div class="notch" data-cerrado="termino" aria-hidden="true"></div></div></li>
+    <li><div><h3>Trabaja, y no te distrae</h3><p>Mientras el agente avanza, el notch cerrado sigue como siempre. Si lo abres, ves en qué está cada uno.</p></div><div class="pantalla" style="--n:0" role="img" aria-label="Notch cerrado, sin avisos"><div class="notch" data-cerrado="trabaja" aria-hidden="true"></div></div></li>
+    <li><div><h3>Se detiene porque te necesita</h3><p>Baja una línea con el agente y la carpeta del proyecto. A los pocos segundos se recoge y queda solo el reloj de arena.</p></div><div class="pantalla" style="--n:1" role="img" aria-label="Notch con el aviso: Claude te espera en tienda-web"><div class="notch" data-cerrado="espera" data-linea="si" aria-hidden="true"></div></div></li>
+    <li><div><h3>Te pide permiso ahí mismo</h3><p>Lees el comando y pulsas Permitir o Rechazar. Si no respondes en 45 segundos, Claude Code te pregunta en la terminal. Nada se aprueba solo.</p></div><div class="pantalla" style="--n:2" role="img" aria-label="Notch con el aviso: Claude pide permiso en tienda-web"><div class="notch" data-cerrado="aprobar" data-linea="si" aria-hidden="true"></div></div></li>
+    <li><div><h3>Termina</h3><p>Otra línea breve y una marca verde, que a los 90 segundos se va sola.</p></div><div class="pantalla" style="--n:3" role="img" aria-label="Notch con el aviso: Codex terminó en mi-blog"><div class="notch" data-cerrado="termino" data-linea="si" aria-hidden="true"></div></div></li>
   </ol>
   <div class="cuadro"><table>
     <caption class="solo-lector">Qué puede hacer Kinti con cada agente</caption>
-    <thead><tr><td></td><th scope="col">Avisa que necesita permiso</th><th scope="col">Avisa que terminó</th><th scope="col">Permitir o denegar en el notch</th><th scope="col">Límites del plan</th></tr></thead>
-    <tbody><tr><th scope="row">Claude Code</th><td data-t="Avisa que necesita permiso">Sí</td><td data-t="Avisa que terminó">Sí</td><td data-t="Permitir o denegar en el notch">Sí</td><td data-t="Límites del plan">Sí, con CodexBar</td></tr><tr><th scope="row">Codex</th><td data-t="Avisa que necesita permiso">No</td><td data-t="Avisa que terminó">Sí</td><td data-t="Permitir o denegar en el notch">No</td><td data-t="Límites del plan">Sí, con CodexBar</td></tr></tbody>
+    <thead><tr><td></td><th scope="col">Avisa que necesita permiso</th><th scope="col">Avisa que terminó</th><th scope="col">Permitir o rechazar en el notch</th><th scope="col">Límites del plan</th></tr></thead>
+    <tbody><tr><th scope="row">Claude Code</th><td data-t="Avisa que necesita permiso">Sí</td><td data-t="Avisa que terminó">Sí</td><td data-t="Permitir o rechazar en el notch">Sí</td><td data-t="Límites del plan">Sí, con CodexBar</td></tr><tr><th scope="row">Codex</th><td data-t="Avisa que necesita permiso">No</td><td data-t="Avisa que terminó">Sí</td><td data-t="Permitir o rechazar en el notch">No</td><td data-t="Límites del plan">Sí, con CodexBar</td></tr></tbody>
   </table></div>
-  <p class="nota">Los límites de sesión y semanales se leen de <a href="https://github.com/steipete/CodexBar">CodexBar</a>, una app libre aparte. El notch avisa desde el 80 %, y puedes cambiar ese número. Si usas GitHub, Kinti también avisa cuando tus pull requests pasan las pruebas, fallan o reciben un pedido de cambios.</p>
+  <p class="nota">La pestaña Agentes reúne a todos con su proyecto y su estado. Codex solo informa cuando termina, así que no aparece mientras trabaja. Los límites de sesión y semanales se leen de <a href="https://github.com/steipete/CodexBar">CodexBar</a>, una app libre aparte. El notch avisa desde el 80 %, y puedes cambiar ese número. Si usas GitHub, Kinti también avisa cuando tus pull requests pasan las pruebas, fallan o reciben un pedido de cambios.</p>
 </section>
 
 <section class="tramo" id="funciones" data-tramo="musica" aria-labelledby="t-funciones">
   <h2 id="t-funciones">El resto del día también cabe</h2>
   <figure>
-    <div class="escenario" role="img" aria-label="Notch abierto con una canción, su letra y la agenda del día"><div class="notch" data-panel-fijo="dia" aria-hidden="true"></div></div>
-    <figcaption>Ilustración hecha para esta web, con canción y agenda inventadas.</figcaption>
+    <div class="escenario" role="img" aria-label="Notch abierto con una canción, tres agentes y su límite más alto, y la agenda del día"><div class="notch" data-panel-fijo="inicio" aria-hidden="true"></div></div>
+    <figcaption>Ilustración hecha para esta web, con datos inventados. Los agentes y el calendario aparecen cuando los activas.</figcaption>
   </figure>
   <div class="grupos">
     <div class="grupo"><div><h3>Listo al instalar</h3><p>Funciona desde el primer día.</p></div><dl>
@@ -94,7 +94,7 @@
       <div><dt>Barra de menús</dt><dd>Se aparta de los íconos que taparía junto al notch.<small>Solo en macOS 27, con permiso de accesibilidad.</small></dd></div>
     </dl></div>
     <div class="grupo"><div><h3>Lo activas en Ajustes</h3><p>Viene apagado hasta que tú lo decidas.</p></div><dl>
-      <div><dt>Letra</dt><dd>La línea que suena, con el notch abierto o cerrado.<small>Ajustes, Multimedia</small></dd></div>
+      <div><dt>Letra</dt><dd>La línea que suena, también con el notch cerrado.<small>Ajustes, Multimedia</small></dd></div>
       <div><dt>Calendario</dt><dd>Tus eventos y recordatorios del día.<small>Ajustes, Calendario</small></dd></div>
       <div><dt>Estado del sistema</dt><dd>Una pestaña con el uso de CPU y memoria.<small>Ajustes, Estado del sistema</small></dd></div>
       <div><dt>Notificaciones</dt><dd>Los avisos de las apps que elijas, en el notch. Pide permiso de accesibilidad.<small>Ajustes, Notificaciones</small></dd></div>
@@ -103,7 +103,7 @@
     </dl></div>
     <div class="grupo"><div><h3>Lo agregas del Catálogo</h3><p>Un clic en Ajustes, Catálogo. Otro clic lo quita.</p></div><dl>
       <div><dt>Claude Code</dt><dd>Avisos cuando necesita permiso y cuando termina.</dd></div>
-      <div><dt>Aprobaciones</dt><dd>Permitir o denegar lo que pide Claude Code, desde el notch.</dd></div>
+      <div><dt>Aprobaciones</dt><dd>Permitir o rechazar lo que pide Claude Code, desde el notch.</dd></div>
       <div><dt>Codex</dt><dd>Avisos cuando termina un turno.</dd></div>
       <div><dt>Límites del plan</dt><dd>Uso de sesión y semana de Claude y Codex.<small>Necesita CodexBar con tu sesión iniciada.</small></dd></div>
       <div><dt>GitHub</dt><dd>Estado de tus pull requests abiertas.<small>Necesita la herramienta gh con tu sesión iniciada.</small></dd></div>

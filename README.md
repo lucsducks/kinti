@@ -17,7 +17,7 @@ App gratuita y de código abierto para Mac. Muestra en el notch cuándo Claude C
 <p>
 <a href="https://lucsducks.github.io/kinti/"><picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/readme/portada-oscura.webp">
-  <img src="docs/img/readme/portada-clara.webp" width="900" alt="Ilustración: el notch abierto muestra que Claude pide permiso para ejecutar un comando, con los botones Permitir y Denegar">
+  <img src="docs/img/readme/portada-clara.webp" width="900" alt="Ilustración: el notch abierto muestra que Claude pide permiso para ejecutar un comando, con los botones Permitir y Rechazar">
 </picture></a>
 </p>
 
@@ -31,13 +31,15 @@ oficial suyo ni tiene su respaldo.
 
 ## Tus agentes, en el notch
 
-<img src="docs/img/readme/agentes.webp" width="900" alt="Ilustración de cuatro momentos: el agente trabaja y el notch no cambia; te necesita y aparece un reloj de arena; te pide permiso y aparece una mano; termina y aparece una marca verde">
+<img src="docs/img/readme/agentes.webp" width="900" alt="Ilustración de cuatro momentos: el agente trabaja y el notch no cambia; te espera, te pide permiso o termina, y baja una línea que lo dice con el nombre del proyecto">
 
-| | Avisa que necesita permiso | Avisa que terminó | Permitir o denegar en el notch | Límites del plan |
+| | Avisa que necesita permiso | Avisa que terminó | Permitir o rechazar en el notch | Límites del plan |
 | --- | :---: | :---: | :---: | :---: |
 | **Claude Code** | Sí | Sí | Sí | Sí, con CodexBar |
 | **Codex** | No | Sí | No | Sí, con CodexBar |
 
+- **Un aviso breve.** Baja una línea unos segundos y se recoge. La pestaña **Agentes** reúne a
+  todos con su proyecto y su estado. Codex solo informa cuando termina.
 - **Nada se aprueba solo.** Si no respondes en 45 segundos, Claude Code te pregunta en la terminal
   como siempre.
 - **Límites del plan.** Se leen de [CodexBar](https://github.com/steipete/CodexBar), una app libre
@@ -50,7 +52,7 @@ Cada módulo se instala y se quita con un clic en **Ajustes → Catálogo**. La
 
 ## Y el resto de tu día
 
-<img src="docs/img/readme/dia.webp" width="900" alt="Ilustración: el notch abierto con una canción, su letra y la agenda del día">
+<img src="docs/img/readme/dia.webp" width="900" alt="Ilustración: el notch abierto con una canción, tres agentes con su estado y la agenda del día">
 
 **Listo al instalar**
 
