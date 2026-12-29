@@ -268,7 +268,7 @@ struct AgentsTabView: View {
                 .frame(width: 42, alignment: .trailing)
         }
         .lineLimit(1)
-        .frame(height: 24)
+        .frame(height: 22.5)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: "\(AgentStyle.sentence(for: activity)), \(AgentStyle.age(since: activity.updatedAt, now: now))"))
     }

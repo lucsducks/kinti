@@ -96,6 +96,7 @@ final class BoringViewCoordinator: ObservableObject {
     private var systemStatsCancellable: AnyCancellable?
     private var agentFeedCancellable: AnyCancellable?
     private var timersCancellable: AnyCancellable?
+    private var notesCancellable: AnyCancellable?
     private var osdSourceCancellables: [AnyCancellable] = []
     private var notificationLiveActivityCancellable: AnyCancellable?
     private var uiEventCancellable: AnyCancellable?
@@ -221,6 +222,14 @@ final class BoringViewCoordinator: ObservableObject {
             .sink { [weak self] change in
                 Task { @MainActor in
                     guard let self, !change.newValue, self.currentView == .timer else { return }
+                    self.currentView = .home
+                }
+            }
+
+        notesCancellable = Defaults.publisher(.quickNotesEnabled)
+            .sink { [weak self] change in
+                Task { @MainActor in
+                    guard let self, !change.newValue, self.currentView == .notes else { return }
                     self.currentView = .home
                 }
             }

@@ -61,9 +61,15 @@ final class NotchMotionTests: XCTestCase {
         XCTAssertLessThan(height(.shelf(isEmpty: true)), height(.shelf(isEmpty: false)))
         XCTAssertLessThan(height(.agents(activities: 3, limits: 2)), height(.agents(activities: 4, limits: 2)))
         XCTAssertEqual(height(.agents(activities: 0, limits: 0)), height(.agents(activities: 1, limits: 0)), accuracy: 1)
+        // Five rows of agents, four notes and three timers are there without scrolling.
+        XCTAssertLessThan(NotchSizing.contentHeight(.agents(activities: 5, limits: 0)), NotchSizing.maximumContentHeight)
+        XCTAssertLessThan(NotchSizing.contentHeight(.notes(count: 4)), NotchSizing.maximumContentHeight)
+        XCTAssertLessThan(NotchSizing.contentHeight(.timer(rows: 3)), NotchSizing.maximumContentHeight)
+        XCTAssertLessThan(height(.timer(rows: 0)), height(.timer(rows: 1)))
+        XCTAssertLessThan(height(.notes(count: 3)), height(.notes(count: 4)))
         for closedHeight: CGFloat in [0, 15, 33, 38, 43] {
             for section in [NotchSizing.Section.home, .stats, .shelf(isEmpty: true), .shelf(isEmpty: false),
-                            .agents(activities: 40, limits: 9)] {
+                            .agents(activities: 40, limits: 9), .notes(count: 0), .notes(count: 200), .timer(rows: 9)] {
                 let height = NotchSizing.openHeight(section, closedHeight: closedHeight)
                 XCTAssertLessThanOrEqual(height, openNotchSize.height, "\(section) at \(closedHeight)")
                 XCTAssertGreaterThan(height, 100)

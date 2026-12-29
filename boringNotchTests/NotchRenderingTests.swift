@@ -149,8 +149,8 @@ final class NotchRenderingTests: XCTestCase {
     }
 
     @discardableResult
-    private func draw(_ name: String, open: Bool, events: [EventModel] = []) async throws -> NSBitmapImageRep {
-        let host = NSHostingView(rootView: ContentView().environmentObject(makeModel(open: open)))
+    private func draw(_ name: String, open: Bool, events: [EventModel] = [], overlay: AnyView? = nil) async throws -> NSBitmapImageRep {
+        let host = NSHostingView(rootView: ContentView().overlay(alignment: .top) { overlay }.environmentObject(makeModel(open: open)))
         // Never ordered in. Without a window, scroll views do not lay out.
         let window = NSWindow(contentRect: CGRect(origin: .zero, size: windowSize), styleMask: .borderless, backing: .buffered, defer: true)
         window.isReleasedWhenClosed = false
@@ -389,6 +389,42 @@ final class NotchRenderingTests: XCTestCase {
         center.cancelAll()
         center.add(.reminder, title: "Llamar al contador", end: Date(timeIntervalSinceNow: -12 * 60))
         try await draw("temporizador-tarde", open: false)
+    }
+
+    func testNotesDraw() async throws {
+        stopMusic()
+        let store = NotesStore.shared
+        store.load()
+        store.notes.forEach { store.delete($0.id) }
+        restore.append { store.notes.forEach { store.delete($0.id) } }
+        store.undoDelete()
+        store.notes.forEach { store.delete($0.id) }
+        BoringViewCoordinator.shared.currentView = .notes
+        for text in ["Preguntar por el horario del local", "Ideas para el nombre: Brisa, Nube, Marea", "Clave del wifi: pedirla en recepción",
+                     "Llevar el cargador y los audífonos al viaje, y no olvidar el pasaporte ni las llaves de la casa", "Comprar café"] {
+            XCTAssertTrue(store.add(text))
+        }
+        try await draw("notas", open: true)
+        store.delete(store.notes[0].id)
+        try await draw("notas-borrada", open: true)
+        store.notes.forEach { store.delete($0.id) }
+        try await draw("notas-vacia", open: true)
+        BoringViewCoordinator.shared.currentView = .home
+
+        let controller = QuickNoteController.shared
+        restore.append { controller.text = ""; controller.cancel() }
+        for (name, text) in [("nota-rapida-vacia", ""), ("nota-rapida", "alarma a las 3:30 pm"), ("nota-rapida-temporizador", "temporizador 10 min"),
+                             ("nota-rapida-texto", "Preguntar por el horario del local antes del viernes, y si abren también los feriados")] {
+            controller.begin()
+            controller.text = text
+            let field = QuickNoteController.panelFrame(on: CGRect(origin: .zero, size: windowSize), closedHeight: notch.height)
+            let rep = try await draw(name, open: false, overlay: AnyView(
+                QuickNoteField(controller: controller).frame(width: field.width, height: field.height).padding(.top, notch.height)
+            ))
+            XCTAssertEqual(drawnWidth(rep, y: 2 * 20) + 2 * NotchCard.radii.top, 460, accuracy: 2)
+            controller.text = ""
+            controller.cancel()
+        }
     }
 
     /// In points from the left of the picture.

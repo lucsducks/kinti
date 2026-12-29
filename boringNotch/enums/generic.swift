@@ -22,6 +22,7 @@ enum NotchViews {
     case home
     case agents
     case shelf
+    case notes
     case stats
     /// Not a tab: reached from the header and from a running timer.
     case timer

@@ -16,6 +16,7 @@ enum NotchSizing {
         case home
         case agents(activities: Int, limits: Int)
         case shelf(isEmpty: Bool)
+        case notes(count: Int)
         case stats
         case timer(rows: Int)
     }
@@ -40,8 +41,10 @@ enum NotchSizing {
         case .home: maximumContentHeight
         case .agents(let activities, let limits):
             // A list with nothing in it says so in two lines.
-            max(rows(activities, height: 24, spacing: 0, empty: 58), rows(limits, height: 23, spacing: 10, empty: 58))
+            max(rows(activities, height: 22.5, spacing: 0, empty: 58), rows(limits, height: 23, spacing: 10, empty: 58))
         case .shelf(let isEmpty): isEmpty ? 84 : maximumContentHeight
+        case .notes(let count):
+            NotesTabView.titleHeight + (count == 0 ? 58 : CGFloat(min(count, 4)) * NoteRow.height)
         case .stats: 112
         case .timer(let rows):
             21 + 28 + (rows == 0 ? 0 : 8 + CGFloat(min(rows, TimerPanel.visibleRows)) * CountdownRow.height)

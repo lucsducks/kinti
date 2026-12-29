@@ -16,11 +16,12 @@ struct BoringHeader: View {
     @Default(.boringShelf) private var shelfEnabled
     @Default(.systemStatsEnabled) private var statsEnabled
     @Default(.agentActivityFeedEnabled) private var agentsEnabled
+    @Default(.quickNotesEnabled) private var notesEnabled
     @Default(.timersEnabled) private var timersEnabled
     var body: some View {
         HStack(spacing: 0) {
             HStack {
-                if ((!shelfState.isEmpty || coordinator.alwaysShowTabs) && shelfEnabled) || statsEnabled || agentsEnabled {
+                if ((!shelfState.isEmpty || coordinator.alwaysShowTabs) && shelfEnabled) || statsEnabled || agentsEnabled || notesEnabled {
                     TabSelectionView()
                 } else if vm.notchState == .open {
                     EmptyView()

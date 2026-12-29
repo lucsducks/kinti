@@ -18,13 +18,16 @@ struct TabModel: Identifiable {
 
 /// Tabs shown in the notch header. Optional tabs only appear while their
 /// feature is enabled in Settings.
-func visibleTabs(agentsEnabled: Bool, shelfEnabled: Bool, statsEnabled: Bool) -> [TabModel] {
+func visibleTabs(agentsEnabled: Bool, shelfEnabled: Bool, notesEnabled: Bool, statsEnabled: Bool) -> [TabModel] {
     var result = [TabModel(label: "Home", icon: "house.fill", view: .home)]
     if agentsEnabled {
         result.append(TabModel(label: "Agents", icon: "sparkles", view: .agents))
     }
     if shelfEnabled {
         result.append(TabModel(label: "Shelf", icon: "tray.fill", view: .shelf))
+    }
+    if notesEnabled {
+        result.append(TabModel(label: "Notes", icon: "note.text", view: .notes))
     }
     if statsEnabled {
         result.append(TabModel(label: "Stats", icon: "cpu", view: .stats))
@@ -102,11 +105,14 @@ struct TabSelectionView: View {
     @ObservedObject var coordinator = BoringViewCoordinator.shared
     @Default(.agentActivityFeedEnabled) private var agentsEnabled
     @Default(.boringShelf) private var shelfEnabled
+    @Default(.quickNotesEnabled) private var notesEnabled
     @Default(.systemStatsEnabled) private var statsEnabled
     @Namespace var animation
 
     var body: some View {
-        let tabs = visibleTabs(agentsEnabled: agentsEnabled, shelfEnabled: shelfEnabled, statsEnabled: statsEnabled)
+        let tabs = visibleTabs(
+            agentsEnabled: agentsEnabled, shelfEnabled: shelfEnabled, notesEnabled: notesEnabled, statsEnabled: statsEnabled
+        )
         let layout = TabBarLayout(
             labelWidths: tabs.map { TabBarLayout.labelWidth($0.label) }, closedNotchWidth: vm.closedNotchSize.width
         )

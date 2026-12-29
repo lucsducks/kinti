@@ -38,6 +38,7 @@ struct ContentView: View {
     @State private var haptics: Bool = false
     @ObservedObject private var meetings = MeetingNotifier.shared
     @ObservedObject private var countdowns = CountdownCenter.shared
+    @ObservedObject private var notes = NotesStore.shared
     @ObservedObject private var quickNote = QuickNoteController.shared
     @State private var agentRowsVersion = 0
     @State private var lastBubbleItem: LiveActivityItem?
@@ -137,6 +138,7 @@ struct ContentView: View {
         case .home: .home
         case .agents: .agents(activities: agentFeed.board.activities.count, limits: agentFeed.quotas.count)
         case .shelf: .shelf(isEmpty: shelfState.isEmpty)
+        case .notes: .notes(count: coordinator.isScreenLocked ? 0 : notes.notes.count)
         case .stats: .stats
         case .timer: .timer(rows: countdowns.countdowns.count)
         }
@@ -676,6 +678,8 @@ struct ContentView: View {
         case .shelf:
             ShelfView(dropInteraction: vm.dropInteraction)
                 .notchEntrance()
+        case .notes:
+            NotesTabView()
         case .stats:
             SystemStatsView()
                 .notchEntrance()
