@@ -96,6 +96,7 @@ struct AgentHomeZone: View {
     private var header: some View {
         HStack(spacing: 3) {
             AgentPanelTitle(title: "Agents")
+            AgentWakeBadge()
             Image(systemName: "chevron.right")
                 .font(.system(size: 8, weight: .bold))
                 .foregroundStyle(isHovering ? .white : AgentStyle.secondaryText)
@@ -161,7 +162,10 @@ struct AgentsTabView: View {
     var body: some View {
         HStack(alignment: .top, spacing: 14) {
             VStack(alignment: .leading, spacing: 5) {
-                AgentPanelTitle(title: "Right now")
+                HStack(spacing: 5) {
+                    AgentPanelTitle(title: "Right now")
+                    AgentWakeBadge()
+                }
                 if board.activities.isEmpty {
                     empty("No agents at work", detail: "They show up here when they start.")
                 } else {

@@ -81,6 +81,13 @@ final class AgentActivityFeedMonitor: ObservableObject {
         settingsTasks.append(Task { [weak self] in
             for await _ in Defaults.updates(.agentApprovalsEnabled, initial: false) { self?.updateApprovalHeartbeat() }
         })
+        settingsTasks.append(Task { [weak self] in
+            let keys: [Defaults._AnyKey] = [.agentsKeepMacAwake, .agentsKeepMacAwakeMinimumBattery]
+            for await _ in Defaults.updates(keys, initial: false) {
+                guard let self, self.accessedURL != nil else { continue }
+                self.apply(self.allItems)
+            }
+        })
         if !Defaults[.agentFeedModulesSynced] {
             // Turns the switches on for modules installed from the terminal.
             Task { await AgentFeedModuleStore.shared.reload() }
@@ -220,6 +227,7 @@ final class AgentActivityFeedMonitor: ObservableObject {
     }
 
     private func stopWatching() {
+        AgentWakeGuard.shared.release()
         removeApprovalHeartbeat()
         pendingReload?.cancel()
         pendingReload = nil
@@ -265,6 +273,8 @@ final class AgentActivityFeedMonitor: ObservableObject {
             if case .activity(let activity) = item { return activity }
             return nil
         }
+
+        AgentWakeGuard.shared.update(activities, now: now)
 
         let attention = AgentActivityFeed.attentionActivities(from: activities, now: now)
         if attention != attentionActivities { attentionActivities = attention }

@@ -207,6 +207,7 @@ struct CatalogSettingsView: View {
         Form {
             AgentFeedModulesSection()
             AgentActivityFeedSettingsSection()
+            AgentWakeSettingsSection()
         }
         .formStyle(.grouped)
         .navigationTitle("Catalog")
