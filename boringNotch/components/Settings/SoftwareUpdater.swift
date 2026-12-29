@@ -55,7 +55,7 @@ struct UpdaterSettingsView: View {
             },
             footer: Text(
                 NSLocalizedString(
-                    "Stable and Beta come from official releases.",
+                    "Stable gets finished versions. Beta also gets early versions, which may have bugs.",
                     comment: "Software updates channel footer"
                 )
             )
@@ -64,7 +64,7 @@ struct UpdaterSettingsView: View {
                 NSLocalizedString("Update channel", comment: "Software updates channel picker label"),
                 selection: $updateChannel
             ) {
-                ForEach(UpdateChannel.visibleCases) { channel in
+                ForEach(UpdateChannel.allCases) { channel in
                     Text(channel.title).tag(channel)
                 }
             }
