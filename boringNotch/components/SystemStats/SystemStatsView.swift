@@ -81,7 +81,7 @@ private struct StatGauge: View {
             .frame(width: 72, height: 72)
             .onChange(of: fraction ?? 0, initial: true) { _, new in
                 if abs(new - ringFraction) >= Self.animationThreshold {
-                    withAnimation(.smooth(duration: 0.3)) { ringFraction = new }
+                    withAnimation(NotchMotion.change) { ringFraction = new }
                 } else {
                     ringFraction = new
                 }

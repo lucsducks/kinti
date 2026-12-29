@@ -140,7 +140,7 @@ final class NotchRenderingTests: XCTestCase {
     }
 
     /// Lets tasks and layout settle, without waiting for the user interface.
-    private func settle(_ view: NSView, for duration: Duration = .milliseconds(250)) async {
+    private func settle(_ view: NSView, for duration: Duration = .milliseconds(350)) async {
         view.layoutSubtreeIfNeeded()
         try? await Task.sleep(for: duration)
         view.layoutSubtreeIfNeeded()
@@ -206,7 +206,7 @@ final class NotchRenderingTests: XCTestCase {
     /// measured below them.
     private func shapeWidth(_ rep: NSBitmapImageRep, open: Bool = false) -> CGFloat {
         let corner = open ? cornerRadiusInsets.opened.top : cornerRadiusInsets.closed.top * notch.height / 38
-        return drawnWidth(rep, y: open ? 100 : Int(corner) * 2 + 4) + 2 * corner
+        return drawnWidth(rep, y: open ? 60 : Int(corner) * 2 + 4) + 2 * corner
     }
 
     // MARK: - Closed
@@ -314,6 +314,18 @@ final class NotchRenderingTests: XCTestCase {
         try await draw("agentes", open: true)
         monitor.apply([])
         try await draw("agentes-vacio", open: true)
+
+        BoringViewCoordinator.shared.currentView = .shelf
+        try await draw("bandeja-vacia", open: true)
+        BoringViewCoordinator.shared.currentView = .stats
+        try await draw("sistema", open: true)
+        set(.systemStatsEnabled, false)
+        try await draw("sin-pestana-sistema", open: true)
+        BoringViewCoordinator.shared.currentView = .home
+        playMusic()
+        set(.hidePlayerWhenAppClosed, false)
+        set(.compactMode, true)
+        try await draw("compacto", open: true)
     }
 
     func testPermissionDraws() async throws {

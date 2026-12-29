@@ -67,15 +67,35 @@ final class NotchHomeLayoutTests: XCTestCase {
         }
     }
 
+    /// Where the last tab ends, from the left edge of the open notch.
+    private func end(of bar: TabBarLayout) -> CGFloat { NotchSizing.headerPadding + bar.totalWidth }
+
     func testTabsNeverReachTheNotch() {
+        let spanish: [CGFloat] = ["Inicio", "Agentes", "Bandeja", "Notas", "Sistema"].map(TabBarLayout.labelWidth)
         // 185 points is the notch of a 14-inch display; scaled displays have wider ones.
         for notch: CGFloat in [185, 189, 204, 224, 260] {
-            for count in 1...4 {
-                let bar = TabBarLayout(tabCount: count, closedNotchWidth: notch)
-                XCTAssertLessThan(bar.totalWidth, (openNotchContentWidth - notch) / 2, "\(count) tabs, notch \(notch)")
-                XCTAssertGreaterThanOrEqual(bar.iconWidth, 28)
+            for count in 1...5 {
+                for labels in [Array(spanish.prefix(count)), Array(repeating: CGFloat(80), count: count)] {
+                    let bar = TabBarLayout(labelWidths: labels, closedNotchWidth: notch)
+                    XCTAssertLessThan(end(of: bar), (openNotchSize.width - notch) / 2, "\(count) tabs, notch \(notch)")
+                    XCTAssertEqual(bar.widths.count, count)
+                    XCTAssertGreaterThanOrEqual(bar.widths.min() ?? 0, 28)
+                }
             }
         }
-        XCTAssertTrue(TabBarLayout(tabCount: 4, closedNotchWidth: 189).showsLabel)
+    }
+
+    func testUpToFourTabsAreWordsAndFiveAreSymbols() {
+        let labels: [CGFloat] = [33, 45, 48, 33, 45]
+        let four = TabBarLayout(labelWidths: Array(labels.prefix(4)), closedNotchWidth: 189)
+        XCTAssertEqual(four.style, .words)
+        // Selecting one moves none.
+        for index in 0..<4 {
+            XCTAssertEqual(four.width(at: index, isSelected: true), four.width(at: index, isSelected: false))
+        }
+        let five = TabBarLayout(labelWidths: labels, closedNotchWidth: 189)
+        XCTAssertEqual(five.style, .symbolsWithLabel)
+        XCTAssertGreaterThan(five.width(at: 2, isSelected: true), five.width(at: 2, isSelected: false))
+        XCTAssertEqual(TabBarLayout(labelWidths: labels, closedNotchWidth: 260).style, .symbols)
     }
 }

@@ -33,28 +33,67 @@ func visibleTabs(agentsEnabled: Bool, shelfEnabled: Bool, statsEnabled: Bool) ->
 }
 
 /// Keeps the tabs beside the hardware's notch, which would hide whatever ran
-/// under it: only the selected one is labeled, and not even that one when
-/// there is no room.
+/// under it. Up to four are words; with more, or in a language with longer
+/// ones, they are symbols and only the selected one is labeled.
 struct TabBarLayout: Equatable {
-    static let labeledWidth: CGFloat = 88
-    static let minimumLabeledWidth: CGFloat = 72
-    static let iconWidth: CGFloat = 34
-    /// Between the last tab and the notch.
-    static let notchMargin: CGFloat = 4
+    enum Style: Equatable {
+        case words
+        case symbolsWithLabel
+        case symbols
+    }
 
-    let iconWidth: CGFloat
-    let selectedWidth: CGFloat
-    let showsLabel: Bool
+    static let fontSize: CGFloat = 11
+    static let wordPadding: CGFloat = 4.5
+    static let maximumWords = 4
+    static let labeledWidth: CGFloat = 88
+    static let minimumLabeledWidth: CGFloat = 66
+    static let iconWidth: CGFloat = 30
+    /// Between the last tab and the notch.
+    static let notchMargin: CGFloat = 5
+
+    let style: Style
+    /// Of each tab while it is not selected.
+    let widths: [CGFloat]
+    let selectedWidth: CGFloat?
     let totalWidth: CGFloat
 
-    init(tabCount: Int, closedNotchWidth: CGFloat, contentWidth: CGFloat = openNotchContentWidth) {
-        let count = CGFloat(max(tabCount, 1))
+    /// - Parameter labelWidths: How wide each label is when selected, which is
+    ///   its widest. The tabs keep these widths, so they never move.
+    init(labelWidths: [CGFloat], closedNotchWidth: CGFloat, contentWidth: CGFloat = NotchSizing.headerContentWidth) {
+        let count = CGFloat(max(labelWidths.count, 1))
         let available = max(0, (contentWidth - closedNotchWidth) / 2 - Self.notchMargin)
+        let words = labelWidths.map { $0.rounded(.up) + 2 * Self.wordPadding }
+        let wordsWidth = words.reduce(0, +)
+        if labelWidths.count <= Self.maximumWords, wordsWidth <= available {
+            style = .words
+            widths = words
+            selectedWidth = nil
+            totalWidth = wordsWidth
+            return
+        }
         let left = available - (count - 1) * Self.iconWidth
-        showsLabel = left >= Self.minimumLabeledWidth
-        iconWidth = showsLabel ? Self.iconWidth : min(Self.iconWidth, available / count)
-        selectedWidth = showsLabel ? min(left, Self.labeledWidth) : iconWidth
-        totalWidth = (count - 1) * iconWidth + selectedWidth
+        if left >= Self.minimumLabeledWidth {
+            style = .symbolsWithLabel
+            widths = labelWidths.map { _ in Self.iconWidth }
+            let selected = min(left, Self.labeledWidth)
+            selectedWidth = selected
+            totalWidth = (count - 1) * Self.iconWidth + selected
+        } else {
+            style = .symbols
+            let width = min(Self.iconWidth, available / count)
+            widths = labelWidths.map { _ in width }
+            selectedWidth = nil
+            totalWidth = count * width
+        }
+    }
+
+    func width(at index: Int, isSelected: Bool) -> CGFloat {
+        isSelected ? selectedWidth ?? widths[index] : widths[index]
+    }
+
+    static func labelWidth(_ label: String) -> CGFloat {
+        let text = Bundle.main.localizedString(forKey: label, value: label, table: nil)
+        return (text as NSString).size(withAttributes: [.font: NSFont.systemFont(ofSize: fontSize, weight: .semibold)]).width
     }
 }
 
@@ -68,27 +107,36 @@ struct TabSelectionView: View {
 
     var body: some View {
         let tabs = visibleTabs(agentsEnabled: agentsEnabled, shelfEnabled: shelfEnabled, statsEnabled: statsEnabled)
-        let layout = TabBarLayout(tabCount: tabs.count, closedNotchWidth: vm.closedNotchSize.width)
+        let layout = TabBarLayout(
+            labelWidths: tabs.map { TabBarLayout.labelWidth($0.label) }, closedNotchWidth: vm.closedNotchSize.width
+        )
         HStack(spacing: 0) {
-            ForEach(tabs) { tab in
+            ForEach(Array(tabs.enumerated()), id: \.element.id) { index, tab in
                 let isSelected = tab.view == coordinator.currentView
-                TabButton(label: tab.label, icon: tab.icon, selected: isSelected, showsLabel: isSelected && layout.showsLabel) {
-                    withAnimation(.smooth) {
+                TabButton(label: tab.label, icon: tab.icon, selected: isSelected, content: content(layout.style, isSelected: isSelected)) {
+                    withAnimation(NotchMotion.change) {
                         coordinator.currentView = tab.view
                     }
                 }
-                .frame(width: isSelected ? layout.selectedWidth : layout.iconWidth, height: 26)
+                .frame(width: layout.width(at: index, isSelected: isSelected), height: 24)
                 .foregroundStyle(isSelected ? .white : Color(white: 0.65))
                 .background {
                     if isSelected {
                         Capsule()
-                            .fill(Color(nsColor: .secondarySystemFill))
+                            .fill(.white.opacity(0.16))
                             .matchedGeometryEffect(id: "capsule", in: animation)
                     }
                 }
             }
         }
-        .clipShape(Capsule())
+    }
+
+    private func content(_ style: TabBarLayout.Style, isSelected: Bool) -> TabButton.Content {
+        switch style {
+        case .words: .label
+        case .symbolsWithLabel: isSelected ? .symbolAndLabel : .symbol
+        case .symbols: .symbol
+        }
     }
 }
 

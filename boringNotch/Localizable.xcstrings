@@ -37074,6 +37074,16 @@
           }
         }
       }
+    },
+    "Show a second activity beside the notch" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar una segunda actividad junto al notch"
+          }
+        }
+      }
     }
   },
   "version" : "1.1"

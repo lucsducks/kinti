@@ -492,6 +492,8 @@ extension Defaults.Keys {
     static let inlineOSD = Key<Bool>(PreferenceCompatibility.migratedKeyName("inlineOSD", from: "inlineHUD"), default: false)
 
     // MARK: Layout
+    /// Shows the second most important activity in a bubble beside the closed notch.
+    static let secondActivityBubble = Key<Bool>("secondActivityBubble", default: true)
     /// Swaps the opened notch for a smaller, player-only layout: no tab
     /// bar, calendar or mirror. Off by default so existing users keep the
     /// layout they already have.

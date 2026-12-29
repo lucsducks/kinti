@@ -13,8 +13,6 @@ final class BoringViewModel: NSObject, ObservableObject {
     @ObservedObject var coordinator = BoringViewCoordinator.shared
     @ObservedObject var detector = FullscreenMediaDetector.shared
 
-    let animationLibrary: BoringAnimations = .init()
-    let animation: Animation?
     let dropInteraction = DropInteractionState()
 
     @Published private(set) var notchState: NotchState = .closed
@@ -53,7 +51,6 @@ final class BoringViewModel: NSObject, ObservableObject {
     }
 
     init(screenUUID: String? = nil, camera: CameraModel) {
-        animation = animationLibrary.animation
         self.camera = camera
         self.screenUUID = screenUUID
 
@@ -80,7 +77,7 @@ final class BoringViewModel: NSObject, ObservableObject {
             .receive(on: DispatchQueue.main)
             .sink { [weak self] in
                 guard let self, self.isMusicAppClosed, MusicManager.shared.isMusicAppRunning else { return }
-                withAnimation(.smooth) {
+                withAnimation(NotchMotion.change) {
                     self.isMusicAppClosed = false
                 }
             }
@@ -113,7 +110,7 @@ final class BoringViewModel: NSObject, ObservableObject {
             .removeDuplicates()
             .receive(on: RunLoop.main)
             .sink { [weak self] shouldHide in
-                withAnimation(.smooth) {
+                withAnimation(NotchMotion.change) {
                     self?.hideOnClosed = shouldHide
                 }
             }
@@ -246,7 +243,7 @@ final class BoringViewModel: NSObject, ObservableObject {
 
     func closeHello() {
         Task { @MainActor in
-            withAnimation(animationLibrary.animation) {
+            withAnimation(NotchMotion.change) {
                 coordinator.helloAnimationRunning = false
                 close()
             }

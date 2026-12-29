@@ -11,7 +11,6 @@ import Defaults
 
 struct ShelfView: View {
     let dropInteraction: DropInteractionState
-    let animation: Animation?
     @StateObject var shelfState = ShelfStateViewModel.shared
     @State private var isHoveringClearAll = false
     @State private var isConfirmingClearAll = false
@@ -67,7 +66,7 @@ struct ShelfView: View {
                 }
             }
             .transaction { transaction in
-                transaction.animation = animation
+                transaction.animation = NotchMotion.change
             }
             .overlay(alignment: .topTrailing) {
                 if !shelfState.isEmpty && !isConfirmingClearAll {
@@ -76,7 +75,7 @@ struct ShelfView: View {
                         .transition(.scale(scale: 0.8).combined(with: .opacity))
                 }
             }
-            .animation(.smooth(duration: 0.2), value: shelfState.isEmpty)
+            .animation(NotchMotion.quick, value: shelfState.isEmpty)
             .onChange(of: shelfState.isEmpty) { _, isEmpty in
                 if isEmpty { isConfirmingClearAll = false }
             }
@@ -93,7 +92,7 @@ struct ShelfView: View {
 
         return Button {
             isHoveringClearAll = false
-            withAnimation(.smooth(duration: 0.2)) { isConfirmingClearAll = true }
+            withAnimation(NotchMotion.quick) { isConfirmingClearAll = true }
         } label: {
             Image(systemName: "trash")
                 .font(.system(size: 11, weight: .semibold))
@@ -105,7 +104,7 @@ struct ShelfView: View {
         }
         .buttonStyle(.plain)
         .onHover { hovering in
-            withAnimation(.smooth(duration: 0.2)) { isHoveringClearAll = hovering }
+            withAnimation(NotchMotion.quick) { isHoveringClearAll = hovering }
         }
         .help("Empty shelf")
         .accessibilityLabel("Empty shelf")
@@ -126,11 +125,11 @@ struct ShelfView: View {
             .multilineTextAlignment(.center)
             HStack(spacing: 8) {
                 Button("Cancel") {
-                    withAnimation(.smooth(duration: 0.2)) { isConfirmingClearAll = false }
+                    withAnimation(NotchMotion.quick) { isConfirmingClearAll = false }
                 }
                 Button("Empty shelf", role: .destructive) {
                     if quickLookService.isQuickLookOpen { quickLookService.hide() }
-                    withAnimation(.smooth(duration: 0.2)) {
+                    withAnimation(NotchMotion.quick) {
                         ShelfActionService.removeAll()
                         isConfirmingClearAll = false
                     }

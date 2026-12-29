@@ -69,6 +69,8 @@ struct NotificationLiveActivity: View {
 }
 
 struct NotificationExpandedView: View {
+    static let width: CGFloat = 366
+
     @ObservedObject private var manager = SystemNotificationManager.shared
     let notification: SystemNotification
 

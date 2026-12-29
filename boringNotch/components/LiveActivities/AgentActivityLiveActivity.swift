@@ -105,7 +105,6 @@ struct AgentLiveActivity: View {
     let content: AgentPillContent
 
     private var iconSize: CGFloat { AgentPillMetrics.iconSize(notchHeight: vm.effectiveClosedNotchHeight) }
-    private var textSize: CGFloat { min(iconSize, 12) }
 
     var body: some View {
         let metrics = AgentPillMetrics(closedNotchWidth: vm.closedNotchSize.width, minimumWidth: minimumWidth)
@@ -119,7 +118,7 @@ struct AgentLiveActivity: View {
 
             Color.clear.frame(width: metrics.gapWidth)
 
-            badge
+            AgentPillBadge(badge: content.badge, iconSize: iconSize)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
                 .padding(.horizontal, 1)
@@ -132,10 +131,17 @@ struct AgentLiveActivity: View {
         .accessibilityLabel(content.description)
         .help(content.description)
     }
+}
 
-    @ViewBuilder
-    private var badge: some View {
-        switch content.badge {
+/// What state it is in, at the right of the pill and in the bubble.
+struct AgentPillBadge: View {
+    let badge: AgentPillContent.Badge
+    let iconSize: CGFloat
+
+    private var textSize: CGFloat { min(iconSize, 12) }
+
+    var body: some View {
+        switch badge {
         case .symbol(let name, let tint):
             Image(systemName: name)
                 .font(.system(size: iconSize, weight: .semibold))

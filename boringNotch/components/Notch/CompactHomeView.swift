@@ -24,10 +24,11 @@ import Defaults
 import SwiftUI
 
 struct CompactHomeView: View {
+    static let width: CGFloat = 336
+
     @EnvironmentObject var vm: BoringViewModel
     @ObservedObject var musicManager = MusicManager.shared
     @ObservedObject var batteryModel = BatteryStatusViewModel.shared
-    let albumArtNamespace: Namespace.ID
     let horizontalMediaGestureFeedback: CGFloat
 
     @State private var sliderValue: Double = 0

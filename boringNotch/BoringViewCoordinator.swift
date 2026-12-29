@@ -267,7 +267,7 @@ final class BoringViewCoordinator: ObservableObject {
                 // If we don't have a state for this screen yet, initialize it
                 var state = self.sneakPeekStates[uuid] ?? SneakPeekState(targetScreenUUID: uuid)
 
-                withAnimation(.smooth) {
+                withAnimation(NotchMotion.change) {
                     state.show = status
                     state.type = type
                     state.value = value
@@ -413,7 +413,7 @@ final class BoringViewCoordinator: ObservableObject {
         browser: BrowserType = .chromium
     ) {
         Task { @MainActor in
-            withAnimation(.smooth) {
+            withAnimation(NotchMotion.change) {
                 self.expandingView.show = status
                 self.expandingView.type = type
                 self.expandingView.value = value

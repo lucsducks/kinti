@@ -8,25 +8,31 @@
 import SwiftUI
 
 struct TabButton: View {
+    enum Content {
+        case label, symbol, symbolAndLabel
+    }
+
     let label: String
     let icon: String
     let selected: Bool
-    var showsLabel = false
+    var content = Content.symbol
     let onClick: () -> Void
 
     var body: some View {
         Button(action: onClick) {
             HStack(spacing: 5) {
-                Image(systemName: icon)
-                    .font(.system(size: 13, weight: .medium))
-                if showsLabel {
+                if content != .label {
+                    Image(systemName: icon)
+                        .font(.system(size: 12.5, weight: .medium))
+                }
+                if content != .symbol {
                     Text(LocalizedStringKey(label))
-                        .font(.system(size: 11.5, weight: .semibold))
+                        .font(.system(size: TabBarLayout.fontSize, weight: selected ? .semibold : .medium))
                         .lineLimit(1)
                         .minimumScaleFactor(0.85)
                 }
             }
-            .padding(.horizontal, 8)
+            .padding(.horizontal, content == .label ? 0 : 6)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .contentShape(Capsule())
         }
