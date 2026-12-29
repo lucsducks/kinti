@@ -176,6 +176,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         // Agents asking for approval should use their own prompt from now on.
         AgentActivityFeedMonitor.shared.stopForTermination()
+        MicrophoneMute.shared.stop()
 
         NotificationCenter.default.removeObserver(self)
         if let observer = screenLockedObserver {
@@ -315,6 +316,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 type: .music
             )
         }
+
+        MicrophoneMute.shared.start()
+        KeyboardShortcuts.onKeyDown(for: .toggleMicrophone) { MicrophoneMute.shared.toggle() }
 
         KeyboardShortcuts.onKeyDown(for: .toggleNotchOpen) { [weak self] in
             Task { [weak self] in

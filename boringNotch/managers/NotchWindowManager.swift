@@ -150,6 +150,7 @@ final class NotchWindowManager {
 
         window.contentView = NSHostingView(
             rootView: ContentView()
+                .microphoneIndicator()
                 .environmentObject(viewModel)
         )
 

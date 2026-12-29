@@ -28,6 +28,11 @@ struct ShortcutsSettingsView: View {
                 .foregroundStyle(.secondary)
                 .font(.caption)
             }
+            Section {
+                KeyboardShortcuts.Recorder("Mute or unmute the microphone:", name: .toggleMicrophone)
+            } header: {
+                Text("Microphone")
+            }
         }
         .accentColor(.effectiveAccent)
         .navigationTitle("Shortcuts")
