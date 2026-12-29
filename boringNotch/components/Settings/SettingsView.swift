@@ -17,6 +17,7 @@ private enum SettingsTab: String, CaseIterable, Identifiable {
     case calendar
     case shelf
     case mirror
+    case stats
     case battery
     case osd
     case notifications
@@ -40,6 +41,7 @@ private enum SettingsTab: String, CaseIterable, Identifiable {
         case .calendar: "Calendar"
         case .shelf: "Shelf"
         case .mirror: "Mirror"
+        case .stats: "System Stats"
         case .battery: "Battery"
         case .osd: "OSD"
         case .notifications: "Notifications"
@@ -58,6 +60,7 @@ private enum SettingsTab: String, CaseIterable, Identifiable {
         case .calendar: .system("calendar")
         case .shelf: .system("tray.and.arrow.down")
         case .mirror: .system("video")
+        case .stats: .system("cpu")
         case .battery: .system("battery.100.bolt")
         case .osd: .system("dial.medium.fill")
         case .notifications: .system("bell.badge")
@@ -114,6 +117,8 @@ struct SettingsView: View {
                     ShelfSettingsView()
                 case .mirror:
                     WebcamSettingsView(camera: camera)
+                case .stats:
+                    SystemStatsSettingsView()
                 case .catalog:
                     CatalogSettingsView()
                 case .shortcuts:

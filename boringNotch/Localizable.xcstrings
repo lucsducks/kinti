@@ -567,6 +567,17 @@
         }
       }
     },
+    "%lld cores" : {
+      "comment" : "System stats: number of processor cores shown under the CPU gauge",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld núcleos"
+          }
+        }
+      }
+    },
     "About" : {
       "localizations" : {
         "cs" : {
@@ -1372,6 +1383,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Favorilere ekle"
+          }
+        }
+      }
+    },
+    "Adds a tab with CPU and memory usage. Usage is only measured while that tab is open. Compact mode has no tabs, so it is not shown there." : {
+      "comment" : "Footer on the System Stats settings page",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agrega una pestaña con el uso de CPU y memoria. Solo se mide mientras esa pestaña está abierta. El modo compacto no tiene pestañas, así que ahí no aparece."
           }
         }
       }
@@ -8656,6 +8678,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Şu An Çalınan içerik doğrulanamadı"
+          }
+        }
+      }
+    },
+    "CPU" : {
+      "comment" : "System stats gauge title for processor usage",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CPU"
           }
         }
       }
@@ -18410,6 +18443,17 @@
         }
       }
     },
+    "Memory" : {
+      "comment" : "System stats gauge title for memory usage",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Memoria"
+          }
+        }
+      }
+    },
     "Mic" : {
       "localizations" : {
         "cs" : {
@@ -21201,6 +21245,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sürüm bilgisi otomatik olarak doldurulmuş bir hata raporu açın"
+          }
+        }
+      }
+    },
+    "Open Activity Monitor" : {
+      "comment" : "Tooltip on the Stats tab",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir Monitor de Actividad"
           }
         }
       }
@@ -28970,6 +29025,17 @@
         }
       }
     },
+    "Show Stats tab" : {
+      "comment" : "Settings toggle that adds the Stats tab to the notch",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar la pestaña de estado del sistema"
+          }
+        }
+      }
+    },
     "Shows a smaller opened notch with just the music player — no tabs, calendar or mirror." : {
       "localizations" : {
         "de" : {
@@ -30223,6 +30289,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "系统设置"
+          }
+        }
+      }
+    },
+    "System Stats" : {
+      "comment" : "Settings sidebar and page title for the system stats feature",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estado del sistema"
           }
         }
       }
