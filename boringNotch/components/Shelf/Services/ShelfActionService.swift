@@ -43,4 +43,9 @@ enum ShelfActionService {
     static func remove(_ item: ShelfItem) {
         ShelfStateViewModel.shared.remove(item)
     }
+
+    /// Takes every item off the shelf. The user's own files stay on disk.
+    static func removeAll() {
+        ShelfStateViewModel.shared.removeAll()
+    }
 }

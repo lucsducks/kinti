@@ -10553,6 +10553,17 @@
         }
       }
     },
+    "Empty shelf" : {
+      "comment" : "Shelf: button that removes every item from the shelf",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vaciar bandeja"
+          }
+        }
+      }
+    },
     "Empty slot" : {
       "localizations" : {
         "es" : {
@@ -10595,6 +10606,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Boş yuva"
+          }
+        }
+      }
+    },
+    "Empty the shelf?" : {
+      "comment" : "Shelf: confirmation title before removing every item",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Vaciar la bandeja?"
           }
         }
       }
@@ -33737,6 +33759,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "沿用 macOS 的系統主題色"
+          }
+        }
+      }
+    },
+    "Your original files are not deleted." : {
+      "comment" : "Shelf: confirmation detail before removing every item",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tus archivos originales no se borran."
           }
         }
       }

@@ -143,11 +143,11 @@ struct ShelfItem: Identifiable, Codable, Equatable {
         return NSImage()
     }
 
-    func cleanupStoredData() {
+    /// Deletes the app's own copy behind this item, if there is one. Files the
+    /// user dropped by reference are outside the managed folders and are kept.
+    func cleanupStoredData(storage: TemporaryFileStorageService = .shared) {
         guard case let .file(bookmarkData) = kind,
               let url = Bookmark(data: bookmarkData).resolvedURL else { return }
-
-        let storage = TemporaryFileStorageService.shared
 
         // System-made drop copies (Caches/TemporaryDrop) may still be read by a
         // drag destination, so they are deleted after a grace period, unless

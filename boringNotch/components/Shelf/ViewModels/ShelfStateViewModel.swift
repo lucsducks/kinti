@@ -12,7 +12,7 @@ final class ShelfStateViewModel: ObservableObject {
     static let shared = ShelfStateViewModel()
 
     @Published private(set) var items: [ShelfItem] = [] {
-        didSet { schedulePersistence() }
+        didSet { if persistsChanges { schedulePersistence() } }
     }
 
     @Published var isLoading: Bool = false
@@ -22,8 +22,16 @@ final class ShelfStateViewModel: ObservableObject {
     // Debounced persistence
     private var persistenceTask: Task<Void, Never>?
     private let persistenceDelay: Duration = .seconds(1)
+    private let persistsChanges: Bool
+
+    /// In-memory shelf for tests: never reads or writes the saved shelf.
+    init(unsavedItems: [ShelfItem]) {
+        persistsChanges = false
+        items = unsavedItems
+    }
 
     private init() {
+        persistsChanges = true
         let loadResult = ShelfPersistenceService.shared.load()
         items = loadResult.items
 
@@ -110,6 +118,19 @@ final class ShelfStateViewModel: ObservableObject {
         items.removeAll { $0.id == item.id }
     }
 
+    /// Empties the shelf. Only copies made by the app are deleted; drop copies
+    /// wait for the usual grace period, and the user's originals are kept.
+    func removeAll(storage: TemporaryFileStorageService = .shared) {
+        guard !items.isEmpty else { return }
+        let removed = items
+        items = []
+        ShelfSelectionModel.shared.clear()
+        for item in removed {
+            item.cleanupStoredData(storage: storage)
+        }
+        Task { await ThumbnailService.shared.clearCache() }
+    }
+
     func updateBookmark(for item: ShelfItem, bookmark: Data) {
         guard let idx = items.firstIndex(where: { $0.id == item.id }) else { return }
         if case .file = items[idx].kind {
@@ -132,21 +153,24 @@ final class ShelfStateViewModel: ObservableObject {
     func cleanupInvalidItems() {
         Task { [weak self] in
             guard let self else { return }
-            var keep: [ShelfItem] = []
+            var invalidIDs: Set<ShelfItem.ID> = []
             for item in self.items {
                 switch item.kind {
                 case .file(let data):
                     let bookmark = Bookmark(data: data)
-                    if await bookmark.validate() {
-                        keep.append(item)
-                    } else {
+                    if await !bookmark.validate() {
+                        invalidIDs.insert(item.id)
                         item.cleanupStoredData()
                     }
                 default:
-                    keep.append(item)
+                    break
                 }
             }
-            await MainActor.run { self.items = keep }
+            // The shelf may have been emptied or received new items while the
+            // bookmarks were checked, so drop the invalid ones by identity
+            // instead of restoring the list read at the start.
+            guard !invalidIDs.isEmpty else { return }
+            self.items.removeAll { invalidIDs.contains($0.id) }
         }
     }
 

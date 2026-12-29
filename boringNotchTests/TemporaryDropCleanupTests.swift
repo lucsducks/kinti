@@ -71,6 +71,33 @@ final class TemporaryDropCleanupTests: XCTestCase {
         fileManager.fileExists(atPath: url.path)
     }
 
+    // MARK: - Emptying the shelf
+
+    @MainActor
+    func testEmptyingTheShelfDeletesOnlyTheAppsOwnCopies() async throws {
+        // A long delay keeps the deferred removal from running in this test.
+        let service = makeService(delay: 3_600)
+        let original = try makeDrop(in: outsideRoot)
+        let mislabelledOriginal = try makeDrop(in: outsideRoot)
+        let appCopy = try makeDrop(in: tempRoot)
+        let dropCopy = try makeDrop()
+
+        let shelf = ShelfStateViewModel(unsavedItems: [
+            ShelfItem(kind: .file(bookmark: try Bookmark(url: original).data)),
+            ShelfItem(kind: .file(bookmark: try Bookmark(url: mislabelledOriginal).data), isTemporary: true),
+            ShelfItem(kind: .file(bookmark: try Bookmark(url: appCopy).data), isTemporary: true),
+            ShelfItem(kind: .file(bookmark: try Bookmark(url: dropCopy).data), isTemporary: true),
+            ShelfItem(kind: .text(string: "note")),
+        ])
+        shelf.removeAll(storage: service)
+
+        XCTAssertTrue(shelf.isEmpty)
+        XCTAssertTrue(exists(original), "the user's file must survive")
+        XCTAssertTrue(exists(mislabelledOriginal), "nothing outside the managed folders may be deleted")
+        XCTAssertFalse(exists(appCopy))
+        XCTAssertTrue(exists(dropCopy), "drop copies wait for the grace period")
+    }
+
     // MARK: - Containment
 
     func testTemporaryDropURLDetection() throws {

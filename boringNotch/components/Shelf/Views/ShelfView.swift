@@ -13,6 +13,8 @@ struct ShelfView: View {
     let dropInteraction: DropInteractionState
     let animation: Animation?
     @StateObject var shelfState = ShelfStateViewModel.shared
+    @State private var isHoveringClearAll = false
+    @State private var isConfirmingClearAll = false
 
     private let spacing: CGFloat = 8
 
@@ -55,11 +57,89 @@ struct ShelfView: View {
                     ShelfBackgroundInteractionView()
                     content(quickLookService: quickLookService)
                         .padding()
+                        .opacity(showsClearConfirmation ? 0 : 1)
+                        .allowsHitTesting(!showsClearConfirmation)
+                        .accessibilityHidden(showsClearConfirmation)
+                    if showsClearConfirmation {
+                        clearConfirmation(quickLookService: quickLookService)
+                            .padding()
+                    }
                 }
             }
             .transaction { transaction in
                 transaction.animation = animation
             }
+            .overlay(alignment: .topTrailing) {
+                if !shelfState.isEmpty && !isConfirmingClearAll {
+                    clearAllButton
+                        .padding(8)
+                        .transition(.scale(scale: 0.8).combined(with: .opacity))
+                }
+            }
+            .animation(.smooth(duration: 0.2), value: shelfState.isEmpty)
+            .onChange(of: shelfState.isEmpty) { _, isEmpty in
+                if isEmpty { isConfirmingClearAll = false }
+            }
+    }
+
+    private var showsClearConfirmation: Bool {
+        isConfirmingClearAll && !shelfState.isEmpty
+    }
+
+    private var clearAllButton: some View {
+        let symbolColor: Color = isHoveringClearAll ? .red : .white.opacity(0.65)
+        let fillColor: Color = isHoveringClearAll ? .red.opacity(0.18) : .black.opacity(0.65)
+        let borderColor: Color = isHoveringClearAll ? .red.opacity(0.45) : .white.opacity(0.12)
+
+        return Button {
+            isHoveringClearAll = false
+            withAnimation(.smooth(duration: 0.2)) { isConfirmingClearAll = true }
+        } label: {
+            Image(systemName: "trash")
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(symbolColor)
+                .frame(width: 24, height: 24)
+                .background(Circle().fill(fillColor))
+                .overlay(Circle().strokeBorder(borderColor, lineWidth: 1))
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .onHover { hovering in
+            withAnimation(.smooth(duration: 0.2)) { isHoveringClearAll = hovering }
+        }
+        .help("Empty shelf")
+        .accessibilityLabel("Empty shelf")
+    }
+
+    /// Asked inside the notch: a system alert would take the pointer away and
+    /// close the panel behind it.
+    private func clearConfirmation(quickLookService: QuickLookService) -> some View {
+        VStack(spacing: 10) {
+            VStack(spacing: 2) {
+                Text("Empty the shelf?")
+                    .font(.system(.headline, design: .rounded))
+                    .foregroundStyle(.white)
+                Text("Your original files are not deleted.")
+                    .font(.caption)
+                    .foregroundStyle(.gray)
+            }
+            .multilineTextAlignment(.center)
+            HStack(spacing: 8) {
+                Button("Cancel") {
+                    withAnimation(.smooth(duration: 0.2)) { isConfirmingClearAll = false }
+                }
+                Button("Empty shelf", role: .destructive) {
+                    if quickLookService.isQuickLookOpen { quickLookService.hide() }
+                    withAnimation(.smooth(duration: 0.2)) {
+                        ShelfActionService.removeAll()
+                        isConfirmingClearAll = false
+                    }
+                }
+                .tint(.red)
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+        }
     }
 
     private func content(quickLookService: QuickLookService) -> some View {
