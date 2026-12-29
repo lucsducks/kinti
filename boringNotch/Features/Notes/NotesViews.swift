@@ -13,7 +13,6 @@ import SwiftUI
 
 struct QuickNoteField: View {
     @ObservedObject var controller: QuickNoteController
-    @FocusState private var isFocused: Bool
 
     var body: some View {
         HStack(spacing: 10) {
@@ -21,15 +20,7 @@ struct QuickNoteField: View {
                 .font(.system(size: 14, weight: .medium))
                 .foregroundStyle(AgentStyle.secondaryText)
                 .accessibilityHidden(true)
-            TextField(
-                "Quick note", text: $controller.text,
-                prompt: Text("A note, or “alarm at 3 pm”").foregroundStyle(.white.opacity(0.5))
-            )
-            .textFieldStyle(.plain)
-            .font(.system(size: 14))
-            .foregroundStyle(.white)
-            .focused($isFocused)
-            .onSubmit { controller.submit() }
+            QuickNoteTextField(controller: controller)
             preview
         }
         .padding(.horizontal, 16)
@@ -38,7 +29,6 @@ struct QuickNoteField: View {
         .padding(.bottom, 8)
         .notchEntrance()
         .preferredColorScheme(.dark)
-        .onAppear { isFocused = true }
     }
 
     /// What Return is going to do.
@@ -66,6 +56,61 @@ struct QuickNoteField: View {
                 .fixedSize()
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("Return saves: \(preview.text)")
+            }
+        }
+    }
+}
+
+/// The panel gives it the keyboard itself. SwiftUI's focus is asked for before
+/// the panel has any, and is then lost: keys went to the panel and nowhere else.
+struct QuickNoteTextField: NSViewRepresentable {
+    @ObservedObject var controller: QuickNoteController
+
+    func makeCoordinator() -> Coordinator { Coordinator(controller: controller) }
+
+    func makeNSView(context: Context) -> NSTextField {
+        let field = NSTextField(string: controller.text)
+        field.delegate = context.coordinator
+        field.isBordered = false
+        field.drawsBackground = false
+        field.focusRingType = .none
+        field.font = .systemFont(ofSize: 14)
+        field.textColor = .white
+        field.usesSingleLineMode = true
+        field.cell?.isScrollable = true
+        field.cell?.wraps = false
+        field.placeholderAttributedString = NSAttributedString(
+            string: String(localized: "A note, or “alarm at 3 pm”"),
+            attributes: [.foregroundColor: NSColor.white.withAlphaComponent(0.5), .font: NSFont.systemFont(ofSize: 14)]
+        )
+        field.setAccessibilityLabel(String(localized: "Quick note"))
+        field.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        field.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        return field
+    }
+
+    func updateNSView(_ field: NSTextField, context: Context) {
+        if field.stringValue != controller.text { field.stringValue = controller.text }
+    }
+
+    final class Coordinator: NSObject, NSTextFieldDelegate {
+        private let controller: QuickNoteController
+
+        init(controller: QuickNoteController) { self.controller = controller }
+
+        func controlTextDidChange(_ notification: Notification) {
+            guard let field = notification.object as? NSTextField else { return }
+            MainActor.assumeIsolated { controller.text = field.stringValue }
+        }
+
+        func control(_ control: NSControl, textView: NSTextView, doCommandBy selector: Selector) -> Bool {
+            MainActor.assumeIsolated {
+                switch selector {
+                case #selector(NSResponder.insertNewline(_:)): controller.submit()
+                case #selector(NSResponder.cancelOperation(_:)): controller.cancel()
+                default: return false
+                }
+                return true
             }
         }
     }

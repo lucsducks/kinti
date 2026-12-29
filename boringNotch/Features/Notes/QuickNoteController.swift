@@ -39,7 +39,7 @@ final class QuickNoteController: ObservableObject {
     private let countdowns: CountdownCenter
     private let now: () -> Date
     private var drafts: [UUID?: (text: String, date: Date)] = [:]
-    private var panel: QuickNotePanel?
+    private(set) var panel: QuickNotePanel?
     private var cancellables = Set<AnyCancellable>()
 
     init(store: NotesStore, countdowns: CountdownCenter, now: @escaping () -> Date = { .now }) {
@@ -95,6 +95,7 @@ final class QuickNoteController: ObservableObject {
         panel.orderFrontRegardless()
         NotchSpaceManager.shared.notchSpace.windows.insert(panel)
         panel.makeKey()
+        panel.focusField()
     }
 
     /// Right on the card the notch draws, below the hardware's notch.
@@ -189,6 +190,13 @@ final class QuickNotePanel: NSPanel {
         contentView = NSHostingView(rootView: QuickNoteField(controller: controller))
     }
 
+    /// Gives the keyboard to the field, with the cursor after what is there.
+    func focusField() {
+        contentView?.layoutSubtreeIfNeeded()
+        guard let field = contentView?.firstDescendant(of: NSTextField.self), makeFirstResponder(field) else { return }
+        field.currentEditor()?.selectedRange = NSRange(location: (field.stringValue as NSString).length, length: 0)
+    }
+
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { false }
 
@@ -216,5 +224,14 @@ final class QuickNotePanel: NSPanel {
         }
         if let action, firstResponder?.tryToPerform(action, with: self) == true { return true }
         return super.performKeyEquivalent(with: event)
+    }
+}
+
+private extension NSView {
+    func firstDescendant<T: NSView>(of type: T.Type) -> T? {
+        for view in subviews {
+            if let found = view as? T ?? view.firstDescendant(of: type) { return found }
+        }
+        return nil
     }
 }
