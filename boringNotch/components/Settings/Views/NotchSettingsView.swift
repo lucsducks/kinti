@@ -21,12 +21,17 @@ struct NotchSettingsView: View {
     @Default(.openNotchOnHover) var openNotchOnHover
     @Default(.enableOpeningAnimation) var enableOpeningAnimation
     @Default(.animationSpeedMultiplier) var animationSpeedMultiplier
+    @Default(.avoidMenuBarItems) private var avoidMenuBarItems
+    @State private var isAccessibilityAuthorized = true
 
     var body: some View {
         Form {
             sizingSection
             behaviorSection
             gesturesSection
+            if NotchAvoidanceController.isSupported {
+                menuBarSection
+            }
             windowSection
         }
         .formStyle(.grouped)
@@ -35,6 +40,43 @@ struct NotchSettingsView: View {
         .onChange(of: openNotchOnHover) {
             if !openNotchOnHover {
                 enableGestures = true
+            }
+        }
+    }
+
+    private var menuBarSection: some View {
+        Section {
+            Defaults.Toggle(key: .avoidMenuBarItems) {
+                Text("Make room for menu bar items")
+            }
+            if avoidMenuBarItems && !isAccessibilityAuthorized {
+                HStack {
+                    Label(
+                        "\(AccessibilityPermission.displayName) Required",
+                        systemImage: AccessibilityPermission.systemImageName
+                    )
+                    Spacer()
+                    Button("Grant Access") {
+                        Task {
+                            isAccessibilityAuthorized = await MediaKeyInterceptor.shared
+                                .ensureAccessibilityAuthorization(promptIfNeeded: true)
+                        }
+                    }
+                }
+            }
+        } header: {
+            Text("Menu bar")
+        } footer: {
+            Text("The closed notch steps aside when the pointer reaches an icon or menu it covers, and while the icons macOS folds away are shown. Requires \(AccessibilityPermission.displayName).")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+        .task {
+            isAccessibilityAuthorized = await XPCHelperClient.shared.isAccessibilityAuthorized()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .accessibilityAuthorizationChanged)) { notification in
+            if let granted = notification.userInfo?["granted"] as? Bool {
+                isAccessibilityAuthorized = granted
             }
         }
     }

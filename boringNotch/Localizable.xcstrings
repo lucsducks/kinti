@@ -17014,6 +17014,16 @@
         }
       }
     },
+    "Make room for menu bar items" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dejar libres los íconos de la barra de menús"
+          }
+        }
+      }
+    },
     "Mark as complete" : {
       "localizations" : {
         "cs" : {
@@ -18450,6 +18460,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Memoria"
+          }
+        }
+      }
+    },
+    "Menu bar" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Barra de menús"
           }
         }
       }
@@ -30356,6 +30376,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "El calendario ocupa ese espacio. Requiere tener activado el calendario."
+          }
+        }
+      }
+    },
+    "The closed notch steps aside when the pointer reaches an icon or menu it covers, and while the icons macOS folds away are shown. Requires %@." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El notch cerrado se aparta cuando el puntero llega a un ícono o menú que está tapando, y mientras se muestran los íconos que macOS oculta. Requiere %@."
           }
         }
       }
