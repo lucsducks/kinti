@@ -14,14 +14,26 @@
 import Foundation
 
 enum AgentFeedInstaller {
-    static let modules: Set<String> = ["claude-code", "codex", "limits", "approvals", "github"]
-    private static let commands: Set<String> = ["install", "uninstall", "status"]
+    static let modules: Set<String> = [
+        "claude-code", "codex", "limits", "approvals", "github",
+        "gemini", "cursor", "grok", "copilot", "droid", "kiro", "qwen",
+        "antigravity", "hermes", "opencode", "amp", "pi",
+    ]
+    /// Commands that take no module, with their fixed arguments.
+    private static let queries: [String: [String]] = [
+        "status": ["--porcelain"], "providers": [], "refresh": [],
+    ]
+    private static let changes: Set<String> = ["install", "uninstall"]
     private static let timeout: TimeInterval = 90
     private static let maxOutput = 16 * 1024
 
     static func run(command: String, module: String, language: String) -> (Int32, String) {
-        guard commands.contains(command),
-              command == "status" ? module.isEmpty : modules.contains(module) else {
+        let arguments: [String]
+        if let fixed = queries[command], module.isEmpty {
+            arguments = fixed
+        } else if changes.contains(command), modules.contains(module) {
+            arguments = [module, "--yes"]
+        } else {
             return (64, "refused: \(command) \(module)")
         }
         guard let script = Bundle.main.url(forResource: "notch-feed", withExtension: nil) else {
@@ -30,7 +42,7 @@ enum AgentFeedInstaller {
 
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/bin/sh")
-        process.arguments = [script.path, command] + (command == "status" ? ["--porcelain"] : [module, "--yes"])
+        process.arguments = [script.path, command] + arguments
         var environment = ProcessInfo.processInfo.environment
         environment["BORING_NOTCH_LANG"] = language.hasPrefix("es") ? "es" : "en"
         environment["PATH"] = "/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin:/usr/local/bin"

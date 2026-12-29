@@ -16,6 +16,7 @@
 //    activity  {"v":1,"kind":"activity","source":"claude-code",
 //               "project":"my-app","state":"waiting","updatedAt":"…"}
 //               state: running | waiting | done | error
+//               optional "aliveAt": last sign of life while running
 //    quota     {"v":1,"kind":"quota","source":"codex","label":"Weekly",
 //               "usedPercent":72,"resetsAt":"…","updatedAt":"…"}
 //    balance   {"v":1,"kind":"balance","source":"openrouter","label":"Credits",
@@ -47,7 +48,12 @@ struct AgentActivity: Identifiable, Equatable, Sendable {
     let source: String
     let project: String
     let state: AgentActivityState
+    /// When this state began.
     let updatedAt: Date
+    /// Last sign of life of an agent that keeps working, if its module sends any.
+    var aliveAt: Date?
+
+    var lastSignOfLife: Date { max(updatedAt, aliveAt ?? .distantPast) }
 
     /// Short human label for the source, e.g. "Claude" or "Codex".
     var sourceDisplayName: String { Self.displayName(for: source) }
@@ -139,6 +145,7 @@ enum AgentActivityFeed {
         let unit: String?
         let summary: String?
         let expiresAt: Date?
+        let aliveAt: Date?
         let updatedAt: Date?
     }
 
@@ -182,7 +189,7 @@ enum AgentActivityFeed {
             guard !project.isEmpty,
                   let rawState = record.state,
                   let state = AgentActivityState(rawValue: rawState) else { return nil }
-            return .activity(AgentActivity(id: id, source: source, project: project, state: state, updatedAt: updatedAt))
+            return .activity(AgentActivity(id: id, source: source, project: project, state: state, updatedAt: updatedAt, aliveAt: record.aliveAt))
 
         case "quota":
             guard let label = record.label.map({ sanitize($0, maximumLength: maximumLabelLength) }),

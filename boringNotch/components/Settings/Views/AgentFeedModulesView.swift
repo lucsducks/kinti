@@ -31,14 +31,27 @@ struct AgentFeedModule: Identifiable {
     let category: Category
     let name: String
     let summary: String
-    let symbol: String
+    /// None for agents that are shown with their initials.
+    var symbol: String?
+    /// Whether it was run against the real agent, not only against what the
+    /// agent's documentation says it sends.
+    var isTried = true
+
+    private static func agent(_ id: String, _ summary: String, isTried: Bool = true) -> AgentFeedModule {
+        AgentFeedModule(
+            id: id, category: .agents, name: AgentProviderCatalog.name(for: id), summary: summary, isTried: isTried
+        )
+    }
+
+    private static let fullSummary = String(localized: "Shows when it works, waits for you or finishes.")
+    private static let noWaitingSummary = String(localized: "Shows when it works or finishes. It does not say when it waits for you.")
 
     static let catalog: [AgentFeedModule] = [
         AgentFeedModule(
             id: "claude-code",
             category: .agents,
             name: "Claude Code",
-            summary: String(localized: "Shows when Claude Code is waiting for you or has finished."),
+            summary: String(localized: "Shows when Claude Code works, waits for you or finishes."),
             symbol: "sparkles"
         ),
         AgentFeedModule(
@@ -52,9 +65,21 @@ struct AgentFeedModule: Identifiable {
             id: "codex",
             category: .agents,
             name: "Codex",
-            summary: String(localized: "Shows when a Codex turn finishes. A notify program you already use keeps working."),
+            summary: String(localized: "Shows when Codex works, waits for you or finishes. After installing, accept Kinti's hooks with /hooks in Codex. A notify program you already use keeps working."),
             symbol: "curlybraces"
         ),
+        agent("opencode", fullSummary),
+        agent("pi", fullSummary),
+        agent("hermes", fullSummary),
+        agent("qwen", fullSummary),
+        agent("gemini", fullSummary, isTried: false),
+        agent("copilot", fullSummary, isTried: false),
+        agent("grok", fullSummary, isTried: false),
+        agent("droid", fullSummary, isTried: false),
+        agent("kiro", fullSummary, isTried: false),
+        agent("cursor", noWaitingSummary, isTried: false),
+        agent("antigravity", noWaitingSummary, isTried: false),
+        agent("amp", noWaitingSummary, isTried: false),
         AgentFeedModule(
             id: "limits",
             category: .usage,
@@ -78,6 +103,8 @@ final class AgentFeedModuleStore: ObservableObject {
 
     struct ModuleState: Equatable {
         var installed: Bool
+        /// Set up by an older version, without the hooks added since.
+        var isOutdated = false
         /// "ok", or the requirement that is missing on this Mac.
         var requirement: String
     }
@@ -107,7 +134,9 @@ final class AgentFeedModuleStore: ObservableObject {
         for line in result.output.split(separator: "\n") {
             let fields = line.split(separator: "\t").map(String.init)
             guard fields.count == 3 else { continue }
-            parsed[fields[0]] = ModuleState(installed: fields[1] == "installed", requirement: fields[2])
+            parsed[fields[0]] = ModuleState(
+                installed: fields[1] != "absent", isOutdated: fields[1] == "outdated", requirement: fields[2]
+            )
         }
         states = parsed
         syncSwitchesOnce()
@@ -133,7 +162,7 @@ final class AgentFeedModuleStore: ObservableObject {
     /// Installs every module this Mac can run and that is not installed yet.
     func installAvailable() async {
         for module in AgentFeedModule.catalog {
-            guard let state = states[module.id], !state.installed, state.requirement == "ok" else { continue }
+            guard module.isTried, let state = states[module.id], !state.installed, state.requirement == "ok" else { continue }
             await run("install", module.id)
             if message?.isError == true { break }
         }
@@ -208,8 +237,13 @@ struct AgentFeedModulesSection: View {
 
         ForEach(AgentFeedModule.Category.allCases, id: \.self) { category in
             Section {
-                ForEach(AgentFeedModule.catalog.filter { $0.category == category }) { module in
-                    row(for: module)
+                let modules = AgentFeedModule.catalog.filter { $0.category == category }
+                ForEach(modules.filter { !isAbsentAgent($0) }) { row(for: $0) }
+                let absent = modules.filter(isAbsentAgent)
+                if !absent.isEmpty {
+                    DisclosureGroup("Not on this Mac (\(absent.count))") {
+                        ForEach(absent) { row(for: $0) }
+                    }
                 }
             } header: {
                 Text(category.title)
@@ -223,10 +257,15 @@ struct AgentFeedModulesSection: View {
         }
     }
 
+    private func isAbsentAgent(_ module: AgentFeedModule) -> Bool {
+        guard let state = store.states[module.id] else { return false }
+        return state.requirement == "missing-agent" && !state.installed
+    }
+
     private var hasInstallable: Bool {
         AgentFeedModule.catalog.contains { module in
             guard let state = store.states[module.id] else { return false }
-            return !state.installed && state.requirement == "ok"
+            return module.isTried && !state.installed && state.requirement == "ok"
         }
     }
 
@@ -234,16 +273,26 @@ struct AgentFeedModulesSection: View {
     private func row(for module: AgentFeedModule) -> some View {
         let state = store.states[module.id]
         HStack(alignment: .top, spacing: 10) {
-            Image(systemName: module.symbol)
-                .font(.title3)
-                .frame(width: 26)
-                .foregroundStyle(.tint)
+            Group {
+                if let symbol = module.symbol {
+                    Image(systemName: symbol).font(.title3)
+                } else {
+                    AgentProviderMark(source: module.id, size: 22)
+                }
+            }
+            .frame(width: 26)
+            .foregroundStyle(.tint)
             VStack(alignment: .leading, spacing: 3) {
                 Text(module.name)
                 Text(module.summary)
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
+                if !module.isTried {
+                    Text("Made from its official documentation; not tried with the agent itself yet.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
                 if let problem = CodexBarSetupView.Problem(requirement: state?.requirement ?? "") {
                     CodexBarSetupView(problem: problem)
                 } else if let requirement = state?.requirement, requirement != "ok", state?.installed != true {
@@ -271,10 +320,17 @@ struct AgentFeedModulesSection: View {
         } else if let state {
             if state.installed {
                 HStack(spacing: 8) {
-                    Label("Installed", systemImage: "checkmark.circle.fill")
-                        .labelStyle(.titleAndIcon)
-                        .font(.caption)
-                        .foregroundStyle(.green)
+                    if state.isOutdated {
+                        Button("Update") { Task { await store.install(module.id) } }
+                            .buttonStyle(.borderedProminent)
+                            .disabled(store.isBusy)
+                            .help("Adds what this version can show, such as when the agent is working")
+                    } else {
+                        Label("Installed", systemImage: "checkmark.circle.fill")
+                            .labelStyle(.titleAndIcon)
+                            .font(.caption)
+                            .foregroundStyle(.green)
+                    }
                     Button("Remove") { Task { await store.uninstall(module.id) } }
                         .disabled(store.isBusy)
                 }
@@ -292,6 +348,7 @@ struct AgentFeedModulesSection: View {
         switch requirement {
         case "missing-claude": String(localized: "Needs Claude Code on this Mac.")
         case "missing-codex": String(localized: "Needs Codex on this Mac.")
+        case "missing-agent": String(localized: "Not found on this Mac.")
         case "missing-gh": String(localized: "Needs the GitHub CLI: brew install gh")
         case "gh-signed-out": String(localized: "Sign in to the GitHub CLI first: gh auth login")
         default: requirement

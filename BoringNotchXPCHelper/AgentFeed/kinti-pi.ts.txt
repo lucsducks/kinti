@@ -1,0 +1,62 @@
+// kinti-pi.ts: Pi extension
+// SPDX-License-Identifier: GPL-3.0-only
+//
+// Installed by Kinti (Settings, Catalog). Tells the notch whether Pi is
+// working, waiting, finished or failed. Only the session id and the project folder
+// leave this file: never prompts, output or commands. Remove it from Kinti, or
+// delete the file.
+
+import { execFile } from "node:child_process"
+
+const NOTCH_FEED = "@NOTCH_FEED@"
+const HEARTBEAT = 60_000
+
+// One at a time, so that a short turn never ends before it starts. Failures
+// are ignored: this must not get in the way of the agent.
+let queue = Promise.resolve()
+function report(state: string, ctx: any) {
+  let session = ""
+  try { session = ctx.sessionManager.getSessionId() } catch {}
+  const payload = JSON.stringify({ session_id: session, cwd: ctx.cwd })
+  queue = queue.then(() => new Promise<void>((done) => {
+    execFile(NOTCH_FEED, ["event", "pi", state, payload], { timeout: 5000 }, () => done())
+  })).catch(() => {})
+  return queue
+}
+
+export default function (pi: any) {
+  let beat = 0
+  let isWorking = false
+  let failed = false
+
+  pi.on("agent_start", async (_event: any, ctx: any) => {
+    isWorking = true
+    failed = false
+    beat = Date.now()
+    report("running", ctx)
+  })
+  pi.on("tool_execution_end", async (_event: any, ctx: any) => {
+    if (Date.now() - beat < HEARTBEAT) return
+    beat = Date.now()
+    report("working", ctx)
+  })
+  pi.on("agent_end", async (event: any) => {
+    const last = event.messages?.at?.(-1)
+    failed = last?.role === "assistant" && last?.stopReason === "error"
+  })
+  pi.on("ui_prompt_start", async (_event: any, ctx: any) => {
+    if (isWorking) report("waiting", ctx)
+  })
+  pi.on("ui_prompt_end", async (_event: any, ctx: any) => {
+    if (isWorking) report("running", ctx)
+  })
+  pi.on("agent_settled", async (event: any, ctx: any) => {
+    isWorking = false
+    report(event.aborted ? "clear" : failed ? "error" : "done", ctx)
+  })
+  pi.on("session_shutdown", async (_event: any, ctx: any) => {
+    // Waits, or Pi would be gone before the record is.
+    if (isWorking) await report("clear", ctx)
+    else await queue
+  })
+}

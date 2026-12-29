@@ -8,12 +8,19 @@
 # state: tool, project folder name, status, percentages. Prompts, output and
 # file contents are never written.
 #
-#   notch-feed install <module> [--yes]    modules: claude-code codex limits
-#   notch-feed uninstall <module> [--yes]           approvals github
+#   notch-feed install <module> [--yes]
+#   notch-feed uninstall <module> [--yes]
 #   notch-feed status [--porcelain]
 #
+# Modules: claude-code codex approvals gemini cursor grok copilot droid kiro
+#          qwen antigravity hermes opencode amp pi limits github
+#
+#   notch-feed providers                       what CodexBar knows and has on
+#
 # Internal entry points used by the installed hooks and agents:
-#   notch-feed event <source> <state> [json]   running|waiting|done|error|clear
+#   notch-feed refresh                         updates the installed scripts
+#   notch-feed event <source> <state> [json]   running|working|waiting|done|
+#                                              error|stop|end|clear
 #   notch-feed approve <source>                Claude Code PermissionRequest
 #   notch-feed limits                          plan limits via CodexBar
 #   notch-feed github                          your open PRs via gh
@@ -28,7 +35,7 @@ set -u
 # Character-aware cut/wc even under launchd, which sets no locale.
 export LC_ALL=en_US.UTF-8
 # Boring Notch runs the installer with a minimal PATH; find Homebrew tools.
-PATH="$PATH:/opt/homebrew/bin:/usr/local/bin"
+PATH="$PATH:/opt/homebrew/bin:/usr/local/bin:$HOME/.local/bin"
 export PATH
 
 FEED_DIR="${BORING_NOTCH_FEED_DIR:-$HOME/.local/state/boring-notch-feed}"
@@ -38,6 +45,9 @@ LABEL_PREFIX="com.boringnotch.feed"
 APPROVAL_HEARTBEAT="$FEED_DIR/.boring-notch-approvals"
 APPROVAL_TIMEOUT="${BORING_NOTCH_APPROVAL_TIMEOUT:-45}"
 PAYLOAD=""
+AGENTS="claude-code codex gemini cursor grok copilot droid kiro qwen antigravity hermes opencode amp pi"
+MODULES="$AGENTS limits approvals github"
+SCRIPTS="notch-feed limits.js agent-hooks.js kinti-opencode.js kinti-amp.ts.txt kinti-pi.ts.txt kinti-hermes.py"
 
 # ------------------------------------------------------------- language
 
@@ -69,6 +79,16 @@ json_field() {
 	printf '%s' "$PAYLOAD" | plutil -extract "$1" raw -o - -- - 2>/dev/null
 }
 
+# First of several key paths that has a value: agents name the same thing
+# differently.
+first_field() {
+	for path in "$@"; do
+		value=$(json_field "$path")
+		[ -n "$value" ] && { printf '%s' "$value"; return 0; }
+	done
+	return 0
+}
+
 safe_id() { printf '%s' "$1" | tr -cd 'A-Za-z0-9._-' | sed 's/^\.*//' | cut -c1-100; }
 
 # One line that is safe inside a JSON string: double quotes become single
@@ -87,7 +107,8 @@ read_payload() {
 	if [ $# -ge 1 ] && [ -n "$1" ]; then
 		PAYLOAD=$1
 	elif [ ! -t 0 ]; then
-		PAYLOAD=$(head -c 262144)
+		# Whole, even with a tool's output in it: a cut one cannot be parsed.
+		PAYLOAD=$(head -c 8388608)
 	fi
 }
 
@@ -112,7 +133,7 @@ record_state() { # current "state" of a record, if any
 }
 
 project_from_payload() {
-	cwd=$(json_field cwd)
+	cwd=$(first_field cwd workspace_roots.0 workspacePaths.0 workspaceRoot)
 	[ -n "$cwd" ] || cwd=${CLAUDE_PROJECT_DIR:-$PWD}
 	clean_text "$(basename "$cwd")" 40
 }
@@ -147,27 +168,82 @@ cmd_event() {
 	fi
 
 	[ -n "$source_name" ] || return 0
-	case $state in running | waiting | done | error | clear) ;; *) return 0 ;; esac
+	case $state in running | working | waiting | done | error | stop | end | clear) ;; *) return 0 ;; esac
 	read_payload "${1:-}"
+	# These two expect a JSON answer from every hook.
+	case $source_name in cursor | antigravity) echo '{}' ;; esac
 
-	# Claude Code also notifies after ~60 s idle at the prompt; that is not
-	# "waiting for you" in the sense the notch should interrupt for.
-	if [ "$state" = waiting ] && [ "$(json_field notification_type)" = idle_prompt ]; then
-		return 0
+	# Grok and Grok Build also run Claude Code's hooks; name the one at work.
+	if [ "$source_name" = claude-code ]; then
+		if [ -n "${GROK_HOOK_EVENT:-}" ]; then source_name=grok
+		elif [ -n "${CURSOR_VERSION:-}" ]; then source_name=cursor; fi
+	elif [ "$source_name" = cursor ] && [ -n "${GROK_HOOK_EVENT:-}" ]; then
+		source_name=grok
 	fi
 
+	case $state in
+	waiting)
+		kind=$(first_field notification_type notificationType)
+		# Claude Code also notifies after ~60 s idle at the prompt; that is not
+		# "waiting for you" in the sense the notch should interrupt for.
+		[ "$kind" = idle_prompt ] && return 0
+		# Grok does not say which notifications it sends: only count clear ones.
+		if [ "$source_name" = grok ]; then
+			case $kind in *[Pp]ermission* | *elicitation*) ;; *) return 0 ;; esac
+		fi
+		;;
+	stop) # one event for every way a turn can end
+		case $(first_field status terminationReason) in
+		error | ERROR) state=error ;;
+		aborted | USER_CANCELED) state=clear ;;
+		*) state=done ;;
+		esac
+		;;
+	error)
+		# Copilot reports errors it recovers from by itself too.
+		[ "$(json_field recoverable)" = true ] && return 0
+		;;
+	esac
+
 	project=$(project_from_payload)
-	session=$(json_field session_id)
-	[ -n "$session" ] || session=$(json_field thread-id)
+	session=$(first_field session_id sessionId thread-id conversation_id conversationId)
 	[ -n "$session" ] || session=$project
 	id=$(safe_id "$source_name-$session")
 	[ -n "$id" ] && [ -n "$project" ] || return 0
 
+	if [ "$state" = end ]; then
+		# The session closed. A turn that just finished stays news, and its
+		# report may still be on its way, so look again in a moment.
+		(
+			sleep 2
+			case $(record_state "$id") in running | waiting) rm -f "$FEED_DIR/$id.json" ;; esac
+		) </dev/null >/dev/null 2>&1 &
+		return 0
+	fi
 	if [ "$state" = clear ]; then
 		rm -f "$FEED_DIR/$id.json"
 		return 0
 	fi
-	write_record "$id" "{\"v\":1,\"kind\":\"activity\",\"source\":\"$source_name\",\"project\":\"$project\",\"state\":\"$state\",\"updatedAt\":\"$(now_iso)\"}"
+
+	started=$(now_iso)
+	alive=""
+	if [ "$state" = working ]; then
+		# A payload that could not be read says nothing about which session.
+		[ "$session" != "$project" ] || return 0
+		previous=$(record_state "$id")
+		if [ "$previous" = running ]; then
+			# At most once a minute: this runs after every tool.
+			[ -z "$(find "$FEED_DIR/$id.json" -mmin -1 2>/dev/null)" ] || return 0
+			since=$(plutil -extract updatedAt raw -o - "$FEED_DIR/$id.json" 2>/dev/null)
+			[ -n "$since" ] && { alive=",\"aliveAt\":\"$started\""; started=$since; }
+		elif [ -n "$(json_field agent_id)" ]; then
+			# A subagent going on does not answer the question the agent asked,
+			# nor does it reopen a turn that ended.
+			return 0
+		fi
+		state=running
+	fi
+	write_record "$id" "{\"v\":1,\"kind\":\"activity\",\"source\":\"$source_name\",\"project\":\"$project\",\"state\":\"$state\",\"updatedAt\":\"$started\"$alive}"
 }
 
 # ---------------------------------------------------------- hook: approve
@@ -223,7 +299,41 @@ cmd_approve() {
 
 # Plan limits come from CodexBar (https://github.com/steipete/CodexBar), which
 # already handles each provider's sign-in. This module never reads any
-# credential: it only converts CodexBar's dashboard snapshot.
+# credential and never opens CodexBar's config file (it holds API keys): it
+# only converts the usage CodexBar shares. Turning sharing on
+# (shareUsageWithCLI) is up to the person; Settings explains how.
+CODEXBAR_CACHE="$HOME/Library/Application Support/CodexBar/CLIUsageCache/usage.json"
+
+codexbar_cli() { # path of CodexBar's command line tool, if any
+	command -v codexbar 2>/dev/null && return 0
+	for candidate in /opt/homebrew/bin/codexbar /usr/local/bin/codexbar \
+		/Applications/CodexBar.app/Contents/Helpers/CodexBarCLI \
+		"$HOME/Applications/CodexBar.app/Contents/Helpers/CodexBarCLI"; do
+		[ -x "$candidate" ] && printf '%s\n' "$candidate" && return 0
+	done
+	return 1
+}
+
+# One line per provider CodexBar knows: <id> TAB <name> TAB on|off. Names and
+# switches only; this query reads no credentials and contacts no service.
+cmd_providers() {
+	codexbar=$(codexbar_cli) || return 0
+	list=$(mktemp "${TMPDIR:-/tmp}/notch-feed.XXXXXX") || return 1
+	"$codexbar" config providers --json >"$list" 2>/dev/null </dev/null &&
+		osascript -l JavaScript -e '
+ObjC.import("Foundation");
+function run(argv) {
+  const text = $.NSString.stringWithContentsOfFileEncodingError(argv[0], $.NSUTF8StringEncoding, null);
+  const list = JSON.parse(text.js);
+  const clean = function (value, max) { return String(value).replace(/[\u0000-\u001f]/g, "").trim().slice(0, max); };
+  return list.filter(function (item) { return item && /^[A-Za-z0-9._-]{1,64}$/.test(item.provider || ""); })
+    .map(function (item) { return [item.provider, clean(item.displayName || item.provider, 32), item.enabled === true ? "on" : "off"].join("\t"); })
+    .join("\n");
+}' "$list" 2>/dev/null
+	rm -f "$list"
+	return 0
+}
+
 cmd_limits() {
 	ensure_feed_dir || return 1
 	script="$FEED_HOME/limits.js"
@@ -231,9 +341,8 @@ cmd_limits() {
 
 	# Preferred: the cache the CodexBar app shares when "shareUsageWithCLI"
 	# is on. Reading it starts no fetch and touches no credentials.
-	cache="$HOME/Library/Application Support/CodexBar/CLIUsageCache/usage.json"
-	if [ -f "$cache" ] && [ ! -L "$cache" ]; then
-		osascript -l JavaScript "$script" "$cache" "$FEED_DIR" >/dev/null 2>&1
+	if [ -f "$CODEXBAR_CACHE" ] && [ ! -L "$CODEXBAR_CACHE" ]; then
+		osascript -l JavaScript "$script" "$CODEXBAR_CACHE" "$FEED_DIR" >/dev/null 2>&1
 		return 0
 	fi
 
@@ -244,12 +353,7 @@ cmd_limits() {
 			"notch-feed: activa shareUsageWithCLI en CodexBar (o usa BORING_NOTCH_LIMITS_USE_CLI=1)" >&2
 		return 0
 	}
-	codexbar=$(command -v codexbar 2>/dev/null)
-	[ -n "$codexbar" ] || for candidate in /opt/homebrew/bin/codexbar /usr/local/bin/codexbar \
-		/Applications/CodexBar.app/Contents/Helpers/CodexBarCLI; do
-		[ -x "$candidate" ] && codexbar=$candidate && break
-	done
-	[ -n "$codexbar" ] || { t "notch-feed: CodexBar CLI not found" "notch-feed: no encontré la CLI de CodexBar" >&2; return 1; }
+	codexbar=$(codexbar_cli) || { t "notch-feed: CodexBar CLI not found" "notch-feed: no encontré la CLI de CodexBar" >&2; return 1; }
 	snapshot=$(mktemp "$FEED_DIR/.snapshot.XXXXXX") || return 1
 	if "$codexbar" dashboard --no-cost --identity redacted --timeout 60 >"$snapshot" 2>/dev/null; then
 		osascript -l JavaScript "$script" "$snapshot" "$FEED_DIR" >/dev/null 2>&1
@@ -296,18 +400,129 @@ install_files() {
 	here=$(cd "$(dirname "$0")" && pwd)
 	mkdir -p "$FEED_HOME" || return 1
 	if [ "$here/notch-feed" != "$SELF" ]; then
-		cp "$here/notch-feed" "$SELF" && chmod 755 "$SELF"
-		[ -f "$here/limits.js" ] && cp "$here/limits.js" "$FEED_HOME/limits.js"
-		[ -f "$here/claude-settings.js" ] && cp "$here/claude-settings.js" "$FEED_HOME/claude-settings.js"
+		for script in $SCRIPTS; do
+			[ -f "$here/$script" ] || continue
+			# Replaced in one step: a hook may be running the old one.
+			cp "$here/$script" "$FEED_HOME/.$script.new" && mv -f "$FEED_HOME/.$script.new" "$FEED_HOME/$script" || return 1
+		done
+		chmod 755 "$SELF"
 	fi
 	ensure_feed_dir
 }
 
-claude_settings() { # claude_settings <add|remove> <group>
-	settings="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/settings.json"
-	mkdir -p "$(dirname "$settings")"
-	backup "$settings"
-	osascript -l JavaScript "$FEED_HOME/claude-settings.js" "$1" "$2" "$settings" "$SELF"
+# Hooks and agents run the copy in $FEED_HOME. After the app is updated this
+# brings that copy up to date; no agent's settings are touched.
+cmd_refresh() {
+	[ -f "$SELF" ] || return 0
+	install_files || return 1
+	for module in opencode amp pi hermes; do
+		is_installed "$module" && install_plugin "$module"
+	done
+	return 0
+}
+
+# --------------------------------------------------------- agent settings
+
+CLAUDE_HOME="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
+CODEX_DIR="${CODEX_HOME:-$HOME/.codex}"
+HERMES_DIR="${HERMES_HOME:-$HOME/.hermes}"
+OPENCODE_DIR="${OPENCODE_CONFIG_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/opencode}"
+
+# File each module writes to. Droid has two, so it gets the folder.
+settings_file() {
+	case $1 in
+	claude-code | approvals) echo "$CLAUDE_HOME/settings.json" ;;
+	codex) echo "$CODEX_DIR/hooks.json" ;;
+	gemini) echo "$HOME/.gemini/settings.json" ;;
+	cursor) echo "$HOME/.cursor/hooks.json" ;;
+	grok) echo "${GROK_HOME:-$HOME/.grok}/hooks/kinti.json" ;;
+	copilot) echo "${COPILOT_HOME:-$HOME/.copilot}/hooks/kinti.json" ;;
+	droid) echo "$HOME/.factory" ;;
+	kiro) echo "$HOME/.kiro/hooks/kinti.json" ;;
+	qwen) echo "$HOME/.qwen/settings.json" ;;
+	antigravity) echo "$HOME/.gemini/config/hooks.json" ;;
+	hermes) echo "$HERMES_DIR/plugins/kinti/__init__.py" ;;
+	opencode) echo "$OPENCODE_DIR/plugins/kinti.js" ;;
+	amp) echo "${XDG_CONFIG_HOME:-$HOME/.config}/amp/plugins/kinti.ts" ;;
+	pi) echo "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/extensions/kinti.ts" ;;
+	esac
+}
+
+agent_hooks() { # agent_hooks <add|remove> <module>
+	target=$(settings_file "$2")
+	script="$FEED_HOME/agent-hooks.js"
+	[ -f "$script" ] || script="$(dirname "$0")/agent-hooks.js"
+	optional=""
+	if [ "$1" = add ]; then
+		if [ "$2" = droid ]; then mkdir -p "$target"; else mkdir -p "$(dirname "$target")"; fi || return 1
+		[ "$2" = claude-code ] && claude_knows_interrupt && optional=optional
+	fi
+	case $2 in
+	grok | copilot | kiro) ;; # a file of our own
+	droid) backup "$target/hooks.json"; backup "$target/settings.json" ;;
+	*) backup "$target" ;;
+	esac
+	osascript -l JavaScript "$script" "$1" "$2" "$target" "$SELF" $optional >/dev/null
+}
+
+# Claude Code warns about events it does not know; Interrupt came in 2.1.335.
+claude_knows_interrupt() {
+	claude --version </dev/null 2>/dev/null |
+		awk '{ split($1, v, "."); exit !(v[1] > 2 || (v[1] == 2 && (v[2] > 1 || (v[2] == 1 && v[3] >= 335)))) }'
+}
+
+plugin_template() {
+	case $1 in
+	opencode) echo kinti-opencode.js ;;
+	amp) echo kinti-amp.ts.txt ;;
+	pi) echo kinti-pi.ts.txt ;; # .txt, or Xcode leaves them out of the app
+	hermes) echo kinti-hermes.py ;;
+	esac
+}
+
+# The plugin with the path of this notch-feed filled in.
+rendered_plugin() {
+	awk -v self="$SELF" '{ at = index($0, "@NOTCH_FEED@")
+		print at ? substr($0, 1, at - 1) self substr($0, at + 12) : $0 }' "$FEED_HOME/$(plugin_template "$1")"
+}
+
+install_plugin() {
+	target=$(settings_file "$1")
+	if [ -f "$target" ] && ! grep -q "notch-feed" "$target"; then
+		t "$target belongs to something else; nothing was changed." "$target es de otra cosa; no se cambió nada." >&2
+		return 1
+	fi
+	mkdir -p "$(dirname "$target")" && rendered_plugin "$1" >"$target.tmp-notch-feed" &&
+		mv -f "$target.tmp-notch-feed" "$target" || return 1
+	[ "$1" = hermes ] || return 0
+	printf 'name: kinti\nversion: "1.0"\ndescription: "Tells the Kinti notch when Hermes works, waits or finishes."\n' \
+		>"$(dirname "$target")/plugin.yaml"
+}
+
+plugin_module() { # plugin_module <add|remove> <module>
+	target=$(settings_file "$2")
+	if [ "$1" = add ]; then
+		install_plugin "$2" || return 1
+		if [ "$2" = hermes ]; then
+			backup "$HERMES_DIR/config.yaml"
+			hermes plugins enable kinti </dev/null >/dev/null 2>&1 || {
+				t "Hermes did not enable the plugin. Run: hermes plugins enable kinti" \
+					"Hermes no activó el plugin. Ejecuta: hermes plugins enable kinti" >&2
+				return 1
+			}
+		fi
+		return 0
+	fi
+	[ -f "$target" ] && grep -q "notch-feed" "$target" || return 0
+	if [ "$2" = hermes ]; then
+		backup "$HERMES_DIR/config.yaml"
+		hermes plugins disable kinti </dev/null >/dev/null 2>&1
+		rm -f "$target" "$(dirname "$target")/plugin.yaml"
+		rm -rf "$(dirname "$target")/__pycache__"
+		rmdir "$(dirname "$target")" 2>/dev/null
+		return 0
+	fi
+	rm -f "$target"
 }
 
 launch_agent() { # launch_agent <load|unload> <name> [interval-seconds]
@@ -391,39 +606,41 @@ codex_config() { # codex_config <add|remove>
 	fi && mv "$config.tmp-notch-feed" "$config"
 }
 
-codexbar_share() { # turns on CodexBar's "shareUsageWithCLI" so limits can be read
-	config="$HOME/.config/codexbar/config.json"
-	if [ ! -f "$config" ]; then
-		t "Open CodexBar once, then install this module again." \
-			"Abre CodexBar una vez y vuelve a instalar este módulo." >&2
-		return 1
-	fi
-	grep -qE '"shareUsageWithCLI"[[:space:]]*:[[:space:]]*true' "$config" && return 0
-	backup "$config"
-	osascript -l JavaScript -e '
-ObjC.import("Foundation");
-function run(argv) {
-  const path = argv[0];
-  const text = $.NSString.stringWithContentsOfFileEncodingError(path, $.NSUTF8StringEncoding, null);
-  if (!text || text.isNil()) throw new Error("cannot read " + path);
-  const config = JSON.parse(ObjC.unwrap(text));
-  config.shareUsageWithCLI = true;
-  const tmp = path + ".tmp-notch-feed";
-  $(JSON.stringify(config, null, 2) + "\n").writeToFileAtomicallyEncodingError(tmp, true, $.NSUTF8StringEncoding, null);
-  $.NSFileManager.defaultManager.removeItemAtPathError(path, null);
-  $.NSFileManager.defaultManager.moveItemAtPathToPathError(tmp, path, null);
-}' "$config" && t "CodexBar now shares its usage with notch-feed." "CodexBar ahora comparte su uso con notch-feed."
+codex_module() { # codex_module <add|remove>: turn ends by notify, the rest by hooks
+	codex_config "$1" || return 1
+	agent_hooks "$1" codex || return 1
+	[ "$1" = remove ] || t "Codex asks you to trust new hooks: type /hooks in Codex and accept Kinti's. Until then the notch only shows finished turns." \
+		"Codex te pide confiar en los hooks nuevos: escribe /hooks en Codex y acepta los de Kinti. Hasta entonces, el notch solo muestra los turnos terminados."
+}
+
+# has <command> [folder or app…]: whether an agent is on this Mac.
+has() {
+	command -v "$1" >/dev/null 2>&1 && return 0
+	shift
+	for place in "$@"; do [ -e "$place" ] && return 0; done
+	return 1
 }
 
 # requirement <module>: prints "ok" or why the module cannot work here.
 requirement() {
 	case $1 in
-	claude-code | approvals)
-		[ -d "${CLAUDE_CONFIG_DIR:-$HOME/.claude}" ] || command -v claude >/dev/null 2>&1 || { echo missing-claude; return; } ;;
-	codex)
-		[ -d "${CODEX_HOME:-$HOME/.codex}" ] || command -v codex >/dev/null 2>&1 || { echo missing-codex; return; } ;;
+	claude-code | approvals) has claude "$CLAUDE_HOME" || { echo missing-claude; return; } ;;
+	codex) has codex "$CODEX_DIR" || { echo missing-codex; return; } ;;
+	gemini) has gemini "$HOME/.gemini/settings.json" || { echo missing-agent; return; } ;;
+	cursor) has cursor-agent "$HOME/.cursor" /Applications/Cursor.app "/Applications/Grok Build.app" || { echo missing-agent; return; } ;;
+	grok) has grok "${GROK_HOME:-$HOME/.grok}" || { echo missing-agent; return; } ;;
+	copilot) has copilot "${COPILOT_HOME:-$HOME/.copilot}" || { echo missing-agent; return; } ;;
+	droid) has droid "$HOME/.factory" || { echo missing-agent; return; } ;;
+	kiro) has kiro-cli "$HOME/.kiro" /Applications/Kiro.app || { echo missing-agent; return; } ;;
+	qwen) has qwen "$HOME/.qwen" || { echo missing-agent; return; } ;;
+	antigravity) has agy /Applications/Antigravity.app || { echo missing-agent; return; } ;;
+	hermes) has hermes || { echo missing-agent; return; } ;;
+	opencode) has opencode "$HOME/.opencode/bin/opencode" "$OPENCODE_DIR" || { echo missing-agent; return; } ;;
+	amp) has amp "${XDG_CONFIG_HOME:-$HOME/.config}/amp" || { echo missing-agent; return; } ;;
+	pi) has pi "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}" || { echo missing-agent; return; } ;;
 	limits)
-		[ -d /Applications/CodexBar.app ] || [ -d "$HOME/Applications/CodexBar.app" ] || { echo missing-codexbar; return; } ;;
+		[ -d /Applications/CodexBar.app ] || [ -d "$HOME/Applications/CodexBar.app" ] || { echo missing-codexbar; return; }
+		[ -f "$CODEXBAR_CACHE" ] || { echo codexbar-not-sharing; return; } ;;
 	github)
 		command -v gh >/dev/null 2>&1 || { echo missing-gh; return; }
 		gh auth status >/dev/null 2>&1 || { echo gh-signed-out; return; } ;;
@@ -432,18 +649,35 @@ requirement() {
 }
 
 describe() {
+	where=$(settings_file "$1")
 	case $1 in
-	claude-code) t "Adds hooks to ${CLAUDE_CONFIG_DIR:-$HOME/.claude}/settings.json so the notch shows when Claude Code is waiting for you or has finished." \
-		"Agrega hooks a ${CLAUDE_CONFIG_DIR:-$HOME/.claude}/settings.json para que el notch muestre cuándo Claude Code te espera o terminó." ;;
-	codex) t "Sets 'notify' in ${CODEX_HOME:-$HOME/.codex}/config.toml so the notch shows when a Codex turn finishes. An existing notify program is kept and still called." \
-		"Configura 'notify' en ${CODEX_HOME:-$HOME/.codex}/config.toml para que el notch muestre cuándo termina un turno de Codex. Si ya tenías un programa notify, se conserva y se sigue llamando." ;;
-	limits) t "Every 5 minutes (LaunchAgent) copies your Claude and Codex plan limits from CodexBar's shared cache. Requires CodexBar with shareUsageWithCLI turned on." \
-		"Cada 5 minutos (LaunchAgent) copia los límites de tu plan de Claude y Codex desde la caché compartida de CodexBar. Necesita CodexBar con shareUsageWithCLI activado." ;;
+	claude-code) t "Adds hooks to $where so the notch shows when Claude Code works, waits for you or finishes." \
+		"Agrega hooks a $where para que el notch muestre cuándo Claude Code trabaja, te espera o terminó." ;;
+	codex) t "Sets 'notify' in $CODEX_DIR/config.toml and adds hooks to $where so the notch shows when Codex works, waits for you or finishes. An existing notify program is kept and still called." \
+		"Configura 'notify' en $CODEX_DIR/config.toml y agrega hooks a $where para que el notch muestre cuándo Codex trabaja, te espera o terminó. Si ya tenías un programa notify, se conserva y se sigue llamando." ;;
+	gemini | cursor | droid | qwen | antigravity) t "Adds hooks to $where so the notch shows what the agent is doing. Your own hooks stay." \
+		"Agrega hooks a $where para que el notch muestre qué hace el agente. Tus hooks se conservan." ;;
+	grok | copilot | kiro | opencode | amp | pi) t "Creates $where, a file of its own, so the notch shows what the agent is doing." \
+		"Crea $where, un archivo propio, para que el notch muestre qué hace el agente." ;;
+	hermes) t "Creates the plugin $(dirname "$where") and enables it with 'hermes plugins enable'." \
+		"Crea el plugin $(dirname "$where") y lo activa con 'hermes plugins enable'." ;;
+	limits) t "Every 5 minutes (LaunchAgent) copies the plan limits of every provider CodexBar has on from its shared cache. Requires CodexBar with shareUsageWithCLI turned on." \
+		"Cada 5 minutos (LaunchAgent) copia los límites de cada proveedor que CodexBar tenga activo desde su caché compartida. Necesita CodexBar con shareUsageWithCLI activado." ;;
 	approvals) t "Adds a PermissionRequest hook so Claude Code can ask in the notch before running a tool. Turn on 'Answer approval requests' in Boring Notch too. Unanswered requests fall back to Claude's own prompt." \
 		"Agrega un hook PermissionRequest para que Claude Code te pregunte en el notch antes de usar una herramienta. Activa también 'Responder solicitudes de aprobación' en Boring Notch. Si no respondes, Claude te pregunta como siempre." ;;
 	github) t "Checks your open GitHub pull requests every 5 minutes (LaunchAgent, read-only, uses your gh sign-in)." \
 		"Revisa tus pull requests abiertas de GitHub cada 5 minutos (LaunchAgent, solo lectura, usa tu sesión de gh)." ;;
 	*) return 1 ;;
+	esac
+}
+
+change_module() { # change_module <add|remove> <module>
+	[ "$1" = add ] && load=load || load=unload
+	case $2 in
+	codex) codex_module "$1" ;;
+	limits | github) launch_agent "$load" "$2" 300 ;;
+	opencode | amp | pi | hermes) plugin_module "$1" "$2" ;;
+	*) agent_hooks "$1" "$2" ;;
 	esac
 }
 
@@ -454,60 +688,66 @@ cmd_install() {
 	t "Feed folder: $FEED_DIR" "Carpeta del feed: $FEED_DIR"
 	confirm "$(t "Install the '$module' module?" "¿Instalar el módulo '$module'?")" || { t "Nothing changed." "No se cambió nada."; return 0; }
 	install_files || return 1
-	case $module in
-	claude-code) claude_settings add activity ;;
-	codex) codex_config add ;;
-	limits) codexbar_share && launch_agent load limits 300 ;;
-	approvals) claude_settings add approvals ;;
-	github) launch_agent load github 300 ;;
-	esac && t "Installed '$module'." "Módulo '$module' instalado."
+	change_module add "$module" && t "Installed '$module'." "Módulo '$module' instalado."
 }
 
 cmd_uninstall() {
 	module=${1:-}
 	describe "$module" >/dev/null || { usage; return 1; }
 	confirm "$(t "Remove the '$module' module?" "¿Quitar el módulo '$module'?")" || { t "Nothing changed." "No se cambió nada."; return 0; }
-	case $module in
-	claude-code) claude_settings remove activity ;;
-	codex) codex_config remove ;;
-	limits) launch_agent unload limits ;;
-	approvals) claude_settings remove approvals ;;
-	github) launch_agent unload github ;;
-	esac && t "Removed '$module'." "Módulo '$module' quitado."
+	change_module remove "$module" && t "Removed '$module'." "Módulo '$module' quitado."
 }
 
 is_installed() { # is_installed <module>
-	settings="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/settings.json"
-	config="${CODEX_HOME:-$HOME/.codex}/config.toml"
+	where=$(settings_file "$1")
 	case $1 in
-	claude-code) grep -q "event claude-code" "$settings" 2>/dev/null ;;
-	codex) grep -qF "$SELF" "$config" 2>/dev/null ;;
-	limits) [ -f "$HOME/Library/LaunchAgents/$LABEL_PREFIX.limits.plist" ] ;;
-	approvals) grep -q "approve claude-code" "$settings" 2>/dev/null ;;
-	github) [ -f "$HOME/Library/LaunchAgents/$LABEL_PREFIX.github.plist" ] ;;
-	*) return 1 ;;
+	codex) grep -qF "$SELF" "$CODEX_DIR/config.toml" 2>/dev/null ;;
+	limits | github) [ -f "$HOME/Library/LaunchAgents/$LABEL_PREFIX.$1.plist" ] ;;
+	approvals) grep -q "approve claude-code" "$where" 2>/dev/null ;;
+	droid) grep -q "event droid" "$where/hooks.json" "$where/settings.json" 2>/dev/null ;;
+	opencode | amp | pi | hermes) grep -q "notch-feed" "$where" 2>/dev/null ;;
+	"") return 1 ;;
+	*) grep -q "event $1 " "$where" 2>/dev/null ;;
+	esac
+}
+
+# installed, absent, or outdated: set up by an older version, missing hooks.
+module_state() {
+	is_installed "$1" || { echo absent; return; }
+	case $1 in
+	limits | github | opencode | amp | pi | hermes) echo installed; return ;;
+	esac
+	script="$(dirname "$0")/agent-hooks.js"
+	found=$(osascript -l JavaScript "$script" check "$1" "$(settings_file "$1")" "$SELF" 2>/dev/null)
+	case $found in
+	outdated) echo outdated ;;
+	absent) [ "$1" = codex ] && echo outdated || echo installed ;;
+	*) echo installed ;;
 	esac
 }
 
 cmd_status() {
 	if [ "${1:-}" = --porcelain ]; then
-		# One line per module: <module> TAB installed|absent TAB ok|<missing requirement>
-		for module in claude-code codex limits approvals github; do
-			is_installed "$module" && state=installed || state=absent
-			printf '%s\t%s\t%s\n' "$module" "$state" "$(requirement "$module")"
+		# One line per module: <module> TAB installed|outdated|absent TAB ok|<missing requirement>
+		for module in $MODULES; do
+			printf '%s\t%s\t%s\n' "$module" "$(module_state "$module")" "$(requirement "$module")"
 		done
 		return 0
 	fi
 	t "Feed folder:    $FEED_DIR" "Carpeta del feed:      $FEED_DIR"
 	t "Install folder: $FEED_HOME" "Carpeta de instalación: $FEED_HOME"
-	yes_word=$(t installed instalado)
-	for module in claude-code codex limits approvals github; do
-		is_installed "$module" && printf '  %-12s %s\n' "$module" "$yes_word" || printf '  %-12s -\n' "$module"
+	for module in $MODULES; do
+		case $(module_state "$module") in
+		installed) word=$(t installed instalado) ;;
+		outdated) word=$(t "installed, update available: install it again" "instalado, hay una actualización: vuelve a instalarlo") ;;
+		*) word=- ;;
+		esac
+		printf '  %-12s %s\n' "$module" "$word"
 	done
 }
 
 usage() {
-	sed -n '3,22p' "$0" | sed 's/^# \{0,1\}//'
+	sed -n '3,26p' "$0" | sed 's/^# \{0,1\}//'
 }
 
 # ------------------------------------------------------------------- main
@@ -525,5 +765,7 @@ github) cmd_github ;;
 install) cmd_install "${1:-}" ;;
 uninstall) cmd_uninstall "${1:-}" ;;
 status) cmd_status "${1:-}" ;;
+providers) cmd_providers ;;
+refresh) cmd_refresh ;;
 *) usage ;;
 esac

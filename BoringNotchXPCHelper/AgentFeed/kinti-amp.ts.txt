@@ -1,0 +1,47 @@
+// kinti-amp.ts: Amp plugin
+// SPDX-License-Identifier: GPL-3.0-only
+//
+// Installed by Kinti (Settings, Catalog). Tells the notch whether Amp is
+// working, finished or failed. Only the session id and the project folder
+// leave this file: never prompts, output or commands. Remove it from Kinti, or
+// delete the file.
+
+import { execFile } from "node:child_process"
+
+const NOTCH_FEED = "@NOTCH_FEED@"
+const HEARTBEAT = 60_000
+
+// One at a time, so that a short turn never ends before it starts. Failures
+// are ignored: this must not get in the way of the agent.
+let queue = Promise.resolve()
+function report(state: string, session: string, cwd: string) {
+  const payload = JSON.stringify({ session_id: session, cwd })
+  queue = queue.then(() => new Promise<void>((done) => {
+    execFile(NOTCH_FEED, ["event", "amp", state, payload], { timeout: 5000 }, () => done())
+  })).catch(() => {})
+}
+
+export default function (amp: any) {
+  const beats = new Map<string, number>()
+  const folder = (): string => {
+    try {
+      const root = amp.system?.workspaceRoot ?? amp.workspaceRoot
+      if (root) return amp.helpers.filePathFromURI(root)
+    } catch {}
+    return process.cwd()
+  }
+
+  amp.on("agent.start", async (event: any) => {
+    report("running", event.thread.id, folder())
+  })
+  amp.on("tool.result", async (event: any) => {
+    const session = event.thread.id
+    if (Date.now() - (beats.get(session) ?? 0) < HEARTBEAT) return
+    beats.set(session, Date.now())
+    report("working", session, folder())
+  })
+  amp.on("agent.end", async (event: any) => {
+    const states: Record<string, string> = { done: "done", error: "error" }
+    report(states[event.status] ?? "clear", event.thread.id, folder())
+  })
+}
