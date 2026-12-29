@@ -198,7 +198,7 @@ struct MusicControlsView: View {
     }
 
     private var musicSlider: some View {
-        MusicPlaybackTimeline(playbackRate: musicManager.playbackRate) { date in
+        MusicPlaybackTimeline { date in
             MusicSliderView(
                 sliderValue: $sliderValue,
                 duration: $musicManager.songDuration,
@@ -334,11 +334,11 @@ struct MusicControlSlotButton: View {
 }
 
 struct MusicPlaybackTimeline<Content: View>: View {
-    let playbackRate: Double
     @ViewBuilder let content: (Date) -> Content
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: playbackRate > 0 ? musicPlaybackTickInterval : nil)) { context in
+        // A nil interval means the display refresh rate, not paused.
+        TimelineView(.animation(minimumInterval: musicPlaybackTickInterval)) { context in
             content(context.date)
         }
     }
