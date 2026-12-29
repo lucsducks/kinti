@@ -12,7 +12,7 @@ App gratuita y de código abierto para Mac. Muestra en el notch cuándo Claude C
 
 [**Ver la web**](https://lucsducks.github.io/kinti/) &nbsp;·&nbsp; [Cómo instalarla](#instalar-por-primera-vez) &nbsp;·&nbsp; [Privacidad](#privacidad)
 
-<sub>macOS 14 o posterior, con Apple silicon o Intel. GPL-3.0.</sub>
+<sub>Requiere macOS 14 o posterior, con Apple silicon o Intel. Funciona también en una Mac sin notch.</sub>
 
 <p>
 <a href="https://lucsducks.github.io/kinti/"><picture>

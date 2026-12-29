@@ -19,6 +19,7 @@
   --turquesa: #12dcdf;
   --violeta: #5a35e0;
   --magenta: #e800b8;
+  --alto-menu: var(--alto-barra);
   --margen: clamp(20px, 5vw, 64px);
   --sistema: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
 }
@@ -38,7 +39,7 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-html { scroll-behavior: smooth; scroll-padding-top: calc(var(--alto-barra) + 24px); -webkit-text-size-adjust: 100%; }
+html { scroll-behavior: smooth; scroll-padding-top: calc(var(--alto-menu) + 24px); -webkit-text-size-adjust: 100%; }
 body { margin: 0; background: var(--aire); color: var(--tinta); font: 400 1.25rem/1.5 "Alegreya Sans", var(--sistema); overflow-x: hidden; }
 h1, h2, h3, p, ol, ul, dl, dd, figure, fieldset, table { margin: 0; padding: 0; }
 ol, ul { list-style: none; }
@@ -59,13 +60,14 @@ button { font: inherit; color: inherit; }
 
 /* ---------- Barra de menús ---------- */
 
-.barra { position: fixed; inset: 0 0 auto; z-index: 20; height: var(--alto-barra); display: flex; justify-content: space-between; align-items: center; padding: 0 16px; background: var(--barra); backdrop-filter: blur(18px) saturate(1.4); font-size: 1.0625rem; }
+.barra { position: fixed; inset: 0 0 auto; z-index: 20; height: var(--alto-menu); display: flex; justify-content: space-between; align-items: center; padding: 0 16px; background: var(--barra); backdrop-filter: blur(18px) saturate(1.4); font-size: 1.0625rem; }
 .barra nav { display: flex; align-items: center; gap: 4px; }
 .barra a { display: flex; align-items: center; gap: 7px; color: var(--tinta); text-decoration: none; padding: 5px 9px; border-radius: 6px; line-height: 1.2; }
 .barra a:hover { background: color-mix(in srgb, var(--tinta) 12%, transparent); }
 .barra .marca { font-weight: 800; }
 .barra .marca img { width: 24px; height: 24px; margin: -2px; }
 .barra .bajar { font-weight: 800; }
+.soporte { position: fixed; inset: 0 0 auto; height: 0; z-index: 21; }
 
 /* ---------- Portada ---------- */
 
@@ -86,7 +88,7 @@ button { font: inherit; color: inherit; }
 .lema img { width: 100%; max-width: 520px; height: auto; justify-self: end; }
 .boton { display: inline-flex; align-items: center; gap: 10px; background: var(--boton); color: var(--boton-texto); font-weight: 800; font-size: 1.3rem; line-height: 1.2; padding: 14px 24px; border-radius: 12px; text-decoration: none; }
 .boton:hover { filter: brightness(1.15); text-decoration: none; }
-.condicion { font-size: 1.0625rem; color: var(--tinta-2); margin-top: 14px; }
+.condicion { font-size: 1.0625rem; color: var(--tinta-2); line-height: 1.35; margin-top: 14px; max-width: 46ch; } .condicion span { display: block; } .condicion strong { font-weight: 800; color: var(--tinta); }
 
 /* ---------- Secciones ---------- */
 
@@ -142,15 +144,22 @@ figcaption { font-size: 1.0625rem; color: var(--tinta-2); margin-top: 12px; }
 /* ---------- Pantallas angostas ---------- */
 
 @media (max-width: 1080px) { .escenario .notch { zoom: 1; } .escenario { height: 340px; background-size: 600px auto; } }
-@media (max-width: 940px) { .barra .extra { display: none; } }
+/* Donde el notch abierto taparía el menú, el menú va en su propia fila y el notch
+   cuelga debajo. Acompaña solo la portada, para no cubrir la lectura. */
+@media (max-width: 1220px) {
+  :root { --alto-menu: 44px; }
+  .barra a { min-height: 44px; }
+  .soporte { position: sticky; top: var(--alto-menu); z-index: 19; }
+  .portada { padding-top: var(--alto-menu); } .elegir { padding-top: calc(var(--abierto-al) + 26px); }
+}
 @media (max-width: 760px) {
-  .barra nav:first-child a:not(.marca), .barra .marca span, .barra .bajar span { display: none; }
-  .barra { padding: 0 4px; } .barra .bajar .icono { width: 20px; height: 20px; }
-  .barra a { padding: 5px 8px; }
-  .portada { padding-top: calc(var(--abierto-al) + 18px); padding-bottom: 24px; }
-  .portada { display: flex; flex-direction: column; } .elegir { order: 2; margin-top: 44px; } .portada .lema { margin-top: 0; }
+  .barra { padding: 0 4px; font-size: .9375rem; } .barra nav { gap: 0; } .barra a { padding: 0 5px; }
+  .barra .marca span { display: none; } .barra .bajar span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .barra .bajar { min-width: 36px; justify-content: center; } .barra .bajar .icono { width: 20px; height: 20px; }
+  .portada { padding-bottom: 24px; } .elegir { padding-top: 0; }
+  .portada { display: flex; flex-direction: column; } .elegir { order: 2; margin-top: 44px; } .portada .lema { margin-top: calc(var(--abierto-al) + 20px); }
   .elegir label span { padding: 7px 11px; } .elegir output { min-height: 4.5em; }
-  .lema { grid-template-columns: 1fr; margin-top: 18px; } .lema img { display: none; } .lema h1 { font-size: clamp(3rem, 14.6vw, 5rem); }
+  .lema { grid-template-columns: 1fr; } .lema .bajada { margin: 18px 0 20px; } .condicion { margin-top: 10px; } .lema img { display: none; } .lema h1 { font-size: clamp(2.7rem, 13.6vw, 5rem); }
   .jornada { gap: 34px; } .jornada li { grid-template-columns: 1fr; gap: 14px; } .jornada .pantalla { order: -1; height: 128px; border-radius: 14px !important; background-position: 50% calc(var(--n) * -84px + 30px); }
   .grupo, .instalar, .pie > div { grid-template-columns: 1fr; } .instalar { gap: 0; }
   .grupo dl > div { grid-template-columns: 1fr; gap: 2px; }
