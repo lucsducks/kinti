@@ -151,6 +151,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     var window: NSWindow? { windowManager.window }
     var vm: BoringViewModel { windowManager.primaryViewModel }
 
+    /// Of the display the pointer is on, when each has a notch of its own.
+    private var viewModelUnderPointer: BoringViewModel {
+        guard Defaults[.displayMode] == .allDisplays,
+              let uuid = NSScreen.screens.first(where: { $0.frame.contains(NSEvent.mouseLocation) })?.displayUUID
+        else { return vm }
+        return viewModels[uuid] ?? vm
+    }
+
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
         return false
     }
@@ -295,6 +303,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NotchAvoidanceController.shared.followSetting()
         MeetingNotifier.shared.followSettings()
         CountdownCenter.shared.start()
+        QuickNoteController.shared.followShortcut { [weak self] in self?.viewModelUnderPointer }
 
         KeyboardShortcuts.onKeyDown(for: .toggleSneakPeek) { [weak self] in
             guard let self = self else { return }
@@ -324,20 +333,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             Task { [weak self] in
                 guard let self = self else { return }
 
-                let mouseLocation = NSEvent.mouseLocation
-
-                var viewModel = self.vm
-
-                if Defaults[.displayMode] == .allDisplays {
-                    for screen in NSScreen.screens {
-                        if screen.frame.contains(mouseLocation) {
-                            if let uuid = screen.displayUUID, let screenViewModel = self.viewModels[uuid] {
-                                viewModel = screenViewModel
-                                break
-                            }
-                        }
-                    }
-                }
+                let viewModel = self.viewModelUnderPointer
 
                 self.closeNotchTask?.cancel()
                 self.closeNotchTask = nil

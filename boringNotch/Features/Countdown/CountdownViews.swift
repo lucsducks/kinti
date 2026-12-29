@@ -9,6 +9,7 @@
 //
 
 import Defaults
+import KeyboardShortcuts
 import SwiftUI
 
 /// Counts down once per second, on the second, and only while on screen.
@@ -144,11 +145,18 @@ struct TimerPanel: View {
 
     @ObservedObject private var center = CountdownCenter.shared
     @Default(.customTimerMinutes) private var customMinutes
+    @Default(.quickNotesEnabled) private var quickNotesEnabled
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("New timer")
-            .accessibilityAddTraits(.isHeader)
+            HStack {
+                Text("New timer")
+                    .accessibilityAddTraits(.isHeader)
+                Spacer(minLength: 8)
+                if quickNotesEnabled, let shortcut = KeyboardShortcuts.getShortcut(for: .quickNote) {
+                    Text("Or press \(shortcut.description) and write “alarm at 3 pm”")
+                }
+            }
             .font(.system(size: 11, weight: .medium))
             .foregroundStyle(AgentStyle.secondaryText)
             .lineLimit(1)

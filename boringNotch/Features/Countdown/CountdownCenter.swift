@@ -18,7 +18,6 @@ final class CountdownCenter: ObservableObject {
     static let shared = CountdownCenter(file: .inContainer("countdowns.json"), sound: SystemCountdownSound())
 
     static let snooze: TimeInterval = 5 * 60
-    static let maximumDuration: TimeInterval = 24 * 3_600
     /// Later than this, it was over while nobody could be told.
     private static let punctual: TimeInterval = 5
 

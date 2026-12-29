@@ -13,11 +13,13 @@ import SwiftUI
 enum NotchCard: Equatable, Identifiable {
     case meeting(MeetingNotice)
     case ringing(CountdownCenter.Ringing)
+    case quickNote
 
     var id: String {
         switch self {
         case .meeting(let notice): "meeting-\(notice.id)"
         case .ringing(let ringing): "ringing-\(ringing.countdown.id)"
+        case .quickNote: "quick-note"
         }
     }
 
@@ -28,6 +30,7 @@ enum NotchCard: Equatable, Identifiable {
         let width: CGFloat = switch self {
         case .meeting: 372
         case .ringing: 400
+        case .quickNote: 460
         }
         return CGSize(width: width, height: closedHeight + Self.contentHeight)
     }
@@ -41,6 +44,8 @@ struct NotchCardView: View {
             switch card {
             case .meeting(let notice): MeetingCard(notice: notice)
             case .ringing(let ringing): RingingCard(ringing: ringing)
+            // The field is in a panel on top, see QuickNoteController.
+            case .quickNote: Color.clear
             }
         }
         .padding(.horizontal, NotchCard.radii.top + 14)

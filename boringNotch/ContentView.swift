@@ -38,6 +38,7 @@ struct ContentView: View {
     @State private var haptics: Bool = false
     @ObservedObject private var meetings = MeetingNotifier.shared
     @ObservedObject private var countdowns = CountdownCenter.shared
+    @ObservedObject private var quickNote = QuickNoteController.shared
     @State private var agentRowsVersion = 0
     @State private var lastBubbleItem: LiveActivityItem?
 
@@ -118,6 +119,8 @@ struct ContentView: View {
     /// What came down on its own, if anything.
     private var card: NotchCard? {
         guard !coordinator.helloAnimationRunning else { return nil }
+        // Someone is writing.
+        if let session = quickNote.session, session.screenUUID == vm.screenUUID { return .quickNote }
         // Asked for, so it comes whatever else is there, in full screen too.
         if let ringing = countdowns.ringing.first { return .ringing(ringing) }
         // Someone who opened the notch is looking for something else, and the
