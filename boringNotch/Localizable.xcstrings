@@ -27383,6 +27383,16 @@
         }
       }
     },
+    "Show lyrics in closed notch" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar la letra en el notch cerrado"
+          }
+        }
+      }
+    },
     "Show menu bar icon" : {
       "localizations" : {
         "de" : {
@@ -29008,6 +29018,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Yalnızca müzik oynatıcıyı içeren daha küçük, açık bir çentik gösterir — sekme, takvim veya ayna içermez."
+          }
+        }
+      }
+    },
+    "Shows the current line while the music plays. Lyrics are looked up online by song title and artist." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Muestra la línea actual mientras suena la música. La letra se busca en internet por título y artista."
           }
         }
       }

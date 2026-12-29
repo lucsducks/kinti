@@ -51,6 +51,15 @@ struct MediaSettingsView: View {
                     "Show music live activity",
                     isOn: $coordinator.musicLiveActivityEnabled.animation()
                 )
+                Defaults.Toggle(key: .showClosedNotchLyrics) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Show lyrics in closed notch")
+                        Text("Shows the current line while the music plays. Lyrics are looked up online by song title and artist.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .disabled(!coordinator.musicLiveActivityEnabled)
                 Toggle("Show sneak peek on playback changes", isOn: $enableSneakPeek)
                 Picker("Sneak Peek Style", selection: $sneakPeekStyles) {
                     ForEach(SneakPeekStyle.allCases) { style in
