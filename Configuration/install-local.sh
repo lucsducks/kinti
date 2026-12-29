@@ -29,17 +29,14 @@ if [ -e "$TARGET" ] && [ "$(bundle_id "$TARGET")" != "$APP_ID" ]; then
 	fail "$TARGET exists and is a different app"
 fi
 
-SIGN_ID="${SIGN_ID:-$(security find-identity -v -p codesigning | awk '/"Apple Development/ { print $2; exit }')}"
+. "$ROOT/Configuration/build-lib.sh"
+
+SIGN_ID="${SIGN_ID:-$(kinti_identity)}"
 [ -n "$SIGN_ID" ] || SIGN_ID=-
 mkdir -p "$BUILD_DIR"
 
 echo "Building…"
-xcodebuild build -project "$ROOT/boringNotch.xcodeproj" -scheme boringNotch \
-	-configuration Release -destination "platform=macOS,arch=$(uname -m)" \
-	-derivedDataPath "$BUILD_DIR" ONLY_ACTIVE_ARCH=YES \
-	CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= \
-	CODE_SIGN_INJECT_BASE_ENTITLEMENTS=NO >"$LOG" 2>&1 ||
-	{ grep -E 'error:' "$LOG" | tail -n 20 >&2; fail "build failed, see $LOG"; }
+kinti_build "platform=macOS,arch=$(uname -m)" ONLY_ACTIVE_ARCH=YES
 
 STAGE=$(mktemp -d "$BUILD_DIR/stage.XXXXXX")
 APP="$STAGE/$APP_NAME.app"
@@ -48,16 +45,7 @@ ditto "$BUILD_DIR/Build/Products/Release/$APP_NAME.app" "$APP"
 [ "$(bundle_id "$APP")" = "$APP_ID" ] || fail "unexpected bundle identifier"
 
 echo "Signing…"
-resign() { codesign --force --timestamp=none --sign "$SIGN_ID" --preserve-metadata=identifier,entitlements,flags "$1"; }
-# Inside out: nested code first, the app itself last.
-find "$APP/Contents" -depth \( -name '*.xpc' -o -name '*.app' -o -name '*.framework' -o -name '*.dylib' \) \
-	! -type l -print >"$STAGE/nested"
-find "$APP/Contents" -type f -perm -u+x -name Autoupdate -print >"$STAGE/tools"
-while IFS= read -r item; do resign "$item"; done <"$STAGE/tools"
-while IFS= read -r item; do resign "$item"; done <"$STAGE/nested"
-codesign --force --timestamp=none --sign "$SIGN_ID" --identifier "$APP_ID" \
-	--preserve-metadata=entitlements,flags "$APP"
-codesign --verify --deep --strict "$APP" || fail "signature check failed"
+kinti_sign "$APP" "$SIGN_ID" "$APP_ID"
 
 if [ -e "$TARGET" ]; then
 	osascript -e "tell application id \"$APP_ID\" to quit" >/dev/null 2>&1 || true
