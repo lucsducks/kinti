@@ -12,6 +12,8 @@
 
 import AppKit
 import Defaults
+import Metal
+import QuartzCore
 import SwiftUI
 import XCTest
 
@@ -155,6 +157,7 @@ final class NotchRenderingTests: XCTestCase {
         window.appearance = NSAppearance(named: .darkAqua)
         window.backgroundColor = .clear
         window.isOpaque = false
+        host.wantsLayer = true
         window.contentView = host
         await settle(host)
         if open {
@@ -163,16 +166,59 @@ final class NotchRenderingTests: XCTestCase {
             await settle(host)
         }
 
-        let size = host.bounds.size
-        let rep = try XCTUnwrap(NSBitmapImageRep(
-            bitmapDataPlanes: nil, pixelsWide: Int(size.width) * 2, pixelsHigh: Int(size.height) * 2, bitsPerSample: 8,
-            samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0
-        ))
-        rep.size = size
-        host.cacheDisplay(in: host.bounds, to: rep)
+        let rep = try await composite(host)
         try save(rep, as: name)
         window.contentView = nil
         return rep
+    }
+
+    /// Draws the layers the way they get on screen. `cacheDisplay` loses the
+    /// tint of symbols, and some symbols altogether.
+    private func composite(_ host: NSView) async throws -> NSBitmapImageRep {
+        let width = Int(host.bounds.width) * 2, height = Int(host.bounds.height) * 2
+        let device = try XCTUnwrap(MTLCreateSystemDefaultDevice())
+        let descriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm, width: width, height: height, mipmapped: false)
+        descriptor.usage = [.renderTarget, .shaderRead]
+        #if arch(arm64)
+        descriptor.storageMode = .shared
+        #else
+        descriptor.storageMode = .managed
+        #endif
+        let texture = try XCTUnwrap(device.makeTexture(descriptor: descriptor))
+        let layer = try XCTUnwrap(host.layer)
+        let root = CALayer()
+        root.frame = CGRect(x: 0, y: 0, width: width, height: height)
+        layer.removeFromSuperlayer()
+        root.addSublayer(layer)
+        layer.anchorPoint = .zero
+        // Upside down, for textures start at the top.
+        layer.position = CGPoint(x: 0, y: height)
+        layer.transform = CATransform3DMakeScale(2, -2, 1)
+        let queue = try XCTUnwrap(device.makeCommandQueue())
+        let renderer = CARenderer(mtlTexture: texture, options: [kCARendererMetalCommandQueue: queue])
+        renderer.layer = root
+        renderer.bounds = root.frame
+        CATransaction.flush()
+        renderer.beginFrame(atTime: CACurrentMediaTime(), timeStamp: nil)
+        renderer.addUpdate(renderer.bounds)
+        renderer.render()
+        renderer.endFrame()
+        let buffer = try XCTUnwrap(queue.makeCommandBuffer())
+        #if !arch(arm64)
+        let blit = try XCTUnwrap(buffer.makeBlitCommandEncoder())
+        blit.synchronize(resource: texture)
+        blit.endEncoding()
+        #endif
+        buffer.commit()
+        await buffer.completed()
+
+        var bytes = [UInt8](repeating: 0, count: width * height * 4)
+        texture.getBytes(&bytes, bytesPerRow: width * 4, from: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0)
+        let image = try XCTUnwrap(CGContext(
+            data: &bytes, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4, space: CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue
+        )?.makeImage())
+        return NSBitmapImageRep(cgImage: image)
     }
 
     /// On a backdrop, so that the black shape can be told from the outside.
@@ -305,6 +351,50 @@ final class NotchRenderingTests: XCTestCase {
             XCTAssertGreaterThan(drawnWidth(rep, y: 2 * Int(planned.height) - 8), 200)
             XCTAssertEqual(drawnWidth(rep, y: 2 * Int(planned.height) + 4), 0)
         }
+    }
+
+    func testCountdownDraws() async throws {
+        stopMusic()
+        set(.countdownSound, false)
+        set(.secondActivityBubble, true)
+        let center = CountdownCenter.shared
+        center.cancelAll()
+        restore.append { center.cancelAll() }
+
+        let timer = center.add(.timer, end: Date(timeIntervalSinceNow: 14 * 60 + 38))
+        let alone = try await draw("temporizador", open: false)
+        XCTAssertEqual(shapeWidth(alone), 189 - 4 + 2 * timer.pillSideWidth, accuracy: 2)
+
+        AgentActivityFeedMonitor.shared.apply([activity("tienda-web", .waiting, minutes: 1)])
+        AgentActivityFeedMonitor.shared.dismissNotice()
+        let bubble = try await draw("burbuja", open: false)
+        let gap = NotchBubbleMetrics.gap
+        XCTAssertEqual(rightEdge(bubble), (windowSize.width + 257) / 2 + gap + timer.bubbleWidth, accuracy: 2)
+        AgentActivityFeedMonitor.shared.apply([])
+        playMusic()
+        try await draw("burbuja-musica", open: false)
+        stopMusic()
+
+        BoringViewCoordinator.shared.currentView = .timer
+        center.add(.alarm, title: nil, end: Date(timeIntervalSinceNow: 5_400))
+        center.add(.reminder, title: "Llamar al contador", end: Date(timeIntervalSinceNow: 3_100))
+        try await draw("temporizadores", open: true)
+        center.cancelAll()
+        try await draw("temporizadores-vacio", open: true)
+        BoringViewCoordinator.shared.currentView = .home
+
+        center.add(.timer, end: Date(timeIntervalSinceNow: -1))
+        let over = try await draw("temporizador-terminado", open: false)
+        XCTAssertEqual(drawnWidth(over, y: 2 * 20) + 2 * NotchCard.radii.top, 400, accuracy: 2)
+        center.cancelAll()
+        center.add(.reminder, title: "Llamar al contador", end: Date(timeIntervalSinceNow: -12 * 60))
+        try await draw("temporizador-tarde", open: false)
+    }
+
+    /// In points from the left of the picture.
+    private func rightEdge(_ rep: NSBitmapImageRep) -> CGFloat {
+        let last = (0..<rep.pixelsWide).last { (rep.colorAt(x: $0, y: Int(notch.height))?.alphaComponent ?? 0) > 0.5 }
+        return CGFloat((last ?? -1) + 1) / 2
     }
 
     // MARK: - Open

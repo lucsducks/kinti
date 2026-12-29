@@ -23,9 +23,10 @@ enum NotchBubble {
 
     private static func rank(_ item: LiveActivityItem) -> Int {
         switch item {
-        case .approval: 0
-        case .waitingAgents: 1
-        case .agent(let activity): activity.state == .waiting ? 1 : .max
+        case .countdown: 0
+        case .approval: 1
+        case .waitingAgents: 2
+        case .agent(let activity): activity.state == .waiting ? 2 : .max
         case .notification, .quota, .music: .max
         }
     }
@@ -35,7 +36,9 @@ struct NotchBubbleView: View {
     let item: LiveActivityItem
 
     var body: some View {
-        if let pill = item.agentPill {
+        if case .countdown(let countdown) = item {
+            CountdownBubble(countdown: countdown)
+        } else if let pill = item.agentPill {
             HStack(spacing: 5) {
                 Image(systemName: pill.sourceSymbol)
                     .foregroundStyle(.white.opacity(0.92))

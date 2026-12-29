@@ -23,6 +23,8 @@ enum NotchViews {
     case agents
     case shelf
     case stats
+    /// Not a tab: reached from the header and from a running timer.
+    case timer
 }
 
 enum DownloadIndicatorStyle: String, Defaults.Serializable {

@@ -37,6 +37,7 @@ struct ContentView: View {
 
     @State private var haptics: Bool = false
     @ObservedObject private var meetings = MeetingNotifier.shared
+    @ObservedObject private var countdowns = CountdownCenter.shared
     @State private var agentRowsVersion = 0
     @State private var lastBubbleItem: LiveActivityItem?
 
@@ -104,7 +105,7 @@ struct ContentView: View {
         if let notification = notificationManager.activeNotification { return .notification(notification) }
         // Player only, no tab switching. The exception is a file drag, so the
         // drop has somewhere to land.
-        if Defaults[.compactMode], !vm.shelfOpenedByDrag { return .compact }
+        if Defaults[.compactMode], !vm.shelfOpenedByDrag, coordinator.currentView != .timer { return .compact }
         return .tab(coordinator.currentView)
     }
 
@@ -117,6 +118,8 @@ struct ContentView: View {
     /// What came down on its own, if anything.
     private var card: NotchCard? {
         guard !coordinator.helloAnimationRunning else { return nil }
+        // Asked for, so it comes whatever else is there, in full screen too.
+        if let ringing = countdowns.ringing.first { return .ringing(ringing) }
         // Someone who opened the notch is looking for something else, and the
         // meeting is in the Home tab as well.
         if let notice = meetings.current, vm.notchState == .closed, !coordinator.isScreenLocked,
@@ -132,6 +135,7 @@ struct ContentView: View {
         case .agents: .agents(activities: agentFeed.board.activities.count, limits: agentFeed.quotas.count)
         case .shelf: .shelf(isEmpty: shelfState.isEmpty)
         case .stats: .stats
+        case .timer: .timer(rows: countdowns.countdowns.count)
         }
     }
 
@@ -154,17 +158,16 @@ struct ContentView: View {
     private var openedPadding: CGFloat { 2 * (openedInsets.top + openNotchContentPadding) }
 
     private var bubbleMetrics: NotchBubbleMetrics {
-        NotchBubbleMetrics(notchHeight: displayClosedNotchHeight)
+        var width: CGFloat = 64
+        if case .countdown(let countdown) = lastBubbleItem { width = countdown.bubbleWidth }
+        return NotchBubbleMetrics(width: width, notchHeight: displayClosedNotchHeight)
     }
 
     /// The second activity, if it may be shown now.
     private var bubbleItem: LiveActivityItem? {
-        guard card == nil, vm.notchState == .closed, showsSecondActivity, !vm.hideOnClosed, !isNotchHeightZero, !isNotchNarrow,
+        guard card == nil, vm.notchState == .closed, isBubblePossible, !vm.hideOnClosed, !isNotchHeightZero, !isNotchNarrow,
               visibleNotice == nil, revealedSide != .right, case .activities(let items) = closedNotchContent,
-              let second = NotchBubble.second(in: items, selected: min(max(activityIndex, 0), items.count - 1)),
-              notchAvoidance.hasRoom(
-                for: NotchOutline.bubbleSpan(notchWidth: closedSize?.width ?? 0, bubble: bubbleMetrics), screenUUID: vm.screenUUID
-              )
+              let second = NotchBubble.second(in: items, selected: min(max(activityIndex, 0), items.count - 1))
         else { return nil }
         return second
     }
@@ -263,6 +266,11 @@ struct ContentView: View {
         // Agents waiting for you come before music.
         items.append(contentsOf: LiveActivityItem.agents(agentFeed.attentionActivities))
 
+        // Where the bubble has no room, the time left goes before what is only
+        // nice to know. Otherwise it is last, and the bubble picks it up.
+        let countdown = countdowns.present.map(LiveActivityItem.countdown)
+        if let countdown, !isBubblePossible { items.append(countdown) }
+
         if let quota = agentFeed.quotas.first, quota.usedPercent >= Defaults[.agentQuotaWarningPercent] {
             items.append(.quota(quota))
         }
@@ -276,8 +284,16 @@ struct ContentView: View {
         if musicIsShowing || showingInlineMusicPeek {
             items.append(.music)
         }
+        if let countdown, isBubblePossible { items.append(countdown) }
 
         return items
+    }
+
+    /// Whether the bubble has a place beside the notch, whatever it would show.
+    private var isBubblePossible: Bool {
+        showsSecondActivity && notchAvoidance.hasRoom(
+            for: NotchOutline.bubbleSpan(notchWidth: closedSize?.width ?? 0, bubble: bubbleMetrics), screenUUID: vm.screenUUID
+        )
     }
 
     /// The approval to show, when approvals are turned on.
@@ -302,6 +318,12 @@ struct ContentView: View {
             for: AgentNoticeText(notice),
             pillWidth: AgentPillMetrics(closedNotchWidth: vm.closedNotchSize.width).totalWidth
         )
+    }
+
+    /// On top of the stack.
+    private var selectedActivity: LiveActivityItem? {
+        guard case .activities(let items) = closedNotchContent, !isNotchNarrow else { return nil }
+        return items[min(max(activityIndex, 0), items.count - 1)]
     }
 
     private enum ClosedNotchContent: Equatable {
@@ -451,7 +473,14 @@ struct ContentView: View {
                     }
                 } else if vm.notchState == .closed && !shouldDisplayNowPlayingFallbackNotice {
                     // Whoever clicks a notice wants to see the agents.
-                    openNotch(on: visibleNotice != nil ? .agents : nil)
+                    let tab: NotchViews? = if visibleNotice != nil {
+                        .agents
+                    } else if case .countdown = selectedActivity {
+                        .timer
+                    } else {
+                        nil
+                    }
+                    openNotch(on: tab)
                 }
             }
             .conditionalModifier(Defaults[.enableGestures] && !shouldDisplayNowPlayingFallbackNotice) { view in
@@ -524,13 +553,15 @@ struct ContentView: View {
         if let item = bubbleItem ?? lastBubbleItem {
             NotchBubbleView(item: item)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .onTapGesture { openNotch(on: .agents) }
+                .onTapGesture {
+                    if case .countdown = item { openNotch(on: .timer) } else { openNotch(on: .agents) }
+                }
         }
     }
 
     /// - Parameter tab: Where to go. Compact mode has no tabs.
     private func openNotch(on tab: NotchViews?) {
-        if doOpen(), let tab, !Defaults[.compactMode] { coordinator.currentView = tab }
+        if doOpen(), let tab, !Defaults[.compactMode] || tab == .timer { coordinator.currentView = tab }
     }
 
     // MARK: - Layers
@@ -645,6 +676,8 @@ struct ContentView: View {
         case .stats:
             SystemStatsView()
                 .notchEntrance()
+        case .timer:
+            TimerPanel()
         }
     }
 
@@ -701,6 +734,8 @@ struct ContentView: View {
                     if let pill = item.agentPill {
                         AgentLiveActivity(content: pill)
                     }
+                case .countdown(let countdown):
+                    CountdownLiveActivity(countdown: countdown)
                 case .music:
                     MusicLiveActivity()
                         .frame(alignment: .center)

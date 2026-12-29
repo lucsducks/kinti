@@ -32,6 +32,8 @@ enum LiveActivityItem: Identifiable, Equatable {
     /// A plan limit above the warning threshold.
     case quota(QuotaReading)
     case music
+    /// A timer, or an alarm about to go off.
+    case countdown(Countdown)
 
     var id: String {
         switch self {
@@ -41,6 +43,7 @@ enum LiveActivityItem: Identifiable, Equatable {
         case .approval(let request, _): "approval-\(request.id)"
         case .quota(let quota): "quota-\(quota.id)"
         case .music: "music"
+        case .countdown(let countdown): "countdown-\(countdown.id)"
         }
     }
 
@@ -51,7 +54,7 @@ enum LiveActivityItem: Identifiable, Equatable {
         case .waitingAgents(let activities): AgentPillContent(waiting: activities)
         case .approval(let request, let pending): AgentPillContent(request, pending: pending)
         case .quota(let quota): AgentPillContent(quota)
-        case .notification, .music: nil
+        case .notification, .music, .countdown: nil
         }
     }
 

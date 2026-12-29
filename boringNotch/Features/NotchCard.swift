@@ -12,10 +12,12 @@ import SwiftUI
 
 enum NotchCard: Equatable, Identifiable {
     case meeting(MeetingNotice)
+    case ringing(CountdownCenter.Ringing)
 
     var id: String {
         switch self {
         case .meeting(let notice): "meeting-\(notice.id)"
+        case .ringing(let ringing): "ringing-\(ringing.countdown.id)"
         }
     }
 
@@ -25,6 +27,7 @@ enum NotchCard: Equatable, Identifiable {
     func size(closedHeight: CGFloat) -> CGSize {
         let width: CGFloat = switch self {
         case .meeting: 372
+        case .ringing: 400
         }
         return CGSize(width: width, height: closedHeight + Self.contentHeight)
     }
@@ -37,6 +40,7 @@ struct NotchCardView: View {
         Group {
             switch card {
             case .meeting(let notice): MeetingCard(notice: notice)
+            case .ringing(let ringing): RingingCard(ringing: ringing)
             }
         }
         .padding(.horizontal, NotchCard.radii.top + 14)

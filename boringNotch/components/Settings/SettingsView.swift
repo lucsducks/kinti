@@ -15,6 +15,7 @@ private enum SettingsTab: String, CaseIterable, Identifiable {
     case appearance
     case media
     case calendar
+    case timers
     case shelf
     case mirror
     case stats
@@ -39,6 +40,7 @@ private enum SettingsTab: String, CaseIterable, Identifiable {
         case .appearance: "Appearance"
         case .media: "Media"
         case .calendar: "Calendar"
+        case .timers: "Timers"
         case .shelf: "Shelf"
         case .mirror: "Mirror"
         case .stats: "System Stats"
@@ -58,6 +60,7 @@ private enum SettingsTab: String, CaseIterable, Identifiable {
         case .appearance: .system("paintbrush")
         case .media: .system("play.rectangle")
         case .calendar: .system("calendar")
+        case .timers: .system("timer")
         case .shelf: .system("tray.and.arrow.down")
         case .mirror: .system("video")
         case .stats: .system("cpu")
@@ -109,6 +112,8 @@ struct SettingsView: View {
                     NotificationSettingsView()
                 case .calendar:
                     CalendarSettings()
+                case .timers:
+                    TimerSettingsView()
                 case .osd:
                     OSDSettings()
                 case .battery:

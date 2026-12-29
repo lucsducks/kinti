@@ -190,6 +190,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             MusicManager.shared.destroy()
             NotchAvoidanceController.shared.stopFollowingSetting()
             MeetingNotifier.shared.stop()
+            CountdownCenter.shared.stop()
             windowManager.cleanup()
         }
         BetterDisplayManager.shared.stopObserving()
@@ -293,6 +294,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         NotchAvoidanceController.shared.followSetting()
         MeetingNotifier.shared.followSettings()
+        CountdownCenter.shared.start()
 
         KeyboardShortcuts.onKeyDown(for: .toggleSneakPeek) { [weak self] in
             guard let self = self else { return }

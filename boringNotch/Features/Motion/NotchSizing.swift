@@ -17,6 +17,7 @@ enum NotchSizing {
         case agents(activities: Int, limits: Int)
         case shelf(isEmpty: Bool)
         case stats
+        case timer(rows: Int)
     }
 
     static let headerHeight: CGFloat = 38
@@ -42,6 +43,8 @@ enum NotchSizing {
             max(rows(activities, height: 24, spacing: 0, empty: 58), rows(limits, height: 23, spacing: 10, empty: 58))
         case .shelf(let isEmpty): isEmpty ? 84 : maximumContentHeight
         case .stats: 112
+        case .timer(let rows):
+            21 + 28 + (rows == 0 ? 0 : 8 + CGFloat(min(rows, TimerPanel.visibleRows)) * CountdownRow.height)
         }
         let available = contentHeight(forTotal: openNotchSize.height, header: headerHeight(closedHeight: closedHeight))
         return min(wanted, available)

@@ -16,6 +16,7 @@ struct BoringHeader: View {
     @Default(.boringShelf) private var shelfEnabled
     @Default(.systemStatsEnabled) private var statsEnabled
     @Default(.agentActivityFeedEnabled) private var agentsEnabled
+    @Default(.timersEnabled) private var timersEnabled
     var body: some View {
         HStack(spacing: 0) {
             HStack {
@@ -63,6 +64,23 @@ struct BoringHeader: View {
                                     }
                             }
                             .buttonStyle(PlainButtonStyle())
+                        }
+                        if timersEnabled {
+                            Button {
+                                withAnimation(NotchMotion.change) {
+                                    coordinator.currentView = coordinator.currentView == .timer ? .home : .timer
+                                }
+                            } label: {
+                                Image(systemName: "timer")
+                                    .foregroundStyle(coordinator.currentView == .timer ? Countdown.tint : .white)
+                                    .imageScale(.medium)
+                                    .frame(width: 30, height: 30)
+                                    .contentShape(Capsule())
+                            }
+                            .buttonStyle(PlainButtonStyle())
+                            .help("Timers and alarms")
+                            .accessibilityLabel("Timers and alarms")
+                            .accessibilityAddTraits(coordinator.currentView == .timer ? .isSelected : [])
                         }
                         if Defaults[.settingsIconInNotch] {
                             Button(action: {
