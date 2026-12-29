@@ -14457,6 +14457,16 @@
         }
       }
     },
+    "Hide player when the music app is closed" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ocultar el reproductor si la app de música está cerrada"
+          }
+        }
+      }
+    },
     "Hide title bar" : {
       "localizations" : {
         "de" : {
@@ -30239,6 +30249,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Arka planda çalışan yardımcı süreç kapandı ya da macOS tarafından sonlandırıldı. Sıradaki OSD olayında kendiliğinden yeniden başlayacaktır."
+          }
+        }
+      }
+    },
+    "The calendar uses the space instead. Requires the calendar to be turned on." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El calendario ocupa ese espacio. Requiere tener activado el calendario."
           }
         }
       }

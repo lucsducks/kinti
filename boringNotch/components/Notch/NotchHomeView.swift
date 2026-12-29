@@ -549,6 +549,25 @@ struct VolumeControlView: View {
 
 // MARK: - Main View
 
+/// Decides who gets the space of the Home tab.
+struct NotchHomeLayout: Equatable {
+    let hidesPlayerWhenAppClosed: Bool
+    let isMusicAppClosed: Bool
+    let showsCalendar: Bool
+    let showsCamera: Bool
+
+    /// The calendar must be on, otherwise hiding the player would leave the notch empty.
+    var showsPlayer: Bool {
+        !(hidesPlayerWhenAppClosed && isMusicAppClosed && showsCalendar)
+    }
+
+    /// Fixed next to the player; nil lets the calendar fill the space the player leaves.
+    var calendarWidth: CGFloat? {
+        guard showsPlayer else { return nil }
+        return showsCamera ? 170 : 215
+    }
+}
+
 struct NotchHomeView: View {
     @EnvironmentObject var vm: BoringViewModel
     @ObservedObject var batteryModel = BatteryStatusViewModel.shared
@@ -556,6 +575,8 @@ struct NotchHomeView: View {
     let albumArtNamespace: Namespace.ID
     let horizontalMediaGestureFeedback: CGFloat
     @Binding var isHoveringMusicArea: Bool
+    @Default(.hidePlayerWhenAppClosed) private var hidePlayerWhenAppClosed
+    @Default(.showCalendar) private var showCalendar
 
     var body: some View {
         mainContent
@@ -566,17 +587,33 @@ struct NotchHomeView: View {
         Defaults[.showMirror] && vm.camera.cameraAvailable && vm.camera.isSessionRunning
     }
 
-    private var mainContent: some View {
-        HStack(alignment: .top, spacing: (shouldShowCamera && Defaults[.showCalendar]) ? 10 : 15) {
-            MusicPlayerView(
-                albumArtNamespace: albumArtNamespace,
-                horizontalMediaGestureFeedback: horizontalMediaGestureFeedback,
-                isHoveringMusicArea: $isHoveringMusicArea
-            )
+    private var layout: NotchHomeLayout {
+        NotchHomeLayout(
+            hidesPlayerWhenAppClosed: hidePlayerWhenAppClosed,
+            isMusicAppClosed: vm.isMusicAppClosed,
+            showsCalendar: showCalendar,
+            showsCamera: shouldShowCamera
+        )
+    }
 
-            if Defaults[.showCalendar] {
+    private var mainContent: some View {
+        let layout = layout
+        return HStack(alignment: .top, spacing: (shouldShowCamera && showCalendar) ? 10 : 15) {
+            if layout.showsPlayer {
+                MusicPlayerView(
+                    albumArtNamespace: albumArtNamespace,
+                    horizontalMediaGestureFeedback: horizontalMediaGestureFeedback,
+                    isHoveringMusicArea: $isHoveringMusicArea
+                )
+                .transition(.opacity)
+            }
+
+            if showCalendar {
                 CalendarView()
-                    .frame(width: shouldShowCamera ? 170 : 215)
+                    .frame(minWidth: layout.calendarWidth, maxWidth: layout.calendarWidth ?? .infinity)
+                    // The day dial keeps its scroll offset when resized, which can push today
+                    // out of view, so rebuild the calendar when it changes layout.
+                    .id(layout.showsPlayer)
                     .onHover { isHovering in
                         vm.isHoveringCalendar = isHovering
                     }

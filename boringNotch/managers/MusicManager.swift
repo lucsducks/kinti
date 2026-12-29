@@ -82,6 +82,9 @@ final class MusicManager: ObservableObject {
     // Active controller
     private var activeController: (any MediaControllerProtocol)?
 
+    /// Whether the app behind the current music source is open.
+    var isMusicAppRunning: Bool { activeController?.isActive() ?? false }
+
     // Published properties for UI
     @Published var songTitle: String = ""
     @Published var artistName: String = ""
