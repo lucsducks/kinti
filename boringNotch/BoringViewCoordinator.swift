@@ -92,6 +92,7 @@ final class BoringViewCoordinator: ObservableObject {
     private var osdReplacementCancellable: AnyCancellable?
     private var boringShelfCancellable: AnyCancellable?
     private var systemStatsCancellable: AnyCancellable?
+    private var agentFeedCancellable: AnyCancellable?
     private var osdSourceCancellables: [AnyCancellable] = []
     private var notificationLiveActivityCancellable: AnyCancellable?
     private var uiEventCancellable: AnyCancellable?
@@ -198,6 +199,16 @@ final class BoringViewCoordinator: ObservableObject {
                 Task { @MainActor in
                     guard let self = self else { return }
                     if !change.newValue && self.currentView == .stats {
+                        self.currentView = .home
+                    }
+                }
+            }
+
+        agentFeedCancellable = Defaults.publisher(.agentActivityFeedEnabled)
+            .sink { [weak self] change in
+                Task { @MainActor in
+                    guard let self = self else { return }
+                    if !change.newValue && self.currentView == .agents {
                         self.currentView = .home
                     }
                 }
@@ -346,6 +357,11 @@ final class BoringViewCoordinator: ObservableObject {
 
     var isAnySneakPeekShowing: Bool {
         return sneakPeekStates.values.contains { $0.show }
+    }
+
+    /// Whether something else takes the closed notch over for a moment.
+    var isInterruptShowing: Bool {
+        helloAnimationRunning || expandingView.show || isAnySneakPeekShowing
     }
 
     // Helper to get state safely for binding/reading

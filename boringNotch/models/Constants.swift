@@ -516,6 +516,8 @@ extension Defaults.Keys {
     static let agentQuotaWarningPercent = Key<Double>("agentQuotaWarningPercent", default: 80)
     /// Lets approval requests from feed modules be answered in the notch.
     static let agentApprovalsEnabled = Key<Bool>("agentApprovalsEnabled", default: false)
+    /// Brings a line down under the closed notch when something happens.
+    static let agentNoticesEnabled = Key<Bool>("agentNoticesEnabled", default: true)
     /// Set once the switches were matched to modules installed before the
     /// Modules section existed (e.g. from the terminal).
     static let agentFeedModulesSynced = Key<Bool>("agentFeedModulesSynced", default: false)

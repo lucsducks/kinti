@@ -11,8 +11,9 @@ import SwiftUI
 extension View {
     /// For the music live activity. Changes nothing while there are no synced lyrics.
     /// - Parameter isBelowNotch: Tells whether the activity is taller than the notch now.
-    func closedNotchLyrics(isBelowNotch: Binding<Bool>) -> some View {
-        modifier(ClosedNotchLyricsModifier(isBelowNotch: isBelowNotch))
+    /// - Parameter isHidden: While something else needs the place below the notch.
+    func closedNotchLyrics(isBelowNotch: Binding<Bool>, isHidden: Bool = false) -> some View {
+        modifier(ClosedNotchLyricsModifier(isHidden: isHidden, isBelowNotch: isBelowNotch))
     }
 }
 
@@ -76,12 +77,13 @@ private struct ClosedNotchLyricsModifier: ViewModifier {
     @ObservedObject private var musicManager = MusicManager.shared
     @ObservedObject private var lyricsService = LyricsService.shared
     @Default(.showClosedNotchLyrics) private var isEnabled
+    let isHidden: Bool
     @Binding var isBelowNotch: Bool
     @State private var line: Line?
 
     /// Sneak peeks and notices need the same place for a moment.
     private var visibleLine: Line? {
-        guard isEnabled, !coordinator.expandingView.show, !coordinator.shouldShowSneakPeek(on: vm.screenUUID)
+        guard isEnabled, !isHidden, !coordinator.expandingView.show, !coordinator.shouldShowSneakPeek(on: vm.screenUUID)
         else { return nil }
         return line
     }

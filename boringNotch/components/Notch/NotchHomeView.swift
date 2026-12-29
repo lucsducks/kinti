@@ -17,12 +17,24 @@ struct MusicPlayerView: View {
     let albumArtNamespace: Namespace.ID
     let horizontalMediaGestureFeedback: CGFloat
     @Binding var isHoveringMusicArea: Bool
+    /// A narrow zone next to others: a small cover with the title beside it,
+    /// and the controls below. The same controls either way.
+    var isNarrow = false
 
     var body: some View {
-        HStack {
-            AlbumArtView(vm: vm, albumArtNamespace: albumArtNamespace).frame(width: 120).padding(.all, 5 * (vm.notchSize.height / 190))
-            MusicControlsView(horizontalMediaGestureFeedback: horizontalMediaGestureFeedback)
-                .compositingGroup()
+        Group {
+            if isNarrow {
+                MusicControlsView(
+                    horizontalMediaGestureFeedback: horizontalMediaGestureFeedback,
+                    narrowArtNamespace: albumArtNamespace
+                )
+            } else {
+                HStack {
+                    AlbumArtView(vm: vm, albumArtNamespace: albumArtNamespace).frame(width: 120).padding(.all, 5 * (vm.notchSize.height / 190))
+                    MusicControlsView(horizontalMediaGestureFeedback: horizontalMediaGestureFeedback)
+                        .compositingGroup()
+                }
+            }
         }
         .contentShape(Rectangle())
         .onHover { hovering in
@@ -38,6 +50,8 @@ struct AlbumArtView: View {
     @ObservedObject var musicManager = MusicManager.shared
     @ObservedObject var vm: BoringViewModel
     let albumArtNamespace: Namespace.ID
+    var cornerRadius = MusicPlayerImageSizes.cornerRadiusInset.opened
+    var appIconSize: CGFloat = 30
     @Default(.showMediaSourceAppIcon) private var showMediaSourceAppIcon
 
     var body: some View {
@@ -53,8 +67,7 @@ struct AlbumArtView: View {
         Image(nsImage: musicManager.albumArt)
             .resizable().scaledToFit()
             .clipShape(
-                RoundedRectangle(
-                    cornerRadius: MusicPlayerImageSizes.cornerRadiusInset.opened)
+                RoundedRectangle(cornerRadius: cornerRadius)
             )
             .scaleEffect(x: 1.3, y: 1.4)
             .rotationEffect(.degrees(92))
@@ -92,8 +105,7 @@ struct AlbumArtView: View {
             .interpolation(.high)
             .resizable().scaledToFit()
             .clipShape(
-                RoundedRectangle(
-                    cornerRadius: MusicPlayerImageSizes.cornerRadiusInset.opened)
+                RoundedRectangle(cornerRadius: cornerRadius)
             )
             .matchedGeometryEffect(id: "albumArt", in: albumArtNamespace)
     }
@@ -103,8 +115,8 @@ struct AlbumArtView: View {
         if showMediaSourceAppIcon && vm.notchState == .open && !musicManager.usingAppIconForArtwork {
             appIcon(for: musicManager.bundleIdentifier ?? MediaAppBundleID.appleMusic)
                 .resizable().scaledToFit()
-                .frame(width: 30, height: 30)
-                .offset(x: 10, y: 10)
+                .frame(width: appIconSize, height: appIconSize)
+                .offset(x: appIconSize / 3, y: appIconSize / 3)
                 .transition(.scale.combined(with: .opacity))
                 .zIndex(2)
         }
@@ -115,6 +127,8 @@ struct MusicControlsView: View {
     @ObservedObject var musicManager = MusicManager.shared
     @EnvironmentObject var vm: BoringViewModel
     let horizontalMediaGestureFeedback: CGFloat
+    /// Set in a narrow zone, where the cover is part of this view.
+    var narrowArtNamespace: Namespace.ID?
     @State private var sliderValue: Double = 0
     @State private var dragging: Bool = false
     @State private var lastDragged: Date = .distantPast
@@ -122,10 +136,30 @@ struct MusicControlsView: View {
     @Default(.musicControlSlotLimit) private var slotLimit
     @Default(.showRemainingTime) private var showRemainingTime
 
+    private static let narrowArtSize: CGFloat = 56
+
     var body: some View {
-        VStack(alignment: .leading) {
-            songInfoAndSlider
-            slotToolbar
+        Group {
+            if let narrowArtNamespace {
+                VStack(spacing: 0) {
+                    HStack(spacing: 11) {
+                        AlbumArtView(vm: vm, albumArtNamespace: narrowArtNamespace, cornerRadius: 9, appIconSize: 18)
+                            .frame(width: Self.narrowArtSize, height: Self.narrowArtSize)
+                        GeometryReader { geo in
+                            songInfo(width: geo.size.width, font: .system(size: 13, weight: .semibold))
+                                .frame(width: geo.size.width, height: geo.size.height, alignment: .leading)
+                        }
+                    }
+                    .frame(height: Self.narrowArtSize)
+                    musicSlider
+                    slotToolbar(spacing: 0)
+                }
+            } else {
+                VStack(alignment: .leading) {
+                    songInfoAndSlider
+                    slotToolbar(spacing: 6)
+                }
+            }
         }
         .buttonStyle(PlainButtonStyle())
     }
@@ -141,12 +175,15 @@ struct MusicControlsView: View {
         .padding(.leading, 5)
     }
 
-    private func songInfo(width: CGFloat) -> some View {
+    private func songInfo(width: CGFloat, font: Font = .headline) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            MarqueeText(musicManager.songTitle, font: .headline, color: .white, frameWidth: width)
+            MarqueeText(
+                musicManager.songTitle.isEmpty ? String(localized: "Nothing playing") : musicManager.songTitle,
+                font: font, color: .white, frameWidth: width
+            )
             MarqueeText(
                 musicManager.artistName,
-                font: .headline,
+                font: font,
                 color: Defaults[.playerColorTinting]
                     ? Color(nsColor: musicManager.avgColor)
                         .ensureMinimumBrightness(factor: 0.6) : .gray,
@@ -220,9 +257,9 @@ struct MusicControlsView: View {
         }
     }
 
-    private var slotToolbar: some View {
+    private func slotToolbar(spacing: CGFloat) -> some View {
         let slots = activeSlots
-        return HStack(spacing: 6) {
+        return HStack(spacing: spacing) {
             ForEach(Array(slots.enumerated()), id: \.offset) { _, slot in
                 slotView(for: slot)
             }
@@ -236,14 +273,7 @@ struct MusicControlsView: View {
             MusicControlButton.maxSlotCount
         )
         let padded = slotConfig.padded(to: sanitizedLimit, filler: .none)
-        let result = Array(padded.prefix(sanitizedLimit))
-        // If calendar and camera are both visible alongside music, hide the edge slots
-        let shouldHideEdges = Defaults[.showCalendar] && Defaults[.showMirror] && vm.camera.cameraAvailable && vm.camera.isSessionRunning
-        if shouldHideEdges && result.count >= 5 {
-            return Array(result.dropFirst().dropLast())
-        }
-
-        return result
+        return Array(padded.prefix(sanitizedLimit))
     }
 
     private func slotView(for slot: MusicControlButton) -> some View {
@@ -551,20 +581,65 @@ struct VolumeControlView: View {
 
 /// Decides who gets the space of the Home tab.
 struct NotchHomeLayout: Equatable {
+    enum Zone: Hashable {
+        case music, agents, calendar, camera
+
+        /// Share of the space next to other zones. The camera has a fixed size.
+        var weight: CGFloat {
+            switch self {
+            case .music: 1.06
+            case .agents: 1.25
+            case .calendar: 0.94
+            case .camera: 0
+            }
+        }
+    }
+
+    static let cameraWidth: CGFloat = 130
+    /// The line between two zones and the space around it.
+    static let separatorSpace: CGFloat = 27
+    /// Next to nothing but the player, the calendar has always been this wide.
+    static let calendarWidthNextToPlayer: CGFloat = 215
+    /// The large cover and the controls beside it need this much.
+    static let widePlayerWidth: CGFloat = 300
+    /// The calendar's day picker needs this much.
+    static let wideCalendarWidth: CGFloat = 165
+
     let hidesPlayerWhenAppClosed: Bool
     let isMusicAppClosed: Bool
+    /// The module is on and has something to show.
+    let showsAgents: Bool
     let showsCalendar: Bool
     let showsCamera: Bool
 
-    /// The calendar must be on, otherwise hiding the player would leave the notch empty.
+    /// Something else must be there, otherwise hiding the player would leave the notch empty.
     var showsPlayer: Bool {
-        !(hidesPlayerWhenAppClosed && isMusicAppClosed && showsCalendar)
+        !(hidesPlayerWhenAppClosed && isMusicAppClosed && (showsCalendar || showsAgents))
     }
 
-    /// Fixed next to the player; nil lets the calendar fill the space the player leaves.
-    var calendarWidth: CGFloat? {
-        guard showsPlayer else { return nil }
-        return showsCamera ? 170 : 215
+    /// From left to right.
+    var zones: [Zone] {
+        var zones: [Zone] = showsPlayer ? [.music] : []
+        // Four zones would leave none enough room. The camera is only on while
+        // someone looks at it, and the agents have a tab of their own.
+        if showsAgents, !(showsPlayer && showsCalendar && showsCamera) { zones.append(.agents) }
+        if showsCalendar { zones.append(.calendar) }
+        if showsCamera { zones.append(.camera) }
+        return zones
+    }
+
+    func width(of zone: Zone, in total: CGFloat = openNotchContentWidth) -> CGFloat {
+        let zones = zones
+        guard zones.contains(zone) else { return 0 }
+        if zone == .camera { return Self.cameraWidth }
+
+        let available = total
+            - CGFloat(zones.count - 1) * Self.separatorSpace
+            - (zones.contains(.camera) ? Self.cameraWidth : 0)
+        if zones == [.music, .calendar] {
+            return zone == .calendar ? Self.calendarWidthNextToPlayer : available - Self.calendarWidthNextToPlayer
+        }
+        return available * zone.weight / zones.reduce(0) { $0 + $1.weight }
     }
 }
 
@@ -572,11 +647,15 @@ struct NotchHomeView: View {
     @EnvironmentObject var vm: BoringViewModel
     @ObservedObject var batteryModel = BatteryStatusViewModel.shared
     @ObservedObject var coordinator = BoringViewCoordinator.shared
+    @ObservedObject private var agentFeed = AgentActivityFeedMonitor.shared
+    @ObservedObject private var agentBoard = AgentActivityFeedMonitor.shared.board
     let albumArtNamespace: Namespace.ID
     let horizontalMediaGestureFeedback: CGFloat
     @Binding var isHoveringMusicArea: Bool
     @Default(.hidePlayerWhenAppClosed) private var hidePlayerWhenAppClosed
     @Default(.showCalendar) private var showCalendar
+    @Default(.agentActivityFeedEnabled) private var agentsEnabled
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         mainContent
@@ -591,6 +670,7 @@ struct NotchHomeView: View {
         NotchHomeLayout(
             hidesPlayerWhenAppClosed: hidePlayerWhenAppClosed,
             isMusicAppClosed: vm.isMusicAppClosed,
+            showsAgents: agentsEnabled && !(agentBoard.activities.isEmpty && agentFeed.quotas.isEmpty),
             showsCalendar: showCalendar,
             showsCamera: shouldShowCamera
         )
@@ -598,39 +678,57 @@ struct NotchHomeView: View {
 
     private var mainContent: some View {
         let layout = layout
-        return HStack(alignment: .top, spacing: (shouldShowCamera && showCalendar) ? 10 : 15) {
-            if layout.showsPlayer {
-                MusicPlayerView(
-                    albumArtNamespace: albumArtNamespace,
-                    horizontalMediaGestureFeedback: horizontalMediaGestureFeedback,
-                    isHoveringMusicArea: $isHoveringMusicArea
-                )
-                .transition(.opacity)
-            }
-
-            if showCalendar {
-                CalendarView()
-                    .frame(minWidth: layout.calendarWidth, maxWidth: layout.calendarWidth ?? .infinity)
-                    // The day dial keeps its scroll offset when resized, which can push today
-                    // out of view, so rebuild the calendar when it changes layout.
-                    .id(layout.showsPlayer)
-                    .onHover { isHovering in
-                        vm.isHoveringCalendar = isHovering
-                    }
-                    .environmentObject(vm)
+        return HStack(alignment: .top, spacing: 0) {
+            ForEach(Array(layout.zones.enumerated()), id: \.element) { index, zone in
+                if index > 0 {
+                    Rectangle()
+                        .fill(AgentStyle.separator)
+                        .frame(width: 1)
+                        .padding(.vertical, 4)
+                        .frame(width: NotchHomeLayout.separatorSpace)
+                }
+                content(of: zone, layout: layout)
+                    .frame(width: layout.width(of: zone))
                     .transition(.opacity)
             }
-
-            if shouldShowCamera {
-                CameraPreviewView(camera: vm.camera)
-                    .scaledToFit()
-                    .opacity(vm.notchState == .closed ? 0 : 1)
-                    .animation(.interactiveSpring(response: 0.32, dampingFraction: 0.76, blendDuration: 0), value: shouldShowCamera)
-                
-            }
         }
+        .animation(reduceMotion ? nil : .smooth, value: layout)
         .transition(.opacity)
         .blur(radius: vm.notchState == .closed ? 30 : 0)
+    }
+
+    @ViewBuilder
+    private func content(of zone: NotchHomeLayout.Zone, layout: NotchHomeLayout) -> some View {
+        let width = layout.width(of: zone)
+        switch zone {
+        case .music:
+            MusicPlayerView(
+                albumArtNamespace: albumArtNamespace,
+                horizontalMediaGestureFeedback: horizontalMediaGestureFeedback,
+                isHoveringMusicArea: $isHoveringMusicArea,
+                isNarrow: width < NotchHomeLayout.widePlayerWidth
+            )
+        case .agents:
+            // On its own it has room for everything.
+            if layout.zones.count == 1 {
+                AgentsTabView()
+            } else {
+                AgentHomeZone()
+            }
+        case .calendar:
+            CalendarView(isNarrow: width < NotchHomeLayout.wideCalendarWidth)
+                // The day dial keeps its scroll offset when resized, which can push today
+                // out of view, so rebuild the calendar when it changes layout.
+                .id(width)
+                .onHover { isHovering in
+                    vm.isHoveringCalendar = isHovering
+                }
+                .environmentObject(vm)
+        case .camera:
+            CameraPreviewView(camera: vm.camera)
+                .scaledToFit()
+                .opacity(vm.notchState == .closed ? 0 : 1)
+        }
     }
 }
 

@@ -20,6 +20,7 @@ enum NotchState {
 
 enum NotchViews {
     case home
+    case agents
     case shelf
     case stats
 }

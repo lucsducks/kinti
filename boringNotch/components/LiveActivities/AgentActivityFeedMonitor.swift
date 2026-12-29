@@ -16,9 +16,22 @@ import AppKit
 import Defaults
 import Foundation
 
+/// Every activity the open notch lists. Kept apart from the monitor because it
+/// changes whenever an agent starts working, which must not redraw the closed
+/// notch.
+@MainActor
+final class AgentActivityBoard: ObservableObject {
+    @Published fileprivate(set) var activities: [AgentActivity] = []
+}
+
 @MainActor
 final class AgentActivityFeedMonitor: ObservableObject {
     static let shared = AgentActivityFeedMonitor()
+
+    let board = AgentActivityBoard()
+
+    /// What just happened, for the line under the closed notch. Clears itself.
+    @Published private(set) var notice: AgentNotice?
 
     /// Waiting / finished / failed activities, most relevant first.
     @Published private(set) var attentionActivities: [AgentActivity] = []
@@ -30,6 +43,11 @@ final class AgentActivityFeedMonitor: ObservableObject {
     @Published private(set) var folderURL: URL?
     /// Set when the saved folder can no longer be opened.
     @Published private(set) var folderUnavailable = false
+
+    private var eventTracker = AgentEventTracker()
+    /// Events held back while something else uses the closed notch.
+    private var heldNotice: AgentNotice?
+    private var noticeTask: Task<Void, Never>?
 
     private var allItems: [FeedItem] = []
     /// Approvals answered in this session, hidden until their file goes away.
@@ -43,6 +61,10 @@ final class AgentActivityFeedMonitor: ObservableObject {
     private var settingsTasks: [Task<Void, Never>] = []
 
     private init() {
+        // Unit tests hand their own records to `apply`; the real folder, and
+        // the heartbeat in it, belong to the app the user is running.
+        guard !AppRuntime.isHostingUnitTests else { return }
+
         settingsTasks.append(Task { [weak self] in
             for await _ in Defaults.updates(.agentActivityFeedEnabled) { self?.restart() }
         })
@@ -206,6 +228,10 @@ final class AgentActivityFeedMonitor: ObservableObject {
         attentionActivities = []
         quotas = []
         pendingApprovals = []
+        board.activities = []
+        // What the folder holds when watching starts again is not news.
+        eventTracker = AgentEventTracker()
+        dismissNotice()
     }
 
     /// Coalesces bursts of file events (a hook writes, renames, deletes).
@@ -222,9 +248,9 @@ final class AgentActivityFeedMonitor: ObservableObject {
         }
     }
 
-    private func apply(_ items: [FeedItem]) {
+    /// Publishes what the feed holds now. Internal for tests.
+    func apply(_ items: [FeedItem], now: Date = Date()) {
         allItems = items
-        let now = Date()
         let activities = items.compactMap { item -> AgentActivity? in
             if case .activity(let activity) = item { return activity }
             return nil
@@ -232,6 +258,9 @@ final class AgentActivityFeedMonitor: ObservableObject {
 
         let attention = AgentActivityFeed.attentionActivities(from: activities, now: now)
         if attention != attentionActivities { attentionActivities = attention }
+
+        let listed = AgentActivityFeed.boardActivities(from: activities, now: now)
+        if listed != board.activities { board.activities = listed }
 
         let currentQuotas = AgentActivityFeed.currentQuotas(from: items, now: now)
         if currentQuotas != quotas { quotas = currentQuotas }
@@ -244,6 +273,49 @@ final class AgentActivityFeedMonitor: ObservableObject {
         let approvals = AgentActivityFeed.pendingApprovals(from: items, now: now)
             .filter { !answeredApprovalIDs.contains($0.id) }
         if approvals != pendingApprovals { pendingApprovals = approvals }
+
+        // Always tracked, so that turning notices on does not replay old events.
+        let events = eventTracker.newEvents(
+            in: items,
+            approvalsEnabled: Defaults[.agentApprovalsEnabled],
+            quotaThreshold: Defaults[.agentQuotaWarningPercent],
+            now: now
+        )
+        if Defaults[.agentNoticesEnabled] { announce(events) }
+    }
+
+    // MARK: - Notices
+
+    /// Shows events for a few seconds. Those that arrive meanwhile join them.
+    private func announce(_ events: [AgentEvent]) {
+        guard !events.isEmpty else { return }
+        let merged = (heldNotice ?? notice)?.adding(events) ?? AgentNotice(events: events)
+        if notice == nil { heldNotice = merged } else { notice = merged }
+
+        noticeTask?.cancel()
+        noticeTask = Task { [weak self] in
+            // A song change or the volume uses the same place for a moment.
+            var checks = 0
+            while BoringViewCoordinator.shared.isInterruptShowing, checks < 20 {
+                checks += 1
+                do { try await Task.sleep(for: .milliseconds(500)) } catch { return }
+            }
+            guard let self, !Task.isCancelled else { return }
+            if let held = self.heldNotice {
+                self.heldNotice = nil
+                self.notice = held
+            }
+            do { try await Task.sleep(for: AgentNotice.duration) } catch { return }
+            self.notice = nil
+        }
+    }
+
+    /// Takes the notice away early: the notch was opened or the request answered.
+    func dismissNotice() {
+        noticeTask?.cancel()
+        noticeTask = nil
+        heldNotice = nil
+        if notice != nil { notice = nil }
     }
 
     // MARK: - Approvals
@@ -283,6 +355,9 @@ final class AgentActivityFeedMonitor: ObservableObject {
             try Data(decision.rawValue.utf8).write(to: target, options: .atomic)
             answeredApprovalIDs.insert(request.id)
             pendingApprovals.removeAll { $0.id == request.id }
+            if (heldNotice ?? notice)?.events.contains(where: { $0.recordID == request.id }) == true {
+                dismissNotice()
+            }
             Log.general.notice("Answered \(request.source, privacy: .public) approval with \(decision.rawValue, privacy: .public)")
         } catch {
             Log.general.error("Could not write approval decision: \(error.localizedDescription)")

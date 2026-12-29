@@ -42,6 +42,7 @@ struct ContentView: View {
     @Namespace var albumArtNamespace
 
     @Default(.showNotHumanFace) var showNotHumanFace
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     // Use standardized animations from StandardAnimations enum
     private let animationSpring = StandardAnimations.interactive
@@ -150,16 +151,15 @@ struct ContentView: View {
 
         // An approval blocks an agent until answered, so it goes first.
         if let request = pendingApproval {
-            items.append(.approval(request))
+            items.append(.approval(request, pending: agentFeed.pendingApprovals.count))
         }
 
         if let notification = notificationManager.activeNotification {
             items.append(.notification(notification))
         }
 
-        // Agents waiting for you come before music; at most a few, so the
-        // stack stays swipeable rather than a queue to dig through.
-        items.append(contentsOf: agentFeed.attentionActivities.prefix(3).map { .agent($0) })
+        // Agents waiting for you come before music.
+        items.append(contentsOf: LiveActivityItem.agents(agentFeed.attentionActivities))
 
         if let quota = agentFeed.quotas.first, quota.usedPercent >= Defaults[.agentQuotaWarningPercent] {
             items.append(.quota(quota))
@@ -195,8 +195,27 @@ struct ContentView: View {
         return agentFeed.pendingApprovals.first
     }
 
+    /// What to announce under the closed notch now. Gives way to everything
+    /// that uses the same place for a moment, and stays away wherever live
+    /// activities do: in full screen, and while menu bar items need the room.
+    private var visibleNotice: AgentNotice? {
+        guard vm.notchState == .closed, !vm.hideOnClosed, !isNotchHeightZero, !isNotchNarrow,
+              !coordinator.helloAnimationRunning, !coordinator.expandingView.show,
+              !coordinator.shouldShowSneakPeek(on: vm.screenUUID), !nowPlayingFallbackNoticeActive
+        else { return nil }
+        return agentFeed.notice
+    }
+
+    private func noticeWidth(_ notice: AgentNotice) -> CGFloat {
+        AgentNoticeMetrics.width(
+            for: AgentNoticeText(notice),
+            pillWidth: AgentPillMetrics(closedNotchWidth: vm.closedNotchSize.width).totalWidth
+        )
+    }
+
     private var openNotchHeight: CGFloat? {
-        if pendingApproval != nil || notificationManager.activeNotification != nil { return 132 }
+        if let request = pendingApproval { return ApprovalExpandedView.height(for: request) }
+        if notificationManager.activeNotification != nil { return 132 }
         return Defaults[.compactMode] ? nil : vm.notchSize.height
     }
 
@@ -269,8 +288,8 @@ struct ContentView: View {
             switch activity {
             case .notification:
                 chinWidth += (2 * max(0, vm.effectiveClosedNotchHeight - 12) + 20)
-            case .agent, .approval, .quota:
-                chinWidth += 2 * AgentActivityLiveActivity.sideWidth(closedNotchHeight: vm.effectiveClosedNotchHeight) + 20
+            case .agent, .waitingAgents, .approval, .quota:
+                chinWidth = AgentPillMetrics(closedNotchWidth: vm.closedNotchSize.width).totalWidth
             case .music:
                 chinWidth += (2 * max(0, displayClosedNotchHeight - 12) + 20 + 2 * liveActivityEdgeMargin + 2)
                 // The inline song-change peek widens the pill itself, so the
@@ -331,7 +350,7 @@ struct ContentView: View {
                         .horizontal,
                         vm.notchState == .open ? openedInsets.top : closedHorizontalPadding
                     )
-                    .padding([.horizontal, .bottom], vm.notchState == .open ? 12 : 0)
+                    .padding([.horizontal, .bottom], vm.notchState == .open ? openNotchContentPadding : 0)
                     .background {
                         if NotchAvoidanceController.isSupported {
                             GeometryReader { proxy in
@@ -379,7 +398,8 @@ struct ContentView: View {
                             // across open/close), and when several keys change
                             // at once the innermost animation wins, so the
                             // open/close springs below keep precedence.
-                            .animation(.smooth(duration: 0.3), value: closedNotchContent)
+                            .animation(reduceMotion ? nil : .smooth(duration: 0.3), value: closedNotchContent)
+                            .animation(reduceMotion ? nil : .smooth(duration: 0.35), value: visibleNotice)
                     }
                     .contentShape(revealing(Rectangle()))
                     .onHover { hovering in
@@ -387,7 +407,9 @@ struct ContentView: View {
                     }
                     .onTapGesture {
                         if vm.notchState == .closed && !shouldDisplayNowPlayingFallbackNotice {
-                            doOpen()
+                            // Whoever clicks a notice wants to see the agents.
+                            let opensAgents = visibleNotice != nil && !Defaults[.compactMode]
+                            if doOpen(), opensAgents { coordinator.currentView = .agents }
                         }
                     }
                     .conditionalModifier(Defaults[.enableGestures] && !shouldDisplayNowPlayingFallbackNotice) { view in
@@ -419,6 +441,9 @@ struct ContentView: View {
                     .onChange(of: notificationManager.activeNotification?.id) { _, newID in
                         if newID != nil { activityIndex = 0 }
                     }
+                    .onChange(of: vm.notchState) { _, state in
+                        if state == .open { agentFeed.dismissNotice() }
+                    }
                     .onChange(of: pendingApproval?.id) { _, newID in
                         if newID != nil { activityIndex = 0 }
                     }
@@ -446,7 +471,8 @@ struct ContentView: View {
                         //                    }
                         //                    .keyboardShortcut("E", modifiers: .command)
                     }
-                if vm.chinHeight > 0 {
+                // Below a notice it would take clicks meant for the window there.
+                if vm.chinHeight > 0, visibleNotice == nil {
                     Rectangle()
                         .fill(Color.black.opacity(0.01))
                         .frame(width: computedChinWidth, height: vm.chinHeight)
@@ -535,16 +561,14 @@ struct ContentView: View {
                               switch item {
                               case .notification(let notification):
                                   NotificationLiveActivity(notification: notification)
-                              case .agent(let activity):
-                                  AgentActivityLiveActivity(activity: activity)
-                              case .approval(let request):
-                                  ApprovalLiveActivity(request: request)
-                              case .quota(let quota):
-                                  QuotaLiveActivity(quota: quota)
+                              case .agent, .waitingAgents, .approval, .quota:
+                                  if let pill = item.agentPill {
+                                      AgentLiveActivity(content: pill)
+                                  }
                               case .music:
                                   MusicLiveActivity()
                                       .frame(alignment: .center)
-                                      .closedNotchLyrics(isBelowNotch: $hasLyricsBelowNotch)
+                                      .closedNotchLyrics(isBelowNotch: $hasLyricsBelowNotch, isHidden: visibleNotice != nil)
                               }
                           }
                       } else if !coordinator.expandingView.show && vm.notchState == .closed && (!musicManager.isPlaying && musicManager.isPlayerIdle) && Defaults[.showNotHumanFace] && !vm.hideOnClosed && !isNotchNarrow {
@@ -608,6 +632,7 @@ struct ContentView: View {
                           view
                               .fixedSize()
                       }
+                      .agentNotice(visibleNotice, width: visibleNotice.map(noticeWidth) ?? 0)
                       .zIndex(1)
             if vm.notchState == .open {
                 VStack {
@@ -648,6 +673,8 @@ struct ContentView: View {
                                 horizontalMediaGestureFeedback: horizontalMediaGestureFeedback,
                                 isHoveringMusicArea: $isHoveringMusicArea
                             )
+                        case .agents:
+                            AgentsTabView()
                         case .shelf:
                             ShelfView(
                                 dropInteraction: vm.dropInteraction,
@@ -967,11 +994,15 @@ extension ContentView {
 
             hoverTask = Task {
                 try? await Task.sleep(for: .seconds(Defaults[.minimumHoverDuration]))
-                // Lyrics cover the top of other windows. Pointing there is no reason to open the notch.
-                while !Task.isCancelled, hasLyricsBelowNotch, isPointerBelowNotch {
+                // Lyrics and notices cover the top of other windows. Pointing there is no reason to
+                // open the notch.
+                var wasBelowNotch = false
+                while !Task.isCancelled, hasLyricsBelowNotch || visibleNotice != nil, isPointerBelowNotch {
+                    wasBelowNotch = true
                     try? await Task.sleep(for: .milliseconds(100))
                 }
-                guard !Task.isCancelled else { return }
+                // The row may have gone from under the pointer before that was reported.
+                guard !Task.isCancelled, !(wasBelowNotch && isPointerBelowNotch) else { return }
 
                 await MainActor.run {
                     guard self.vm.notchState == .closed,

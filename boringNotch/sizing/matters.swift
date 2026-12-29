@@ -14,6 +14,11 @@ let openNotchSize: CGSize = .init(width: 640, height: 190)
 let windowSize: CGSize = .init(width: openNotchSize.width, height: openNotchSize.height + shadowPadding)
 let cornerRadiusInsets: (opened: (top: CGFloat, bottom: CGFloat), closed: (top: CGFloat, bottom: CGFloat)) = (opened: (top: 19, bottom: 24), closed: (top: 6, bottom: 14))
 
+/// What the standard open layout leaves for its content between the paddings
+/// ContentView adds on either side.
+let openNotchContentWidth: CGFloat = openNotchSize.width - 2 * (cornerRadiusInsets.opened.top + openNotchContentPadding)
+let openNotchContentPadding: CGFloat = 12
+
 /// Compact mode uses a much rounder opened shape than the standard layout
 /// — matching Atoll's minimalisticCornerRadiusInsets (35/35 against the
 /// standard 19/24). At compact's smaller size the standard radius reads

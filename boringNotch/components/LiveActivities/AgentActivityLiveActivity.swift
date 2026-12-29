@@ -4,59 +4,204 @@
 //
 //  SPDX-License-Identifier: GPL-3.0-only
 //
-//  Closed-notch pill for the agent activity feed: the agent on the left, the
-//  state and project folder on the right, e.g. "Claude · ⏳ iagonex".
+//  Closed-notch pill for the agent activity feed: who on the left, in which
+//  state on the right. Activities, approvals and limits all draw the same
+//  pill and only differ in `AgentPillContent`.
 //
 
 import SwiftUI
 
-struct AgentActivityLiveActivity: View {
-    @EnvironmentObject private var vm: BoringViewModel
-    let activity: AgentActivity
+/// Sizes of the closed pill. ContentView sizes the chin from here too.
+struct AgentPillMetrics: Equatable {
+    /// How far the pill reaches out beside the hardware's notch.
+    static let sideWidth: CGFloat = 36
+    /// `closedNotchSize` is this much wider than the hardware's notch.
+    static let notchSlack: CGFloat = 4
+    /// Padding ContentView adds on either side of closed content.
+    static let edgePadding = cornerRadiusInsets.closed.bottom
+    /// The shape's edge curves in by this much, so what is visible beside the
+    /// notch is off the middle of the side.
+    static let edgeCurve = cornerRadiusInsets.closed.top
 
-    /// Width of the project label next to the state icon.
-    static let labelWidth: CGFloat = 64
+    let closedNotchWidth: CGFloat
+    /// Set while a notice needs the notch to be wider than the pill.
+    var minimumWidth: CGFloat = 0
 
-    /// Width of each side of the pill, so ContentView can size the chin.
-    static func sideWidth(closedNotchHeight: CGFloat) -> CGFloat {
-        max(0, closedNotchHeight - 12) + labelWidth
+    /// As drawn, including ContentView's padding.
+    var totalWidth: CGFloat {
+        max(minimumWidth, closedNotchWidth - Self.notchSlack + 2 * Self.sideWidth)
     }
 
-    private var itemSize: CGFloat { max(0, vm.effectiveClosedNotchHeight - 12) }
-    private var sideWidth: CGFloat { Self.sideWidth(closedNotchHeight: vm.effectiveClosedNotchHeight) }
+    /// Layout width of either side, without the padding.
+    var slotWidth: CGFloat { Self.sideWidth - Self.edgePadding }
+    var gapWidth: CGFloat { max(0, totalWidth - 2 * Self.edgePadding - 2 * slotWidth) }
+
+    /// Room for content between the shape's edge and the notch.
+    var visibleWidth: CGFloat { Self.sideWidth - Self.edgeCurve }
+    /// From the middle of the slot to the middle of what is visible.
+    var outwardOffset: CGFloat { (Self.edgePadding - Self.edgeCurve) / 2 }
+
+    /// Follows the height of the notch or menu bar, which is anything from 15
+    /// to 43 points depending on the display, but stays readable in low ones.
+    static func iconSize(notchHeight: CGFloat) -> CGFloat {
+        min(max(notchHeight * 0.42, 9), 15)
+    }
+}
+
+private struct ClosedNotchMinimumWidthKey: EnvironmentKey {
+    static let defaultValue: CGFloat = 0
+}
+
+extension EnvironmentValues {
+    /// How wide the closed notch is drawn at least, e.g. for a notice below it.
+    var closedNotchMinimumWidth: CGFloat {
+        get { self[ClosedNotchMinimumWidthKey.self] }
+        set { self[ClosedNotchMinimumWidthKey.self] = newValue }
+    }
+}
+
+/// What a pill says.
+struct AgentPillContent: Equatable {
+    enum Badge: Equatable {
+        case symbol(String, AgentTint)
+        /// Several are waiting.
+        case count(Int)
+        case percent(Double)
+    }
+
+    let sourceSymbol: String
+    let badge: Badge
+    let description: String
+
+    init(_ activity: AgentActivity) {
+        sourceSymbol = AgentStyle.symbol(for: activity.source)
+        badge = .symbol(AgentStyle.symbol(for: activity.state), AgentTint(activity.state))
+        description = AgentStyle.sentence(for: activity)
+    }
+
+    /// Several agents waiting for the user.
+    init(waiting activities: [AgentActivity]) {
+        sourceSymbol = AgentStyle.symbol(forAll: activities.map(\.source))
+        badge = .count(activities.count)
+        description = activities.map(AgentStyle.sentence).joined(separator: ". ")
+    }
+
+    init(_ request: ApprovalRequest, pending: Int) {
+        sourceSymbol = AgentStyle.symbol(for: request.source)
+        badge = pending > 1 ? .count(pending) : .symbol("hand.raised.fill", .waiting)
+        description = String(localized: "Approval requested in \(request.project): \(request.summary)")
+    }
+
+    init(_ quota: QuotaReading) {
+        sourceSymbol = AgentStyle.symbol(for: quota.source)
+        badge = .percent(quota.usedPercent)
+        description = AgentStyle.sentence(for: quota)
+    }
+}
+
+struct AgentLiveActivity: View {
+    @EnvironmentObject private var vm: BoringViewModel
+    @Environment(\.closedNotchMinimumWidth) private var minimumWidth
+    let content: AgentPillContent
+
+    private var iconSize: CGFloat { AgentPillMetrics.iconSize(notchHeight: vm.effectiveClosedNotchHeight) }
+    private var textSize: CGFloat { min(iconSize, 12) }
 
     var body: some View {
+        let metrics = AgentPillMetrics(closedNotchWidth: vm.closedNotchSize.width, minimumWidth: minimumWidth)
         HStack(spacing: 0) {
-            Image(systemName: Self.sourceSymbol(for: activity.source))
-                .font(.system(size: itemSize * 0.6, weight: .semibold))
-                .foregroundStyle(.white.opacity(0.9))
-                .frame(width: itemSize, height: itemSize)
-                .frame(width: sideWidth, alignment: .leading)
+            Image(systemName: content.sourceSymbol)
+                .font(.system(size: iconSize, weight: .semibold))
+                .foregroundStyle(.white.opacity(0.92))
+                .frame(width: metrics.visibleWidth)
+                .offset(x: -metrics.outwardOffset)
+                .frame(width: metrics.slotWidth)
 
-            Rectangle()
-                .fill(.black)
-                .frame(width: vm.closedNotchSize.width - cornerRadiusInsets.closed.top)
+            Color.clear.frame(width: metrics.gapWidth)
 
-            HStack(spacing: 4) {
-                Image(systemName: Self.stateSymbol(for: activity.state))
-                    .font(.system(size: itemSize * 0.55, weight: .semibold))
-                    .foregroundStyle(Self.stateColor(for: activity.state))
-                    .symbolEffect(.pulse, isActive: activity.state == .waiting)
-                Text(activity.project)
-                    .font(.system(size: 10, weight: .medium))
-                    .foregroundStyle(.white.opacity(0.85))
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-            }
-            .frame(width: sideWidth, alignment: .trailing)
+            badge
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .padding(.horizontal, 1)
+                .frame(width: metrics.visibleWidth)
+                .offset(x: metrics.outwardOffset)
+                .frame(width: metrics.slotWidth)
         }
         .frame(height: vm.effectiveClosedNotchHeight)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Self.accessibilityText(for: activity))
-        .help(Self.accessibilityText(for: activity))
+        .accessibilityLabel(content.description)
+        .help(content.description)
     }
 
-    static func sourceSymbol(for source: String) -> String {
+    @ViewBuilder
+    private var badge: some View {
+        switch content.badge {
+        case .symbol(let name, let tint):
+            Image(systemName: name)
+                .font(.system(size: iconSize, weight: .semibold))
+                .foregroundStyle(tint.color)
+        case .count(let count):
+            HStack(spacing: 4) {
+                Circle().frame(width: 7, height: 7)
+                Text("\(count)")
+                    .font(.system(size: textSize, weight: .bold).monospacedDigit())
+            }
+            .foregroundStyle(AgentTint.waiting.color)
+        case .percent(let percent):
+            Text(verbatim: "\(Int(percent.rounded()))%")
+                .font(.system(size: min(textSize, 10), weight: .bold).monospacedDigit())
+                .foregroundStyle(AgentTint(usedPercent: percent).color)
+        }
+    }
+}
+
+// MARK: - Style
+
+/// State colors, picked to read on black.
+enum AgentTint: Equatable {
+    case waiting, working, finished, failed
+
+    init(_ state: AgentActivityState) {
+        switch state {
+        case .waiting: self = .waiting
+        case .running: self = .working
+        case .done: self = .finished
+        case .error: self = .failed
+        }
+    }
+
+    init(usedPercent: Double) {
+        switch usedPercent {
+        case ..<70: self = .finished
+        case ..<90: self = .waiting
+        default: self = .failed
+        }
+    }
+
+    init(_ kind: AgentEvent.Kind) {
+        switch kind {
+        case .permission, .waiting, .limit: self = .waiting
+        case .failed: self = .failed
+        case .finished: self = .finished
+        }
+    }
+
+    var color: Color {
+        switch self {
+        case .waiting: Color(red: 1, green: 0.62, blue: 0.04)
+        case .working: Color(red: 0.35, green: 0.78, blue: 0.98)
+        case .finished: Color(red: 0.19, green: 0.82, blue: 0.35)
+        case .failed: Color(red: 1, green: 0.41, blue: 0.38)
+        }
+    }
+}
+
+/// Symbols and wording shared by everything that shows the feed.
+enum AgentStyle {
+    static let secondaryText = Color.white.opacity(0.65)
+    static let separator = Color.white.opacity(0.1)
+
+    static func symbol(for source: String) -> String {
         switch source.lowercased() {
         case "claude-code", "claude": return "sparkles"
         case "codex": return "curlybraces"
@@ -65,7 +210,13 @@ struct AgentActivityLiveActivity: View {
         }
     }
 
-    static func stateSymbol(for state: AgentActivityState) -> String {
+    /// The common symbol, or a neutral one for a mix of agents.
+    static func symbol(forAll sources: [String]) -> String {
+        let symbols = Set(sources.map(symbol(for:)))
+        return symbols.count == 1 ? symbols.first ?? "cpu" : "square.stack.fill"
+    }
+
+    static func symbol(for state: AgentActivityState) -> String {
         switch state {
         case .waiting: return "hourglass"
         case .done: return "checkmark.circle.fill"
@@ -74,16 +225,7 @@ struct AgentActivityLiveActivity: View {
         }
     }
 
-    static func stateColor(for state: AgentActivityState) -> Color {
-        switch state {
-        case .waiting: return .orange
-        case .done: return .green
-        case .error: return .red
-        case .running: return .secondary
-        }
-    }
-
-    static func accessibilityText(for activity: AgentActivity) -> String {
+    static func sentence(for activity: AgentActivity) -> String {
         let name = activity.sourceDisplayName
         switch activity.state {
         case .waiting: return String(localized: "\(name) is waiting for you in \(activity.project)")
@@ -92,148 +234,55 @@ struct AgentActivityLiveActivity: View {
         case .running: return String(localized: "\(name) is working in \(activity.project)")
         }
     }
-}
 
-// MARK: - Approval
-
-/// Closed-notch pill for a pending approval: "Claude · ✋ my-app".
-struct ApprovalLiveActivity: View {
-    @EnvironmentObject private var vm: BoringViewModel
-    let request: ApprovalRequest
-
-    private var itemSize: CGFloat { max(0, vm.effectiveClosedNotchHeight - 12) }
-    private var sideWidth: CGFloat { AgentActivityLiveActivity.sideWidth(closedNotchHeight: vm.effectiveClosedNotchHeight) }
-
-    var body: some View {
-        HStack(spacing: 0) {
-            Image(systemName: AgentActivityLiveActivity.sourceSymbol(for: request.source))
-                .font(.system(size: itemSize * 0.6, weight: .semibold))
-                .foregroundStyle(.white.opacity(0.9))
-                .frame(width: itemSize, height: itemSize)
-                .frame(width: sideWidth, alignment: .leading)
-
-            Rectangle()
-                .fill(.black)
-                .frame(width: vm.closedNotchSize.width - cornerRadiusInsets.closed.top)
-
-            HStack(spacing: 4) {
-                Image(systemName: "hand.raised.fill")
-                    .font(.system(size: itemSize * 0.55, weight: .semibold))
-                    .foregroundStyle(.orange)
-                    .symbolEffect(.pulse)
-                Text(request.project)
-                    .font(.system(size: 10, weight: .medium))
-                    .foregroundStyle(.white.opacity(0.85))
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-            }
-            .frame(width: sideWidth, alignment: .trailing)
+    static func sentence(for quota: QuotaReading) -> String {
+        let name = AgentActivity.displayName(for: quota.source)
+        let label = localizedLabel(quota.label)
+        let used = Int(quota.usedPercent.rounded())
+        guard let resetsAt = quota.resetsAt else {
+            return String(localized: "\(name) · \(label): \(used)% used")
         }
-        .frame(height: vm.effectiveClosedNotchHeight)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(String(localized: "Approval requested in \(request.project): \(request.summary)"))
-    }
-}
-
-/// Open-notch card with Allow / Deny. Deny is the safe default: nothing is
-/// allowed unless the user clicks Allow before the request expires.
-struct ApprovalExpandedView: View {
-    @ObservedObject private var monitor = AgentActivityFeedMonitor.shared
-    let request: ApprovalRequest
-
-    var body: some View {
-        HStack(alignment: .center, spacing: 12) {
-            Image(systemName: AgentActivityLiveActivity.sourceSymbol(for: request.source))
-                .font(.system(size: 22, weight: .semibold))
-                .frame(width: 46, height: 46)
-                .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 10))
-
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text(String(localized: "\(AgentActivity.displayName(for: request.source)) asks to continue"))
-                        .font(.system(size: 13, weight: .semibold))
-                        .lineLimit(1)
-                    Text(request.expiresAt, style: .timer)
-                        .font(.system(size: 11).monospacedDigit())
-                        .foregroundStyle(.tertiary)
-                        .fixedSize()
-                }
-                Text(request.summary)
-                    .font(.system(size: 12, design: .monospaced))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(2)
-                Text(request.project)
-                    .font(.system(size: 11))
-                    .foregroundStyle(.tertiary)
-                    .lineLimit(1)
-            }
-            .frame(maxWidth: 280, alignment: .leading)
-
-            VStack(spacing: 6) {
-                Button(String(localized: "Allow")) {
-                    monitor.answer(request, with: .allow)
-                }
-                .buttonStyle(.borderedProminent)
-                .tint(.green)
-                Button(String(localized: "Deny"), role: .cancel) {
-                    monitor.answer(request, with: .deny)
-                }
-                .buttonStyle(.bordered)
-                .keyboardShortcut(.cancelAction)
-            }
-            .controlSize(.small)
-        }
-        .padding(.horizontal, 4)
-    }
-}
-
-// MARK: - Quota
-
-/// Closed-notch warning when a plan limit is nearly used up: "Codex · 86 %".
-struct QuotaLiveActivity: View {
-    @EnvironmentObject private var vm: BoringViewModel
-    let quota: QuotaReading
-
-    private var itemSize: CGFloat { max(0, vm.effectiveClosedNotchHeight - 12) }
-    private var sideWidth: CGFloat { AgentActivityLiveActivity.sideWidth(closedNotchHeight: vm.effectiveClosedNotchHeight) }
-
-    var body: some View {
-        HStack(spacing: 0) {
-            Image(systemName: AgentActivityLiveActivity.sourceSymbol(for: quota.source))
-                .font(.system(size: itemSize * 0.6, weight: .semibold))
-                .foregroundStyle(.white.opacity(0.9))
-                .frame(width: itemSize, height: itemSize)
-                .frame(width: sideWidth, alignment: .leading)
-
-            Rectangle()
-                .fill(.black)
-                .frame(width: vm.closedNotchSize.width - cornerRadiusInsets.closed.top)
-
-            HStack(spacing: 4) {
-                Gauge(value: quota.usedPercent, in: 0...100) { EmptyView() }
-                    .gaugeStyle(.accessoryCircularCapacity)
-                    .tint(QuotaLiveActivity.color(for: quota.usedPercent))
-                    .scaleEffect(0.42)
-                    .frame(width: itemSize, height: itemSize)
-                Text("\(Int(quota.usedPercent.rounded()))%")
-                    .font(.system(size: 10, weight: .semibold).monospacedDigit())
-                    .foregroundStyle(.white.opacity(0.85))
-                    .lineLimit(1)
-            }
-            .frame(width: sideWidth, alignment: .trailing)
-        }
-        .frame(height: vm.effectiveClosedNotchHeight)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(String(localized: "\(AgentActivity.displayName(for: quota.source)) \(QuotaLiveActivity.localizedLabel(quota.label)) limit \(Int(quota.usedPercent.rounded())) percent used"))
-        .help(QuotaLiveActivity.helpText(for: quota))
+        let reset = resetsAt.formatted(.relative(presentation: .named))
+        return String(localized: "\(name) · \(label): \(used)% used, resets \(reset)")
     }
 
-    static func color(for percent: Double) -> Color {
-        switch percent {
-        case ..<70: return .green
-        case ..<90: return .orange
-        default: return .red
+    /// "waiting for you", without saying who.
+    static func shortState(_ state: AgentActivityState) -> String {
+        switch state {
+        case .waiting: return String(localized: "waits for you", comment: "State of a coding agent in a list")
+        case .running: return String(localized: "working", comment: "State of a coding agent in a list")
+        case .done: return String(localized: "finished", comment: "State of a coding agent in a list")
+        case .error: return String(localized: "failed", comment: "State of a coding agent in a list")
         }
+    }
+
+    static func stateWithName(_ activity: AgentActivity) -> String {
+        let name = activity.sourceDisplayName
+        switch activity.state {
+        case .waiting: return String(localized: "\(name) is waiting for you")
+        case .running: return String(localized: "\(name) is working")
+        case .done: return String(localized: "\(name) finished")
+        case .error: return String(localized: "\(name) failed")
+        }
+    }
+
+    /// Compact time since a change: "now", "5 min", "2 h".
+    static func age(since date: Date, now: Date) -> String {
+        let interval = now.timeIntervalSince(date)
+        if interval < 60 { return String(localized: "now", comment: "Something happened less than a minute ago") }
+        return span(interval)
+    }
+
+    /// A length of time in its largest unit: "5 min", "2 h", "3 d".
+    static func span(_ interval: TimeInterval) -> String {
+        let minutes = max(1, Int(interval / 60))
+        if minutes < 60 { return String(localized: "\(minutes) min", comment: "A number of minutes") }
+        if minutes < 48 * 60 { return String(localized: "\(minutes / 60) h", comment: "A number of hours") }
+        return String(localized: "\(minutes / (24 * 60)) d", comment: "A number of days")
+    }
+
+    static func percent(_ value: Double) -> String {
+        (value / 100).formatted(.percent.precision(.fractionLength(0)))
     }
 
     /// Modules write English labels; the common ones are shown translated.
@@ -244,16 +293,5 @@ struct QuotaLiveActivity: View {
         case "limit": return String(localized: "Limit", comment: "A plan limit with no known window")
         default: return label
         }
-    }
-
-    static func helpText(for quota: QuotaReading) -> String {
-        let name = AgentActivity.displayName(for: quota.source)
-        let label = localizedLabel(quota.label)
-        let used = Int(quota.usedPercent.rounded())
-        guard let resetsAt = quota.resetsAt else {
-            return String(localized: "\(name) · \(label): \(used)% used")
-        }
-        let reset = resetsAt.formatted(.relative(presentation: .named))
-        return String(localized: "\(name) · \(label): \(used)% used, resets \(reset)")
     }
 }

@@ -15,12 +15,21 @@ struct AgentActivityFeedSettingsSection: View {
     @Default(.agentActivityFeedEnabled) private var enabled
     @Default(.agentActivityFeedBookmark) private var bookmark
     @Default(.agentQuotaWarningPercent) private var quotaWarningPercent
+    @Default(.agentNoticesEnabled) private var noticesEnabled
     @Default(.agentApprovalsEnabled) private var approvalsEnabled
     @ObservedObject private var monitor = AgentActivityFeedMonitor.shared
 
     var body: some View {
         Section {
             Toggle("Show coding agents in the notch", isOn: $enabled)
+
+            VStack(alignment: .leading, spacing: 2) {
+                Toggle("Show a brief notice when something happens", isOn: $noticesEnabled)
+                Text("A line comes down under the notch for about 4 seconds when an agent finishes, waits, fails or asks for permission, or a limit runs high.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            .disabled(!enabled)
 
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
@@ -65,9 +74,9 @@ struct AgentActivityFeedSettingsSection: View {
             } else {
                 ForEach(monitor.quotas) { quota in
                     HStack {
-                        Text("\(AgentActivity.displayName(for: quota.source)) · \(QuotaLiveActivity.localizedLabel(quota.label))")
+                        Text("\(AgentActivity.displayName(for: quota.source)) · \(AgentStyle.localizedLabel(quota.label))")
                         Spacer()
-                        Text(QuotaLiveActivity.helpText(for: quota))
+                        Text(AgentStyle.sentence(for: quota))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                             .lineLimit(1)

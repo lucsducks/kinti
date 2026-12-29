@@ -237,6 +237,32 @@ enum AgentActivityFeed {
             }
     }
 
+    /// How long the open notch keeps listing an activity. Longer than in the
+    /// closed one: the list is looked at on purpose and interrupts nobody.
+    static func boardLifetime(of state: AgentActivityState) -> TimeInterval {
+        switch state {
+        case .waiting, .running: return lifetime(of: .running)
+        case .done, .error: return 60 * 60
+        }
+    }
+
+    /// Everything worth listing in the open notch, also the agents at work:
+    /// the ones waiting for you first, then the latest change first.
+    static func boardActivities(from activities: [AgentActivity], now: Date) -> [AgentActivity] {
+        activities
+            .filter { activity in
+                let age = now.timeIntervalSince(activity.updatedAt)
+                return age >= -60 && age <= boardLifetime(of: activity.state)
+            }
+            .sorted { lhs, rhs in
+                if (lhs.state == .waiting) != (rhs.state == .waiting) {
+                    return lhs.state == .waiting
+                }
+                if lhs.updatedAt != rhs.updatedAt { return lhs.updatedAt > rhs.updatedAt }
+                return lhs.id < rhs.id
+            }
+    }
+
     /// Activities among `readItems(in:)`.
     static func readActivities(in folder: URL, fileManager: FileManager = .default) -> [AgentActivity] {
         readItems(in: folder, fileManager: fileManager).compactMap {

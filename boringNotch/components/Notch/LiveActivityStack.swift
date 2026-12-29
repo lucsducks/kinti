@@ -25,8 +25,10 @@ enum LiveActivityItem: Identifiable, Equatable {
     /// A local coding agent that finished or is waiting for the user
     /// (AgentActivityFeedMonitor).
     case agent(AgentActivity)
-    /// A module waiting for Allow / Deny.
-    case approval(ApprovalRequest)
+    /// Two or more agents waiting for the user.
+    case waitingAgents([AgentActivity])
+    /// A module waiting for Allow / Deny, and how many requests there are.
+    case approval(ApprovalRequest, pending: Int)
     /// A plan limit above the warning threshold.
     case quota(QuotaReading)
     case music
@@ -35,10 +37,32 @@ enum LiveActivityItem: Identifiable, Equatable {
         switch self {
         case .notification(let notification): "notification-\(notification.id)"
         case .agent(let activity): "agent-\(activity.id)"
-        case .approval(let request): "approval-\(request.id)"
+        case .waitingAgents: "waiting-agents"
+        case .approval(let request, _): "approval-\(request.id)"
         case .quota(let quota): "quota-\(quota.id)"
         case .music: "music"
         }
+    }
+
+    /// The pill for entries that come from the agent feed.
+    var agentPill: AgentPillContent? {
+        switch self {
+        case .agent(let activity): AgentPillContent(activity)
+        case .waitingAgents(let activities): AgentPillContent(waiting: activities)
+        case .approval(let request, let pending): AgentPillContent(request, pending: pending)
+        case .quota(let quota): AgentPillContent(quota)
+        case .notification, .music: nil
+        }
+    }
+
+    /// Entries for agents that need attention: those waiting share one, which
+    /// says how many they are. At most a few, so the stack stays swipeable
+    /// rather than a queue to dig through.
+    static func agents(_ activities: [AgentActivity], limit: Int = 3) -> [LiveActivityItem] {
+        let waiting = activities.filter { $0.state == .waiting }
+        let others = activities.filter { $0.state != .waiting }
+        let first: [LiveActivityItem] = waiting.count > 1 ? [.waitingAgents(waiting)] : waiting.map { .agent($0) }
+        return Array((first + others.map { .agent($0) }).prefix(limit))
     }
 }
 
@@ -56,6 +80,7 @@ struct LiveActivityStack<Content: View>: View {
 
     @State private var dragOffset: CGFloat = 0
     @State private var haptics: Bool = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var clampedIndex: Int { min(max(index, 0), max(items.count - 1, 0)) }
 
@@ -72,7 +97,7 @@ struct LiveActivityStack<Content: View>: View {
                     .id(item.id)
                     .offset(x: dragOffset)
                     .transition(.asymmetric(
-                        insertion: .move(edge: .top).combined(with: .opacity),
+                        insertion: reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity),
                         removal: .opacity
                     ))
             }

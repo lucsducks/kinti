@@ -469,10 +469,14 @@ struct CalendarView: View {
     @ObservedObject private var calendarManager = CalendarManager.shared
     @State private var selectedDate = Date()
     @Default(.calendarWeekView) private var calendarWeekView
+    /// Next to other zones there is no room for the day pickers.
+    var isNarrow = false
 
     var body: some View {
         VStack(spacing: 0) {
-            if calendarWeekView {
+            if isNarrow {
+                narrowHeader
+            } else if calendarWeekView {
                 weekHeader
             } else {
                 dialHeader
@@ -485,7 +489,7 @@ struct CalendarView: View {
                 EmptyEventsView(selectedDate: selectedDate)
                     .frame(maxHeight: .infinity, alignment: .center)
             } else {
-                EventListView(events: calendarManager.events)
+                EventListView(events: calendarManager.events, isNarrow: isNarrow)
             }
         }
         .onChange(of: selectedDate) {
@@ -505,6 +509,50 @@ struct CalendarView: View {
                 selectedDate = Date.now
             }
         }
+    }
+
+    /// One line: the day, and arrows to go through them. Clicking the day returns to today.
+    private var narrowHeader: some View {
+        HStack(spacing: 2) {
+            Button {
+                selectedDate = Date.now
+            } label: {
+                Text(Calendar.current.isDateInToday(selectedDate)
+                    ? String(localized: "Today")
+                    : selectedDate.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated)))
+                    .foregroundStyle(Color(white: 0.65))
+                    .lineLimit(1)
+                    .contentShape(Rectangle())
+            }
+            .help("Today")
+            Spacer(minLength: 2)
+            if Calendar.current.isDateInToday(selectedDate) {
+                Text(selectedDate.formatted(.dateTime.weekday(.abbreviated).day()))
+                    .foregroundStyle(Color(white: 0.65))
+                    .lineLimit(1)
+                    .accessibilityHidden(true)
+            }
+            dayButton("chevron.left", by: -1, label: "Previous day")
+            dayButton("chevron.right", by: 1, label: "Next day")
+        }
+        .buttonStyle(PlainButtonStyle())
+        .font(.system(size: 11, weight: .medium))
+        .frame(height: 14)
+        .padding(.bottom, 5)
+    }
+
+    private func dayButton(_ symbol: String, by days: Int, label: LocalizedStringKey) -> some View {
+        Button {
+            selectedDate = Calendar.current.date(byAdding: .day, value: days, to: selectedDate) ?? selectedDate
+        } label: {
+            Image(systemName: symbol)
+                .font(.system(size: 9, weight: .bold))
+                .foregroundStyle(Color(white: 0.65))
+                .frame(width: 16, height: 18)
+                .contentShape(Rectangle())
+        }
+        .help(label)
+        .accessibilityLabel(label)
     }
 
     /// Week-aligned layout: a month/year header above a fixed, full-width week strip.
@@ -583,6 +631,7 @@ struct EventListView: View {
     @Environment(\.openURL) private var openURL
     @ObservedObject private var calendarManager = CalendarManager.shared
     let events: [EventModel]
+    var isNarrow = false
     @Default(.autoScrollToNextEvent) private var autoScrollToNextEvent
     @Default(.showFullEventTitles) private var showFullEventTitles
     @State private var hoveredEventID: String?
@@ -635,7 +684,11 @@ struct EventListView: View {
                             openURL(url)
                         }
                     }) {
-                        eventRow(event, isHovered: hoveredEventID == event.id)
+                        if isNarrow {
+                            narrowRow(event)
+                        } else {
+                            eventRow(event, isHovered: hoveredEventID == event.id)
+                        }
                     }
                     .id(event.id)
                     .padding(.leading, -5)
@@ -678,6 +731,61 @@ struct EventListView: View {
             }
         }
         Spacer(minLength: 0)
+    }
+
+    /// The time goes below the title, which gets the whole width.
+    private func narrowRow(_ event: EventModel) -> some View {
+        let isCompleted = event.type == .reminder(completed: true)
+        let isOver = event.type.isReminder ? isCompleted : event.eventStatus == .ended
+        return HStack(alignment: .top, spacing: 6) {
+            if event.type.isReminder {
+                ReminderToggle(
+                    isOn: Binding(
+                        get: { isCompleted },
+                        set: { completed in
+                            Task { await calendarManager.setReminderCompleted(reminderID: event.id, completed: completed) }
+                        }
+                    ),
+                    color: Color(event.calendar.color)
+                )
+            } else {
+                Capsule()
+                    .fill(Color(event.calendar.color))
+                    .frame(width: 3)
+            }
+            VStack(alignment: .leading, spacing: 1) {
+                Text(event.title)
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .lineLimit(showFullEventTitles ? nil : 1)
+                HStack(spacing: 4) {
+                    Text(narrowTime(of: event))
+                        .lineLimit(1)
+                    if let link = event.meetingLink {
+                        Image(systemName: "video.fill")
+                            .font(.system(size: 9, weight: .semibold))
+                            .accessibilityLabel("Join \(link.provider.displayName) meeting")
+                    }
+                }
+                .font(.system(size: 11).monospacedDigit())
+                .foregroundStyle(Color(white: 0.68))
+            }
+            Spacer(minLength: 0)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .contentShape(Rectangle())
+        .opacity(isOver && Calendar.current.isDateInToday(event.start) ? 0.6 : 1)
+    }
+
+    private func narrowTime(of event: EventModel) -> String {
+        if event.isAllDay { return String(localized: "All-day") }
+        let start = event.start.formatted(date: .omitted, time: .shortened)
+        let wait = event.start.timeIntervalSinceNow
+        if wait > 0, wait < 60 * 60 {
+            return String(localized: "\(start) · in \(max(1, Int(wait / 60))) min", comment: "When an event starts: the time, and how many minutes are left")
+        }
+        guard !event.type.isReminder else { return start }
+        return "\(start) – \(event.end.formatted(date: .omitted, time: .shortened))"
     }
 
     private func eventRow(_ event: EventModel, isHovered: Bool) -> some View {
