@@ -1187,6 +1187,9 @@ extension ContentView {
             return
         }
 
+        // Scrolling reports the whole window; it has to begin on the notch.
+        guard gestureProgress != .zero || isOnClosedNotch(PointerIntent.location()) else { return }
+
         withAnimation(animationSpring) {
             gestureProgress = (translation / Defaults[.gestureSensitivity]) * 20
         }

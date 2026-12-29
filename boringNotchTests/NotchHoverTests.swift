@@ -197,6 +197,39 @@ final class NotchHoverTests: XCTestCase {
         XCTAssertTrue(isOpen)
     }
 
+    /// Two fingers down.
+    private func scroll(_ x: CGFloat, _ y: CGFloat) async throws {
+        try movePointer(x, y)
+        for _ in 0..<12 {
+            let source = try XCTUnwrap(CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1, wheel1: 60, wheel2: 0, wheel3: 0))
+            // The window it belongs to.
+            for field in [51, 91, 92] as [UInt32] {
+                if let field = CGEventField(rawValue: field) { source.setIntegerValueField(field, value: Int64(window.windowNumber)) }
+            }
+            let event = try XCTUnwrap(NSEvent(cgEvent: source))
+            XCTAssertIdentical(event.window, window)
+            NSApp.sendEvent(event)
+            try await wait(10)
+        }
+        try await wait(400)
+    }
+
+    func testScrollingOnlyOpensOnTheNotch() async throws {
+        set(.openNotchOnHover, false)
+        set(.enableGestures, true)
+        set(.normalizeGestureDirection, false)
+        for (x, y) in [(-280, 10), (280, 10), (-200, 60), (0, 120)] as [(CGFloat, CGFloat)] {
+            try await scroll(x, y)
+            XCTAssertEqual(model.notchState, .closed, "\(x), \(y)")
+            if model.notchState == .open {
+                model.close()
+                try await wait(700)
+            }
+        }
+        try await scroll(0, 10)
+        XCTAssertEqual(model.notchState, .open)
+    }
+
     /// On its way to the menu bar.
     func testCrossingQuicklyDoesNotOpen() async throws {
         for _ in 0..<5 {
