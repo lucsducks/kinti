@@ -127,7 +127,7 @@ step "$APP_NAME $VERSION, build $BUILD, $CHANNEL channel (last published: $last)
 . "$ROOT/Configuration/build-lib.sh"
 KINTI_TIMESTAMP=--timestamp
 SIGN_ID="${SIGN_ID:-$(kinti_identity)}"
-[ -n "$SIGN_ID" ] || fail "no Apple Development identity in the Keychain; see README.md"
+[ -n "$SIGN_ID" ] || fail "no Apple Development identity in the Keychain; see Configuration/RELEASING.md"
 
 step "Building for Apple silicon and Intel (log: $LOG)"
 kinti_build "generic/platform=macOS" ONLY_ACTIVE_ARCH=NO "ARCHS=arm64 x86_64" \
@@ -240,8 +240,10 @@ step "Publishing $TAG on GitHub"
 kind=(--latest)
 [ "$CHANNEL" = stable ] || kind=(--prerelease --latest=false)
 gh release create "$TAG" "$DMG" --repo "$REPO" --target "$COMMIT" --title "$APP_NAME $VERSION" \
-	--notes-file "$RELEASE_NOTES" --draft
-gh release edit "$TAG" --repo "$REPO" --draft=false "${kind[@]}"
+	--notes-file "$RELEASE_NOTES" --draft ||
+	fail "GitHub refused the release; if a draft for $TAG was left there, delete it and try again"
+gh release edit "$TAG" --repo "$REPO" --draft=false "${kind[@]}" ||
+	fail "the draft for $TAG was not published; delete it on GitHub and try again"
 
 step "Publishing the appcast"
 blob=$(git hash-object -w "$FEED")
