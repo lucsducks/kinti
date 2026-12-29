@@ -3,6 +3,32 @@
     <channel>
         <title>Kinti</title>
         <item>
+            <title>1.1.0</title>
+            <pubDate>Tue, 29 Dec 2026 16:28:53 -0500</pubDate>
+            <link>https://github.com/lucsducks/kinti</link>
+            <sparkle:version>274</sparkle:version>
+            <sparkle:shortVersionString>1.1.0</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <description sparkle:format="markdown"><![CDATA[# Kinti 1.1.0
+
+El notch se rediseñó: ocupa menos cuando está cerrado y dice más cuando importa.
+
+## Nuevo
+- **Aviso de una línea:** cuando un agente termina, te espera, falla o pide permiso, baja una línea durante 4 segundos y el notch se encoge. Se puede apagar en Ajustes.
+- **Notch cerrado más angosto:** muestra qué agente es y en qué estado está. Si te esperan varios, muestra cuántos.
+- **Inicio en tres zonas:** música, agentes y agenda. Si una no aplica, las otras ocupan su lugar.
+- **Pestaña Agentes:** todos tus proyectos con su estado, y los límites de tu plan con el tiempo que falta para que se renueven. Aparece si tienes activado el módulo de agentes.
+- **Permisos más claros:** el comando se lee primero, con Permitir y Rechazar al lado. Nada se aprueba sin tu clic.
+
+## Ten en cuenta
+- Codex solo informa cuando termina.
+- Los límites del plan se leen de CodexBar y se ocultan si tienen más de un día.
+
+Kinti ya tiene web: https://lucsducks.github.io/kinti/
+]]></description>
+            <enclosure url="https://github.com/lucsducks/kinti/releases/download/v1.1.0/Kinti-1.1.0.dmg" length="17296806" type="application/octet-stream" sparkle:edSignature="AkpEOYauYC0TR/7b8bt5d7KCP1zgdLYYVoplgqDjqq+tyZ0xK7bal63Tal+8d84PCAo08WchpjioiwpduFteBw=="/>
+        </item>
+        <item>
             <title>1.0.0</title>
             <pubDate>Tue, 29 Dec 2026 15:36:37 -0500</pubDate>
             <link>https://github.com/lucsducks/kinti</link>
