@@ -19424,41 +19424,6 @@
         }
       }
     },
-    "Nightly" : {
-      "comment" : "Update channel: nightly",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nightly"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nightly"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Noturna"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ночные сборки"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gecelik"
-          }
-        }
-      }
-    },
     "No action" : {
       "comment" : "Option (⌥) key behavior: No action",
       "localizations" : {
@@ -29980,6 +29945,12 @@
     "Stable" : {
       "comment" : "Update channel: stable",
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estable"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -30012,37 +29983,13 @@
         }
       }
     },
-    "Stable and Beta come from official releases." : {
+    "Stable gets finished versions. Beta also gets early versions, which may have bugs." : {
       "comment" : "Software updates channel footer",
       "localizations" : {
-        "fr" : {
+        "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les versions « Stable » et « Bêta » proviennent des versions officielles."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "'Stabiel' en 'Beta' komen van officiële releases."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Estável e Beta vem dos lançamentos oficiais."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Стабильная и Бета-версии приходят из официальных релизов."
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kararlı ve Beta sürümleri resmi yayınlardan gelir."
+            "value" : "Estable recibe versiones terminadas. Beta también recibe versiones anticipadas, que pueden tener errores."
           }
         }
       }
@@ -31508,6 +31455,12 @@
     "Update channel" : {
       "comment" : "Software updates channel picker label",
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Canal de actualizaciones"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",

@@ -344,7 +344,6 @@ enum OSDControlSource: String, CaseIterable, Identifiable, Defaults.Serializable
 enum UpdateChannel: String, CaseIterable, Identifiable, Defaults.Serializable {
     case stable
     case beta
-    case dev
 
     var id: String { rawValue }
 
@@ -357,31 +356,16 @@ enum UpdateChannel: String, CaseIterable, Identifiable, Defaults.Serializable {
         return channel
     }
 
-    static var visibleCases: [UpdateChannel] {
-        // Dev nightlies are intentionally gated away from public stable/beta builds.
-        if bundled == .dev || Defaults[.updateChannel] == .dev {
-            return allCases
-        }
-        return [.stable, .beta]
-    }
-
     var title: String {
         switch self {
         case .stable:
             return NSLocalizedString("Stable", comment: "Update channel: stable")
         case .beta:
             return NSLocalizedString("Beta", comment: "Update channel: beta")
-        case .dev:
-            return NSLocalizedString("Nightly", comment: "Update channel: nightly")
         }
     }
 
-    var feedURLString: String {
-        self == .dev
-            ? "https://raw.githubusercontent.com/TheBoredTeam/boring.notch/dev/updater/appcast-dev.xml"
-            : "https://TheBoredTeam.github.io/boring.notch/appcast.xml"
-    }
-
+    /// Items without a channel are stable and always allowed.
     var allowedSparkleChannels: Set<String> {
         self == .stable ? [] : [rawValue]
     }

@@ -83,7 +83,6 @@ struct DynamicNotchApp: App {
                 }
                 NSLog("Failed to migrate legacy Boring Notch app bundle at %@", sourceURL.path)
             }
-            guard SoftwareUpdateStore.isEnabled else { return }
             updaterController.startUpdater()
         }
     }
@@ -96,9 +95,7 @@ struct DynamicNotchApp: App {
                 }
             }
             .keyboardShortcut(KeyEquivalent(","), modifiers: .command)
-            if SoftwareUpdateStore.isEnabled {
-                CheckForUpdatesView(updater: updaterController.updater)
-            }
+            CheckForUpdatesView(updater: updaterController.updater)
             Button("Restart Boring Notch") {
                 ApplicationRelauncher.restart()
             }
@@ -113,21 +110,14 @@ struct DynamicNotchApp: App {
 @MainActor
 enum SoftwareUpdateStore {
     static var updater: SPUUpdater?
-    /// Off in Kinti: the feeds publish official Boring Notch releases, which
-    /// would replace this app. Controlled by BNUpdatesDisabled in Info.plist.
-    static let isEnabled = Bundle.main.object(forInfoDictionaryKey: "BNUpdatesDisabled") as? Bool != true
 }
 
+/// The feed comes from SUFeedURL in Info.plist. A single appcast carries both
+/// channels; the delegate only says whether beta items are allowed.
 @MainActor
 final class BoringSparkleUpdaterDelegate: NSObject, SPUUpdaterDelegate {
     func updaterShouldPromptForPermissionToCheck(forUpdates updater: SPUUpdater) -> Bool {
         false
-    }
-
-    @objc func feedURLString(for updater: SPUUpdater) -> String? {
-        // No feed at all in Kinti, so nothing can fetch Boring Notch releases.
-        guard SoftwareUpdateStore.isEnabled else { return nil }
-        return Defaults[.updateChannel].feedURLString
     }
 
     @objc func allowedChannels(for updater: SPUUpdater) -> Set<String> {

@@ -69,9 +69,7 @@ struct AboutView: View {
                     Text("Version info")
                 }
 
-                if SoftwareUpdateStore.isEnabled {
-                    UpdaterSettingsView(updater: updaterController.updater)
-                }
+                UpdaterSettingsView(updater: updaterController.updater)
 
                 HStack(spacing: 30) {
                     Spacer(minLength: 0)
@@ -90,7 +88,7 @@ struct AboutView: View {
                     }
                     .help("Open a bug report with your version filled in automatically")
                     Button {
-                        if let url = URL(string: "https://github.com/TheBoredTeam/boring.notch") {
+                        if let url = URL(string: "https://github.com/lucsducks/kinti") {
                             NSWorkspace.shared.open(url)
                         }
                     } label: {
@@ -123,9 +121,7 @@ struct AboutView: View {
             .frame(maxWidth: .infinity, alignment: .center)
         }
         .toolbar {
-            if SoftwareUpdateStore.isEnabled {
-                CheckForUpdatesView(updater: updaterController.updater)
-            }
+            CheckForUpdatesView(updater: updaterController.updater)
         }
         .navigationTitle("About")
     }

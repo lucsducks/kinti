@@ -155,7 +155,7 @@ struct OnboardingView: View {
                 MusicControllerSelectionView(
                     onContinue: {
                         withAnimation(.easeInOut(duration: 0.6)) {
-                            if BoringViewCoordinator.shared.firstLaunch, SoftwareUpdateStore.isEnabled {
+                            if BoringViewCoordinator.shared.firstLaunch {
                                 step = .softwareUpdatePermission
                             } else {
                                 BoringViewCoordinator.shared.firstLaunch = false

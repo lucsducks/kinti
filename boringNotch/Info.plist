@@ -4,12 +4,14 @@
 <dict>
 	<key>CFBundleAllowMixedLocalizations</key>
 	<true/>
-	<key>BNUpdatesDisabled</key>
-	<true/>
 	<key>SUBundleName</key>
 	<string>Kinti</string>
 	<key>SUEnableAutomaticChecks</key>
-	<false/>
+	<true/>
+	<key>SUFeedURL</key>
+	<string>https://raw.githubusercontent.com/lucsducks/kinti/appcast/appcast.xml</string>
+	<key>SUPublicEDKey</key>
+	<string>6HEhkDONOCNrxyxrDKgTVxO8Y8NoSQFdiY9WlUtSZB4=</string>
 	<key>NSAudioCaptureUsageDescription</key>
 	<string>Kinti analyzes audio from your music app to draw a real-time waveform in the notch. Audio is processed locally and never leaves your Mac.</string>
 	<key>BNUpdateChannel</key>
@@ -17,7 +19,7 @@
 	<key>SUEnableDownloaderService</key>
 	<false/>
 	<key>SUEnableInstallerLauncherService</key>
-	<false/>
+	<true/>
 	<key>UTImportedTypeDeclarations</key>
 	<array>
 		<dict/>
