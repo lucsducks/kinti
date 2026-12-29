@@ -22,6 +22,8 @@ import Foundation
 @MainActor
 final class AgentActivityBoard: ObservableObject {
     @Published fileprivate(set) var activities: [AgentActivity] = []
+    /// Everyone the feed mentions, also what is hidden. For Settings.
+    @Published fileprivate(set) var reported: [AgentReportedSource] = []
 }
 
 @MainActor
@@ -57,6 +59,8 @@ final class AgentActivityFeedMonitor: ObservableObject {
     private var noticeTask: Task<Void, Never>?
 
     private var allItems: [FeedItem] = []
+    /// The feed was already on when preferences per provider came to exist.
+    private var keepsLimitsOnScreen = false
     /// Approvals answered in this session, hidden until their file goes away.
     private var answeredApprovalIDs: Set<String> = []
     private var accessedURL: URL?
@@ -82,15 +86,34 @@ final class AgentActivityFeedMonitor: ObservableObject {
             for await _ in Defaults.updates(.agentApprovalsEnabled, initial: false) { self?.updateApprovalHeartbeat() }
         })
         settingsTasks.append(Task { [weak self] in
-            let keys: [Defaults._AnyKey] = [.agentsKeepMacAwake, .agentsKeepMacAwakeMinimumBattery]
+            let keys: [Defaults._AnyKey] = [
+                .agentProviderPreferences, .agentProviderOrder, .agentLimitsVisible, .agentPinnedLimit,
+                .agentsKeepMacAwake, .agentsKeepMacAwakeMinimumBattery,
+            ]
             for await _ in Defaults.updates(keys, initial: false) {
                 guard let self, self.accessedURL != nil else { continue }
                 self.apply(self.allItems)
             }
         })
+        if !Defaults[.agentProvidersSeeded] {
+            if Defaults[.agentActivityFeedEnabled] { keepsLimitsOnScreen = true } else { Defaults[.agentProvidersSeeded] = true }
+        }
+        refreshScriptsOnce()
         if !Defaults[.agentFeedModulesSynced] {
             // Turns the switches on for modules installed from the terminal.
             Task { await AgentFeedModuleStore.shared.reload() }
+        }
+    }
+
+    /// The hooks run copies of the bundled scripts, which an update of the app
+    /// does not change by itself. No agent's settings are touched.
+    private func refreshScriptsOnce() {
+        let info = Bundle.main.infoDictionary
+        let version = "\(info?["CFBundleShortVersionString"] ?? "") (\(info?["CFBundleVersion"] ?? ""))"
+        guard Defaults[.agentActivityFeedEnabled], Defaults[.agentFeedScriptsVersion] != version else { return }
+        Task {
+            let result = await XPCHelperClient.shared.runAgentFeedCommand("refresh")
+            if result?.status == 0 { Defaults[.agentFeedScriptsVersion] = version }
         }
     }
 
@@ -247,6 +270,7 @@ final class AgentActivityFeedMonitor: ObservableObject {
         alertQuota = nil
         pendingApprovals = []
         board.activities = []
+        board.reported = []
         // What the folder holds when watching starts again is not news.
         eventTracker = AgentEventTracker()
         dismissNotice()
@@ -266,8 +290,9 @@ final class AgentActivityFeedMonitor: ObservableObject {
         }
     }
 
-    /// Publishes what the feed holds now. Internal for tests.
-    func apply(_ items: [FeedItem], now: Date = Date()) {
+    /// Publishes what the feed holds now. Internal for tests, which hand over
+    /// their own preferences.
+    func apply(_ items: [FeedItem], now: Date = Date(), visibility: AgentVisibility? = nil) {
         allItems = items
         let activities = items.compactMap { item -> AgentActivity? in
             if case .activity(let activity) = item { return activity }
@@ -276,20 +301,41 @@ final class AgentActivityFeedMonitor: ObservableObject {
 
         AgentWakeGuard.shared.update(activities, now: now)
 
-        let attention = AgentActivityFeed.attentionActivities(from: activities, now: now)
+        let reported = AgentReportedSource.all(in: items)
+        if reported != board.reported { board.reported = reported }
+        if keepsLimitsOnScreen {
+            keepsLimitsOnScreen = false
+            Defaults[.agentProviderPreferences] = AgentVisibility.seeded(
+                Defaults[.agentProviderPreferences], keeping: reported.filter(\.hasLimit).map(\.id)
+            )
+            Defaults[.agentProvidersSeeded] = true
+        }
+        let visibility = visibility ?? .current
+
+        let shown = activities.filter { visibility.showsActivity(of: $0.source) }
+        let attention = AgentActivityFeed.attentionActivities(
+            from: shown.filter { visibility.notifies(about: $0.source) }, now: now
+        )
         if attention != attentionActivities { attentionActivities = attention }
 
-        let listed = AgentActivityFeed.boardActivities(from: activities, now: now)
+        let listed = AgentActivityFeed.boardActivities(from: shown, now: now)
         if listed != board.activities { board.activities = listed }
 
-        let listedQuotas = AgentActivityFeed.listedQuotas(from: items, now: now)
+        let listedQuotas = visibility.sorted(
+            AgentActivityFeed.listedQuotas(from: items, now: now).filter { visibility.showsLimit(of: $0.source) }, by: \.source
+        )
         if listedQuotas != quotas { quotas = listedQuotas }
-        let listedBalances = AgentActivityFeed.listedBalances(from: items, now: now)
+        let listedBalances = visibility.sorted(
+            AgentActivityFeed.listedBalances(from: items, now: now).filter { visibility.showsLimit(of: $0.source) }, by: \.source
+        )
         if listedBalances != balances { balances = listedBalances }
         let current = AgentActivityFeed.currentQuotas(from: items, now: now)
-        let home = current.first
+        let home = visibility.homeLimit(from: current)
         if home != homeQuota { homeQuota = home }
-        let alert = current.first { quota in quota.resetsAt.map { $0 > now } ?? true }
+        let alert = current.first { quota in
+            visibility.showsLimit(of: quota.source) && visibility.notifies(about: quota.source)
+                && (quota.resetsAt.map { $0 > now } ?? true)
+        }
         if alert != alertQuota { alertQuota = alert }
 
         let liveIDs = Set(items.compactMap { item -> String? in
@@ -308,7 +354,7 @@ final class AgentActivityFeedMonitor: ObservableObject {
             quotaThreshold: Defaults[.agentQuotaWarningPercent],
             now: now
         )
-        if Defaults[.agentNoticesEnabled] { announce(events) }
+        if Defaults[.agentNoticesEnabled] { announce(events.filter(visibility.allows)) }
     }
 
     // MARK: - Notices

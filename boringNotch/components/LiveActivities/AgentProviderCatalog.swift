@@ -82,6 +82,9 @@ enum AgentProviderCatalog {
         "zai": ["Zhipu"],
     ]
 
+    /// Agents and code hosts that have no plan limit to show.
+    static let withoutLimits: Set<String> = ["github", "gitlab", "hermes", "qwen", "auggie", "goose", "crush", "cline"]
+
     /// Code hosts and agents CodexBar has no limits for, then its providers.
     static let names: [String: String] = [
         "github": "GitHub", "gitlab": "GitLab", "hermes": "Hermes", "qwen": "Qwen Code",

@@ -158,6 +158,7 @@ struct AgentsTabView: View {
     @EnvironmentObject private var vm: BoringViewModel
     @ObservedObject private var monitor = AgentActivityFeedMonitor.shared
     @ObservedObject private var board = AgentActivityFeedMonitor.shared.board
+    @Default(.agentLimitsVisible) private var showsLimits
 
     var body: some View {
         HStack(alignment: .top, spacing: 14) {
@@ -181,6 +182,7 @@ struct AgentsTabView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
 
+            if showsLimits {
             Rectangle().fill(AgentStyle.separator).frame(width: 1)
 
             VStack(alignment: .leading, spacing: 5) {
@@ -205,6 +207,7 @@ struct AgentsTabView: View {
             }
             .frame(width: 215)
             .frame(maxHeight: .infinity, alignment: .topLeading)
+            }
         }
         .padding(.top, 2)
         // Scrolling the lists must not count as the gesture that closes the notch.

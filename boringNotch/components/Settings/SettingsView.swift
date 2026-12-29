@@ -11,6 +11,7 @@ import SwiftUIIntrospect
 
 private enum SettingsTab: String, CaseIterable, Identifiable {
     case general
+    case whatToShow
     case notch
     case appearance
     case media
@@ -35,6 +36,7 @@ private enum SettingsTab: String, CaseIterable, Identifiable {
     var title: LocalizedStringKey {
         switch self {
         case .general: "General"
+        case .whatToShow: "What to Show"
         case .notch: "Notch"
         case .appearance: "Appearance"
         case .media: "Media"
@@ -54,6 +56,7 @@ private enum SettingsTab: String, CaseIterable, Identifiable {
     var icon: Icon {
         switch self {
         case .general: .system("gear")
+        case .whatToShow: .system("eye")
         case .notch: .custom("notch")
         case .appearance: .system("paintbrush")
         case .media: .system("play.rectangle")
@@ -99,6 +102,8 @@ struct SettingsView: View {
                 switch selectedTab {
                 case .general:
                     GeneralSettings()
+                case .whatToShow:
+                    WhatToShowSettingsView()
                 case .notch:
                     NotchSettingsView()
                 case .appearance:
