@@ -670,7 +670,7 @@ struct NotchHomeView: View {
         NotchHomeLayout(
             hidesPlayerWhenAppClosed: hidePlayerWhenAppClosed,
             isMusicAppClosed: vm.isMusicAppClosed,
-            showsAgents: agentsEnabled && !(agentBoard.activities.isEmpty && agentFeed.quotas.isEmpty),
+            showsAgents: agentsEnabled && !(agentBoard.activities.isEmpty && agentFeed.homeQuota == nil),
             showsCalendar: showCalendar,
             showsCamera: shouldShowCamera
         )

@@ -59,7 +59,7 @@ struct AgentFeedModule: Identifiable {
             id: "limits",
             category: .usage,
             name: String(localized: "Plan limits"),
-            summary: String(localized: "Your Claude and Codex session and weekly limits, read from CodexBar every 5 minutes."),
+            summary: String(localized: "The limits and balances of every provider you turned on in CodexBar, read every 5 minutes."),
             symbol: "gauge.with.dots.needle.50percent"
         ),
         AgentFeedModule(
@@ -244,7 +244,9 @@ struct AgentFeedModulesSection: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
-                if let requirement = state?.requirement, requirement != "ok", state?.installed != true {
+                if let problem = CodexBarSetupView.Problem(requirement: state?.requirement ?? "") {
+                    CodexBarSetupView(problem: problem)
+                } else if let requirement = state?.requirement, requirement != "ok", state?.installed != true {
                     Label(Self.requirementText(requirement), systemImage: "exclamationmark.triangle")
                         .font(.caption)
                         .foregroundStyle(.orange)
@@ -290,7 +292,6 @@ struct AgentFeedModulesSection: View {
         switch requirement {
         case "missing-claude": String(localized: "Needs Claude Code on this Mac.")
         case "missing-codex": String(localized: "Needs Codex on this Mac.")
-        case "missing-codexbar": String(localized: "Needs the CodexBar app (github.com/steipete/CodexBar).")
         case "missing-gh": String(localized: "Needs the GitHub CLI: brew install gh")
         case "gh-signed-out": String(localized: "Sign in to the GitHub CLI first: gh auth login")
         default: requirement

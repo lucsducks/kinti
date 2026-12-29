@@ -43,25 +43,6 @@ private struct AgentStateDot: View {
     }
 }
 
-private struct AgentQuotaBar: View {
-    let usedPercent: Double
-
-    var body: some View {
-        GeometryReader { geometry in
-            Capsule()
-                .fill(.white.opacity(0.16))
-                .overlay(alignment: .leading) {
-                    Capsule()
-                        .fill(AgentTint(usedPercent: usedPercent).color)
-                        .frame(width: geometry.size.width * min(max(usedPercent / 100, 0), 1))
-                }
-                .clipShape(Capsule())
-        }
-        .frame(height: 4)
-        .accessibilityHidden(true)
-    }
-}
-
 // MARK: - Home
 
 /// Up to three agents, the waiting ones first, and the highest limit. Leads to
@@ -98,7 +79,7 @@ struct AgentHomeZone: View {
                     }
                     Spacer(minLength: 0)
                 }
-                if let quota = monitor.quotas.first {
+                if let quota = monitor.homeQuota {
                     limit(quota)
                 }
             }
@@ -207,14 +188,12 @@ struct AgentsTabView: View {
                             .accessibilityHidden(true)
                     }
                 }
-                if monitor.quotas.isEmpty {
+                if monitor.quotas.isEmpty && monitor.balances.isEmpty {
                     empty("No limits reported", detail: "The limits module in Settings reads them.")
                 } else {
                     AgentClock { now in
                         ScrollView {
-                            VStack(spacing: 10) {
-                                ForEach(monitor.quotas) { limit($0, now: now) }
-                            }
+                            AgentLimitsList(quotas: monitor.quotas, balances: monitor.balances, now: now)
                         }
                         .scrollIndicators(.never)
                     }
@@ -225,7 +204,7 @@ struct AgentsTabView: View {
         }
         .padding(.top, 2)
         // Scrolling the lists must not count as the gesture that closes the notch.
-        .onHover { vm.isHoveringCalendar = $0 && (board.activities.count > 4 || monitor.quotas.count > 3) }
+        .onHover { vm.isHoveringCalendar = $0 && (board.activities.count > 4 || monitor.quotas.count + monitor.balances.count > 3) }
         .onDisappear { vm.isHoveringCalendar = false }
     }
 
@@ -269,38 +248,6 @@ struct AgentsTabView: View {
         .frame(height: 24)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: "\(AgentStyle.sentence(for: activity)), \(AgentStyle.age(since: activity.updatedAt, now: now))"))
-    }
-
-    private func limit(_ quota: QuotaReading, now: Date) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 0) {
-                Text(verbatim: "\(AgentActivity.displayName(for: quota.source)) · \(AgentStyle.localizedLabel(quota.label))")
-                    .foregroundStyle(.white)
-                Spacer(minLength: 4)
-                Text(AgentStyle.percent(quota.usedPercent))
-                    .fontWeight(.semibold)
-                    .foregroundStyle(.white)
-                Text(resetTime(of: quota, now: now))
-                    .foregroundStyle(AgentStyle.secondaryText)
-                    .frame(width: 50, alignment: .trailing)
-            }
-            .font(.system(size: 11.5).monospacedDigit())
-            AgentQuotaBar(usedPercent: quota.usedPercent)
-        }
-        .lineLimit(1)
-        .help(isResetDue(quota, now: now)
-            ? String(localized: "Reset due, waiting for new data") : AgentStyle.sentence(for: quota))
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(AgentStyle.sentence(for: quota))
-    }
-
-    private func isResetDue(_ quota: QuotaReading, now: Date) -> Bool {
-        quota.resetsAt.map { $0 <= now } ?? false
-    }
-
-    private func resetTime(of quota: QuotaReading, now: Date) -> String {
-        guard let resetsAt = quota.resetsAt, resetsAt > now else { return "–" }
-        return AgentStyle.span(resetsAt.timeIntervalSince(now))
     }
 }
 

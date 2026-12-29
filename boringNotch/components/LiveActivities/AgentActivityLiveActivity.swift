@@ -291,6 +291,9 @@ enum AgentStyle {
         case "session": return String(localized: "Session", comment: "A 5-hour plan limit window")
         case "weekly": return String(localized: "Weekly", comment: "A 7-day plan limit window")
         case "limit": return String(localized: "Limit", comment: "A plan limit with no known window")
+        case "daily": return String(localized: "Daily", comment: "A one-day plan limit window")
+        case "monthly": return String(localized: "Monthly", comment: "A monthly plan limit window")
+        case "credits": return String(localized: "Credits", comment: "Credits of a plan or account")
         default: return label
         }
     }

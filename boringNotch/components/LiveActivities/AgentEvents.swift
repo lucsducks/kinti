@@ -70,7 +70,7 @@ struct AgentEventTracker {
                 events.append(AgentEvent(
                     kind: .permission, recordID: request.id, source: request.source, project: request.project
                 ))
-            case .quota:
+            case .quota, .balance:
                 break
             }
         }

@@ -35,8 +35,15 @@ final class AgentActivityFeedMonitor: ObservableObject {
 
     /// Waiting / finished / failed activities, most relevant first.
     @Published private(set) var attentionActivities: [AgentActivity] = []
-    /// Plan limits reported by a limits module, highest usage first.
+    /// Plan limits reported by a limits module, highest usage first. Also
+    /// holds old ones, which the list marks as such.
     @Published private(set) var quotas: [QuotaReading] = []
+    /// What is left on accounts that count credits or money.
+    @Published private(set) var balances: [BalanceReading] = []
+    /// The limit the Home tab shows.
+    @Published private(set) var homeQuota: QuotaReading?
+    /// The limit the closed notch may warn about: never an outdated one.
+    @Published private(set) var alertQuota: QuotaReading?
     /// Requests waiting for Allow / Deny, oldest first.
     @Published private(set) var pendingApprovals: [ApprovalRequest] = []
     /// The folder currently watched, for display in Settings.
@@ -227,6 +234,9 @@ final class AgentActivityFeedMonitor: ObservableObject {
         allItems = []
         attentionActivities = []
         quotas = []
+        balances = []
+        homeQuota = nil
+        alertQuota = nil
         pendingApprovals = []
         board.activities = []
         // What the folder holds when watching starts again is not news.
@@ -262,8 +272,15 @@ final class AgentActivityFeedMonitor: ObservableObject {
         let listed = AgentActivityFeed.boardActivities(from: activities, now: now)
         if listed != board.activities { board.activities = listed }
 
-        let currentQuotas = AgentActivityFeed.currentQuotas(from: items, now: now)
-        if currentQuotas != quotas { quotas = currentQuotas }
+        let listedQuotas = AgentActivityFeed.listedQuotas(from: items, now: now)
+        if listedQuotas != quotas { quotas = listedQuotas }
+        let listedBalances = AgentActivityFeed.listedBalances(from: items, now: now)
+        if listedBalances != balances { balances = listedBalances }
+        let current = AgentActivityFeed.currentQuotas(from: items, now: now)
+        let home = current.first
+        if home != homeQuota { homeQuota = home }
+        let alert = current.first { quota in quota.resetsAt.map { $0 > now } ?? true }
+        if alert != alertQuota { alertQuota = alert }
 
         let liveIDs = Set(items.compactMap { item -> String? in
             if case .approval(let request) = item { return request.id }

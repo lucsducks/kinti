@@ -18,6 +18,9 @@
 //               state: running | waiting | done | error
 //    quota     {"v":1,"kind":"quota","source":"codex","label":"Weekly",
 //               "usedPercent":72,"resetsAt":"…","updatedAt":"…"}
+//    balance   {"v":1,"kind":"balance","source":"openrouter","label":"Credits",
+//               "remaining":12.4,"unit":"USD","updatedAt":"…"}
+//               for services that count credits or money instead of a share
 //    approval  {"v":1,"kind":"approval","source":"claude-code",
 //               "project":"my-app","summary":"Bash: npm test",
 //               "expiresAt":"…","updatedAt":"…"}
@@ -50,13 +53,7 @@ struct AgentActivity: Identifiable, Equatable, Sendable {
     var sourceDisplayName: String { Self.displayName(for: source) }
 
     static func displayName(for source: String) -> String {
-        switch source.lowercased() {
-        case "claude-code", "claude": return "Claude"
-        case "codex": return "Codex"
-        case "github": return "GitHub"
-        case "gitlab": return "GitLab"
-        default: return source
-        }
+        AgentProviderCatalog.name(for: source)
     }
 }
 
@@ -67,6 +64,17 @@ struct QuotaReading: Identifiable, Equatable, Sendable {
     let label: String
     let usedPercent: Double
     let resetsAt: Date?
+    let updatedAt: Date
+}
+
+/// What is left on an account that has no percentage, e.g. "12.40 USD".
+struct BalanceReading: Identifiable, Equatable, Sendable {
+    let id: String
+    let source: String
+    let label: String
+    let remaining: Double
+    /// A currency code, or a word such as "credits". May be empty.
+    let unit: String
     let updatedAt: Date
 }
 
@@ -88,6 +96,7 @@ enum ApprovalDecision: String, Sendable {
 enum FeedItem: Equatable, Sendable {
     case activity(AgentActivity)
     case quota(QuotaReading)
+    case balance(BalanceReading)
     case approval(ApprovalRequest)
 }
 
@@ -98,6 +107,7 @@ enum AgentActivityFeed {
     static let maximumProjectLength = 40
     static let maximumLabelLength = 24
     static let maximumSummaryLength = 80
+    static let maximumUnitLength = 12
 
     /// How long each state stays relevant after its last update. `running`
     /// is never surfaced in the closed notch (it would be on all the time).
@@ -125,6 +135,8 @@ enum AgentActivityFeed {
         let label: String?
         let usedPercent: Double?
         let resetsAt: Date?
+        let remaining: Double?
+        let unit: String?
         let summary: String?
         let expiresAt: Date?
         let updatedAt: Date?
@@ -180,6 +192,16 @@ enum AgentActivityFeed {
                 id: id, source: source, label: label,
                 usedPercent: min(max(used, 0), 100),
                 resetsAt: record.resetsAt, updatedAt: updatedAt
+            ))
+
+        case "balance":
+            guard let label = record.label.map({ sanitize($0, maximumLength: maximumLabelLength) }),
+                  !label.isEmpty,
+                  let remaining = record.remaining, remaining.isFinite else { return nil }
+            return .balance(BalanceReading(
+                id: id, source: source, label: label, remaining: remaining,
+                unit: record.unit.map { sanitize($0, maximumLength: maximumUnitLength) } ?? "",
+                updatedAt: updatedAt
             ))
 
         case "approval":
@@ -303,6 +325,37 @@ enum AgentActivityFeed {
             return quota
         }
         .sorted { $0.usedPercent > $1.usedPercent }
+    }
+
+    /// Limits and balances keep being listed for a while, marked as old.
+    static let listedLimitAge: TimeInterval = 7 * 24 * 60 * 60
+    /// CodexBar refreshes every few minutes; much older than that is worth saying.
+    static let freshLimitAge: TimeInterval = 2 * 60 * 60
+
+    static func isStale(_ quota: QuotaReading, now: Date) -> Bool {
+        now.timeIntervalSince(quota.updatedAt) > freshLimitAge || (quota.resetsAt.map { $0 <= now } ?? false)
+    }
+
+    static func isStale(_ balance: BalanceReading, now: Date) -> Bool {
+        now.timeIntervalSince(balance.updatedAt) > freshLimitAge
+    }
+
+    /// Everything the Agents tab lists: highest usage first, then by name so
+    /// that equal ones do not swap places.
+    static func listedQuotas(from items: [FeedItem], now: Date) -> [QuotaReading] {
+        items.compactMap { item -> QuotaReading? in
+            guard case .quota(let quota) = item, now.timeIntervalSince(quota.updatedAt) <= listedLimitAge else { return nil }
+            return quota
+        }
+        .sorted { ($1.usedPercent, $0.id) < ($0.usedPercent, $1.id) }
+    }
+
+    static func listedBalances(from items: [FeedItem], now: Date) -> [BalanceReading] {
+        items.compactMap { item -> BalanceReading? in
+            guard case .balance(let balance) = item, now.timeIntervalSince(balance.updatedAt) <= listedLimitAge else { return nil }
+            return balance
+        }
+        .sorted { ($0.source, $0.id) < ($1.source, $1.id) }
     }
 
     /// Approval requests that have not expired yet, oldest first (answer in order).

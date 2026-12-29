@@ -161,7 +161,7 @@ struct ContentView: View {
         // Agents waiting for you come before music.
         items.append(contentsOf: LiveActivityItem.agents(agentFeed.attentionActivities))
 
-        if let quota = agentFeed.quotas.first, quota.usedPercent >= Defaults[.agentQuotaWarningPercent] {
+        if let quota = agentFeed.alertQuota, quota.usedPercent >= Defaults[.agentQuotaWarningPercent] {
             items.append(.quota(quota))
         }
 
