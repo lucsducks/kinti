@@ -1,0 +1,39 @@
+<?xml version="1.0" standalone="yes"?>
+<rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" version="2.0">
+    <channel>
+        <title>Kinti</title>
+        <item>
+            <title>1.0.0</title>
+            <pubDate>Tue, 29 Dec 2026 15:36:37 -0500</pubDate>
+            <link>https://github.com/lucsducks/kinti</link>
+            <sparkle:version>273</sparkle:version>
+            <sparkle:shortVersionString>1.0.0</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <description sparkle:format="markdown"><![CDATA[# Kinti 1.0.0
+
+Primera versión de Kinti con actualizaciones propias. Desde aquí, las siguientes llegan solas a la app.
+
+## Nuevo
+- Vaciar la bandeja con un botón, con confirmación. Tus archivos originales no se tocan.
+- El notch se aparta de los iconos de la barra de menús que tapa (macOS 27). Se puede apagar en Ajustes > Notch.
+- Ocultar el reproductor cuando la app de música está cerrada (opcional, en Ajustes > Multimedia).
+- Letra de la canción con el notch cerrado (opcional, en Ajustes > Multimedia).
+- Pestaña con el uso de CPU y memoria (opcional, en Ajustes > Estado del sistema).
+- Canales de actualización Estable y Beta.
+
+## Corregido
+- Un posible cierre inesperado en macOS 14 al cambiar de pantalla.
+- El doble sonido al soltar las teclas de volumen y los pasos de brillo del teclado.
+- Soltar archivos en modo compacto, y la bandeja que se abría al mover marcadores del navegador.
+- Trabajo innecesario del reproductor en pausa y reintentos continuos al leer la música.
+- La altura del notch cerrado y la ventana de Ajustes sobre otras apps en pantalla completa.
+
+## Si ya usabas Kinti
+Tu copia anterior no se actualiza sola: descarga esta versión y reemplázala una vez a mano.
+
+Kinti está basada en Boring Notch. Gracias a quienes escribieron los arreglos y funciones que incluye esta versión; su autoría se conserva en el historial.
+]]></description>
+            <enclosure url="https://github.com/lucsducks/kinti/releases/download/v1.0.0/Kinti-1.0.0.dmg" length="16912873" type="application/octet-stream" sparkle:edSignature="/X3ubjiF7G7vHDRRBhhE+RGwWVtSy1TLATQkHvLHpjhNa8CcZdJRFLlTkdRlorzVskHLhyssUXg0XLJ833/sBg=="/>
+        </item>
+    </channel>
+</rss>
