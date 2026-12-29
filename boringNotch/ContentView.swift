@@ -465,12 +465,10 @@ struct ContentView: View {
                 revealed: revealedSide,
                 hasShadow: (vm.notchState == .open || isHovering || card != nil) && Defaults[.enableShadow],
                 isInvisible: isNotchHeightZero && vm.notchState == .closed && card == nil,
+                onHover: { handleHover($0) },
                 bubble: { bubble }
             ))
             .onChange(of: target, initial: true) { _, target in moveShape(to: target) }
-            .onHover { hovering in
-                handleHover(hovering)
-            }
             .onTapGesture {
                 if let card {
                     // Next to the button: the meeting is in the Home tab.
@@ -1060,6 +1058,13 @@ extension ContentView {
         }
     }
 
+    /// A few points beside it are as good, for whoever aims at the edge.
+    private func isOnClosedNotch(_ point: CGPoint) -> Bool {
+        guard vm.notchState == .closed, let rect = notchRectOnScreen(targetMetrics) else { return true }
+        // At the very top the pointer is on the edge of the display, not inside.
+        return rect.insetBy(dx: -4, dy: -4).contains(point)
+    }
+
     private var isPointerBelowNotch: Bool {
         guard let screenFrame = getScreenFrame(vm.screenUUID) else { return false }
         return NSEvent.mouseLocation.y < screenFrame.maxY - displayClosedNotchHeight
@@ -1115,6 +1120,9 @@ extension ContentView {
 
             hoverTask = Task {
                 try? await Task.sleep(for: .seconds(Defaults[.minimumHoverDuration]))
+                // On its way to the menu bar the pointer only passes by.
+                // While the notch folds it may still be under the pointer, and gone a moment later.
+                guard await PointerIntent.rests(where: isOnClosedNotch) else { return }
                 // Lyrics and notices cover the top of other windows. Pointing there is no reason to
                 // open the notch.
                 var wasBelowNotch = false

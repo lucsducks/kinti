@@ -119,6 +119,22 @@ private struct FixedPathShape: Shape {
     func path(in _: CGRect) -> Path { fixed }
 }
 
+/// Where the pointer is, and whether that is on the notch. Not observed, for
+/// moving the pointer must not draw anything.
+@MainActor
+private final class PointerOnNotch {
+    var point: CGPoint?
+    private var isInside = false
+
+    func report(in area: CGRect, to action: (Bool) -> Void) {
+        // The top edge of the display counts, the pointer cannot go further.
+        let isNowInside = point.map { area.insetBy(dx: 0, dy: -1).contains($0) } ?? false
+        guard isNowInside != isInside else { return }
+        isInside = isNowInside
+        action(isNowInside)
+    }
+}
+
 /// Puts the content on the shape. Being animatable, its body runs with the
 /// numbers in between for every frame, so the area that reacts to the pointer
 /// is always the visible one.
@@ -130,7 +146,10 @@ struct NotchSurface<Bubble: View>: ViewModifier, Animatable {
     let revealed: NotchSide?
     let hasShadow: Bool
     let isInvisible: Bool
+    /// The pointer comes onto the notch or leaves it. The bubble does not count.
+    let onHover: (Bool) -> Void
     @ViewBuilder let bubble: Bubble
+    @State private var pointer = PointerOnNotch()
 
     var animatableData: AnimatablePair<AnimatablePair<CGFloat, CGFloat>, AnimatablePair<AnimatablePair<CGFloat, CGFloat>, CGFloat>> {
         get {
@@ -156,6 +175,7 @@ struct NotchSurface<Bubble: View>: ViewModifier, Animatable {
             ),
             size: outline.notchRect.size
         )
+        let area = outline.uncoveredNotchRect
         ZStack(alignment: .topLeading) {
             if outline.isBubbleVisible {
                 bubble
@@ -178,6 +198,14 @@ struct NotchSurface<Bubble: View>: ViewModifier, Animatable {
                 .opacity(isInvisible ? 0.01 : 1)
         }
         .frame(width: canvas.width, height: canvas.height, alignment: .topLeading)
+        // Hovering goes by the frame of a view, whatever its content shape is:
+        // `onHover` would react to the whole window. So it is looked up here,
+        // when the pointer moves and when the shape does.
+        .onContinuousHover(coordinateSpace: .local) { phase in
+            if case .active(let point) = phase { pointer.point = point } else { pointer.point = nil }
+            pointer.report(in: area, to: onHover)
+        }
+        .onChange(of: area) { _, area in pointer.report(in: area, to: onHover) }
         .contentShape(FixedPathShape(fixed: outline.sensitivePath))
     }
 }
