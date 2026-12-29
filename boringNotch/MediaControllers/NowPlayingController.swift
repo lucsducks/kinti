@@ -256,16 +256,18 @@ final class NowPlayingController: NowPlayingRuntimeControlling {
             newPlaybackState.currentTime = 0
         }
 
+        let bundleChanged = resolvedBundleIdentifier != self.playbackState.bundleIdentifier
+
         if let shuffleMode = payload.shuffleMode {
             newPlaybackState.isShuffled = shuffleMode != 1
-        } else if !diff {
+        } else if !diff && bundleChanged {
             newPlaybackState.isShuffled = false
         } else {
             newPlaybackState.isShuffled = self.playbackState.isShuffled
         }
         if let repeatModeValue = payload.repeatMode {
             newPlaybackState.repeatMode = RepeatMode(rawValue: repeatModeValue) ?? .off
-        } else if !diff {
+        } else if !diff && bundleChanged {
             newPlaybackState.repeatMode = .off
         } else {
             newPlaybackState.repeatMode = self.playbackState.repeatMode
