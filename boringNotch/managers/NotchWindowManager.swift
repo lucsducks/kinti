@@ -31,7 +31,9 @@ final class NotchWindowManager {
     let primaryViewModel: BoringViewModel
     private var primaryDragDetector: DragDetector?
 
-    private(set) var isScreenLocked: Bool = false
+    private(set) var isScreenLocked: Bool = false {
+        didSet { BoringViewCoordinator.shared.isScreenLocked = isScreenLocked }
+    }
     private var windowScreenDidChangeObserver: Any?
     private var previousScreens: [NSScreen]?
 

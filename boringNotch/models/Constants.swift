@@ -554,6 +554,13 @@ extension Defaults.Keys {
     static let weekStartDay = Key<WeekStartDay>("weekStartDay", default: .system)
     static let joinMeetingOnEventTap = Key<Bool>("joinMeetingOnEventTap", default: true)
 
+    // MARK: Meeting notice
+    /// Without access to the calendar it never shows anything, nor asks for it.
+    static let meetingNotices = Key<Bool>("meetingNotices", default: true)
+    static let meetingNoticeLeadMinutes = Key<Int>("meetingNoticeLeadMinutes", default: 2)
+    /// Start times by event, so that none is announced twice.
+    static let announcedMeetings = Key<[String: Double]>("announcedMeetings", default: [:])
+
     // MARK: Fullscreen Media Detection
     static let hideNotchOption = Key<HideNotchOption>("hideNotchOption", default: .nowPlayingOnly)
 

@@ -199,6 +199,16 @@ final class CalendarManager: ObservableObject {
         self.events = eventsResult
     }
 
+    /// Events of the chosen calendars, whatever day the calendar shows. Empty
+    /// without access, which is not asked for here.
+    func eventsWithoutAsking(from start: Date, to end: Date) async -> [EventModel] {
+        guard EKEventStore.authorizationStatus(for: .event) == .fullAccess else { return [] }
+        if allCalendars.isEmpty { await reloadCalendarAndReminderLists() }
+        let chosen = eventCalendars.filter { selectedCalendarIDs.contains($0.id) }
+        guard !chosen.isEmpty else { return [] }
+        return calendarService.calendarEvents(from: start, to: end, calendars: chosen.map(\.id))
+    }
+
     func setReminderCompleted(reminderID: String, completed: Bool) async {
         await calendarService.setReminderCompleted(reminderID: reminderID, completed: completed)
         // Refresh events after updating

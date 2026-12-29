@@ -47,6 +47,8 @@ final class BoringViewCoordinator: ObservableObject {
 
     @Published var currentView: NotchViews = .home
     @Published var helloAnimationRunning: Bool = false
+    /// Titles and notes are for the owner only.
+    @Published var isScreenLocked: Bool = false
     private var osdEnableTask: Task<Void, Never>?
 
     @AppStorage("firstLaunch") var firstLaunch: Bool = true

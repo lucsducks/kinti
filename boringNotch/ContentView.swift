@@ -36,6 +36,7 @@ struct ContentView: View {
     @State private var isHoveringMusicArea = false
 
     @State private var haptics: Bool = false
+    @ObservedObject private var meetings = MeetingNotifier.shared
     @State private var agentRowsVersion = 0
     @State private var lastBubbleItem: LiveActivityItem?
 
@@ -113,6 +114,18 @@ struct ContentView: View {
         return false
     }
 
+    /// What came down on its own, if anything.
+    private var card: NotchCard? {
+        guard !coordinator.helloAnimationRunning else { return nil }
+        // Someone who opened the notch is looking for something else, and the
+        // meeting is in the Home tab as well.
+        if let notice = meetings.current, vm.notchState == .closed, !coordinator.isScreenLocked,
+           !(vm.hideOnClosed && Defaults[.hideNotchOption] == .always) {
+            return .meeting(notice)
+        }
+        return nil
+    }
+
     private func section(_ tab: NotchViews) -> NotchSizing.Section {
         switch tab {
         case .home: .home
@@ -146,7 +159,7 @@ struct ContentView: View {
 
     /// The second activity, if it may be shown now.
     private var bubbleItem: LiveActivityItem? {
-        guard vm.notchState == .closed, showsSecondActivity, !vm.hideOnClosed, !isNotchHeightZero, !isNotchNarrow,
+        guard card == nil, vm.notchState == .closed, showsSecondActivity, !vm.hideOnClosed, !isNotchHeightZero, !isNotchNarrow,
               visibleNotice == nil, revealedSide != .right, case .activities(let items) = closedNotchContent,
               let second = NotchBubble.second(in: items, selected: min(max(activityIndex, 0), items.count - 1)),
               notchAvoidance.hasRoom(
@@ -158,6 +171,10 @@ struct ContentView: View {
 
     /// Where the shape is to go.
     private var targetMetrics: NotchMetrics {
+        if let card {
+            let size = card.size(closedHeight: displayClosedNotchHeight)
+            return NotchMetrics(width: size.width, height: size.height, topRadius: NotchCard.radii.top, bottomRadius: NotchCard.radii.bottom)
+        }
         if vm.notchState == .open {
             let size = openSize
             return NotchMetrics(width: size.width, height: size.height, topRadius: openedInsets.top, bottomRadius: openedInsets.bottom)
@@ -171,7 +188,7 @@ struct ContentView: View {
     }
 
     private func moveShape(to target: NotchMetrics) {
-        guard let current = surface, closedSize != nil || vm.notchState == .open else {
+        guard let current = surface, closedSize != nil || vm.notchState == .open || card != nil else {
             surface = target
             return
         }
@@ -194,7 +211,7 @@ struct ContentView: View {
     private var revealedSide: NotchSide? {
         // What's only there for a moment isn't taken away, nor is a request waiting for an answer.
         guard
-            vm.notchState == .closed, pendingApproval == nil, !coordinator.helloAnimationRunning,
+            vm.notchState == .closed, card == nil, pendingApproval == nil, !coordinator.helloAnimationRunning,
             !coordinator.expandingView.show, !coordinator.shouldShowSneakPeek(on: vm.screenUUID)
         else {
             return nil
@@ -417,8 +434,8 @@ struct ContentView: View {
                 canvas: windowSize,
                 extents: notchAvoidance.notchExtents(screenUUID: vm.screenUUID),
                 revealed: revealedSide,
-                hasShadow: (vm.notchState == .open || isHovering) && Defaults[.enableShadow],
-                isInvisible: isNotchHeightZero && vm.notchState == .closed,
+                hasShadow: (vm.notchState == .open || isHovering || card != nil) && Defaults[.enableShadow],
+                isInvisible: isNotchHeightZero && vm.notchState == .closed && card == nil,
                 bubble: { bubble }
             ))
             .onChange(of: target, initial: true) { _, target in moveShape(to: target) }
@@ -426,7 +443,13 @@ struct ContentView: View {
                 handleHover(hovering)
             }
             .onTapGesture {
-                if vm.notchState == .closed && !shouldDisplayNowPlayingFallbackNotice {
+                if let card {
+                    // Next to the button: the meeting is in the Home tab.
+                    if case .meeting = card {
+                        meetings.dismiss()
+                        openNotch(on: .home)
+                    }
+                } else if vm.notchState == .closed && !shouldDisplayNowPlayingFallbackNotice {
                     // Whoever clicks a notice wants to see the agents.
                     openNotch(on: visibleNotice != nil ? .agents : nil)
                 }
@@ -474,6 +497,10 @@ struct ContentView: View {
             .onChange(of: liveActivities.count) { _, count in
                 if activityIndex >= count { activityIndex = max(count - 1, 0) }
             }
+            .onChange(of: card?.id) { _, id in
+                // It may have covered an open notch the pointer has left since.
+                if id == nil { scheduleCloseIfNotHovering(overNotch: vm) }
+            }
             .onChange(of: vm.isPopoverActive) { _, _ in
                 scheduleCloseIfNotHovering(overNotch: vm)
             }
@@ -514,7 +541,13 @@ struct ContentView: View {
         @Bindable var dropInteraction = vm.dropInteraction
 
         return ZStack(alignment: .top) {
-            if vm.notchState == .open {
+            if let card {
+                NotchCardView(card: card)
+                    .padding(.top, displayClosedNotchHeight)
+                    .frame(width: card.size(closedHeight: displayClosedNotchHeight).width)
+                    .id(card.id)
+                    .notchExit()
+            } else if vm.notchState == .open {
                 openLayer
                     .notchExit()
             } else {
@@ -1023,6 +1056,11 @@ extension ContentView {
                 notificationManager.holdActive()
             }
 
+            if card != nil {
+                meetings.hold()
+                return
+            }
+
             if vm.notchState == .closed && Defaults[.enableHaptics] {
                 haptics.toggle()
             }
@@ -1046,7 +1084,7 @@ extension ContentView {
 
                 await MainActor.run {
                     guard self.vm.notchState == .closed,
-                          self.isHovering,
+                          self.isHovering, self.card == nil,
                           !self.shouldDisplayNowPlayingFallbackNotice,
                           !self.coordinator.shouldShowSneakPeek(on: self.vm.screenUUID) else { return }
 
@@ -1069,6 +1107,7 @@ extension ContentView {
                         self.isHovering = false
                     }
 
+                    self.meetings.resume()
                     // Pointer left — let the notification age out again.
                     self.notificationManager.resumeDismiss()
 
@@ -1090,7 +1129,7 @@ extension ContentView {
     // MARK: - Gesture Handling
 
     private func handleDownGesture(translation: CGFloat, phase: NSEvent.Phase) {
-        guard vm.notchState == .closed else { return }
+        guard vm.notchState == .closed, card == nil else { return }
 
         if phase == .ended {
             withAnimation(animationSpring) { gestureProgress = .zero }
@@ -1113,6 +1152,10 @@ extension ContentView {
     }
 
     private func handleUpGesture(translation: CGFloat, phase: NSEvent.Phase) {
+        if case .meeting = card {
+            if translation > Defaults[.gestureSensitivity] / 4 { meetings.dismiss() }
+            return
+        }
         guard vm.notchState == .open && !vm.isHoveringCalendar else { return }
 
         withAnimation(animationSpring) {

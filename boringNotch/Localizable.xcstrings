@@ -37084,6 +37084,96 @@
           }
         }
       }
+    },
+    "in %lld min" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "en %lld min"
+          }
+        }
+      }
+    },
+    "starts now" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "empieza ahora"
+          }
+        }
+      }
+    },
+    "started %lld min ago" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "empezó hace %lld min"
+          }
+        }
+      }
+    },
+    "Meeting" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reunión"
+          }
+        }
+      }
+    },
+    "Join" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unirme"
+          }
+        }
+      }
+    },
+    "Announce meetings in the notch" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avisar de las reuniones en el notch"
+          }
+        }
+      }
+    },
+    "Before the start" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Antes del inicio"
+          }
+        }
+      }
+    },
+    "Meetings" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reuniones"
+          }
+        }
+      }
+    },
+    "Only events with a video call link. Declined and all-day events are left out." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo eventos con enlace de videollamada. No incluye los rechazados ni los de todo el día."
+          }
+        }
+      }
     }
   },
   "version" : "1.1"

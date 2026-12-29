@@ -283,6 +283,30 @@ final class NotchRenderingTests: XCTestCase {
         return AgentActivityFeedMonitor.shared.notice
     }
 
+    // MARK: - Cards
+
+    func testMeetingNoticeIsAsLargeAsPlanned() async throws {
+        stopMusic()
+        let link = MeetingLink(url: try XCTUnwrap(URL(string: "https://meet.google.com/abc-defg-hij")), provider: .googleMeet)
+        let event = EventModel(
+            id: "junta", start: Date(timeIntervalSinceNow: 119), end: Date(timeIntervalSinceNow: 3_600), title: "Revisión semanal del equipo",
+            location: nil, notes: nil, url: nil, isAllDay: false, type: .event(.accepted),
+            calendar: CalendarModel(id: "c", account: "a", title: "Trabajo", color: .systemTeal, isSubscribed: false, isReminder: false),
+            participants: [], timeZone: nil, hasRecurrenceRules: false, priority: nil, meetingLink: link
+        )
+        let notice = MeetingNotice(event, link: link)
+        MeetingNotifier.shared.present(notice)
+        restore.append { MeetingNotifier.shared.present(nil) }
+        for size in [notch, CGSize(width: 185, height: 24)] {
+            notch = size
+            let rep = try await draw(size.height == 24 ? "reunion-sin-notch" : "reunion", open: false)
+            let planned = NotchCard.meeting(notice).size(closedHeight: size.height)
+            XCTAssertEqual(drawnWidth(rep, y: 2 * 20) + 2 * NotchCard.radii.top, planned.width, accuracy: 2)
+            XCTAssertGreaterThan(drawnWidth(rep, y: 2 * Int(planned.height) - 8), 200)
+            XCTAssertEqual(drawnWidth(rep, y: 2 * Int(planned.height) + 4), 0)
+        }
+    }
+
     // MARK: - Open
 
     func testOpenNotchDraws() async throws {
