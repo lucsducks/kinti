@@ -1,23 +1,24 @@
-// El notch vivo de la barra: abrir, cerrar, responder, reproducir y vaciar.
-// Sin dependencias. No guarda nada ni hace peticiones. Lo que muestra está en
-// contenido.js. GPL-3.0.
+// El notch vivo de la barra: abrir, cerrar, cambiar de sección, responder, reproducir
+// y anotar. Sin dependencias. No guarda nada ni hace peticiones: lo que escribes se
+// pierde al salir. Lo que muestra está en contenido.js. GPL-3.0.
 (() => {
-  const { escenas, pastilla: dibujarPastilla, panel: dibujar } = window.KintiNotch;
+  const { escenas, pastilla: dibujarPastilla, panel: dibujar, barrita, paneles: nombres } = window.KintiNotch;
   const notch = document.getElementById('notch');
   notch.innerHTML = `<button type="button" class="pastilla" aria-expanded="false" aria-controls="notch-panel"></button>
-    <div class="recorte" id="notch-panel">${['aprobar', 'inicio', 'agentes', 'bandeja'].map(dibujar).join('')}</div>`;
+    <div id="notch-panel"><div class="recorte">${nombres.map(dibujar).join('')}</div>${barrita}</div>`;
   const pastilla = notch.querySelector('.pastilla');
+  const botones = notch.querySelector('.barrita');
   const formulario = document.querySelector('.elegir');
   formulario.querySelector('.opciones').innerHTML = Object.entries(escenas).filter(([, e]) => e.opcion).map(([id, e]) => `<label><input type="radio" name="escena" value="${id}"><span>${e.opcion}</span></label>`).join('');
   const leyenda = formulario.querySelector('output');
   const paneles = [...notch.querySelectorAll('.panel')];
   const quieto = matchMedia('(prefers-reduced-motion: reduce)');
 
-  let escena = 'aprobar';
+  let escena = 'espera';
+  let elegida = 'espera';
   let abierto = false;
   let porCursor = false;
   let enPortada = true;
-  let elegida = 'aprobar';
   let espera = 0;
   let encadenada = 0;
 
@@ -27,36 +28,30 @@
     escena = nombre;
     notch.dataset.escena = nombre;
     pastilla.innerHTML = dibujarPastilla(nombre);
-    avisar(Boolean(escenas[nombre].linea));
     pastilla.setAttribute('aria-label', `Abrir el notch: ${escenas[nombre].lee}`);
     pintarMusica();
-  }
-
-  // El aviso baja bajo el notch unos 4 segundos y vuelve al reposo.
-  let bajada = 0;
-  function avisar(si) {
-    clearTimeout(bajada);
-    notch.dataset.linea = si ? 'si' : 'no';
-    if (si) bajada = setTimeout(avisar, 4000, false);
+    pintarTiempo();
   }
 
   function ponerPanel(nombre) {
     notch.dataset.panel = nombre;
     for (const panel of paneles) panel.hidden = !abierto || panel.dataset.de !== nombre;
+    botones.hidden = !abierto;
+    for (const b of botones.children) b.setAttribute('aria-pressed', String(b.dataset.ir === nombre));
   }
 
   function abrir(cursor = false) {
     if (abierto) return;
     abierto = true;
     porCursor = cursor;
-    avisar(false);
     notch.dataset.abierto = 'si';
     pastilla.setAttribute('aria-expanded', 'true');
-    ponerPanel(escenas[escena].panel || 'inicio');
-    if (escena === 'aprobar') contar();
+    ponerPanel(escenas[escena].panel);
+    if (escena === 'permiso') contar();
   }
 
   function cerrar() {
+    clearTimeout(espera);
     if (!abierto) return;
     const teniaFoco = notch.contains(document.activeElement);
     abierto = false;
@@ -66,16 +61,21 @@
     if (teniaFoco) pastilla.focus({ preventScroll: true });
   }
 
+  // Primero se ve la luz del borde y enseguida lo que hay dentro.
   function elegir(nombre, texto) {
     clearTimeout(encadenada);
     elegida = nombre;
     if (escenas[nombre].opcion) formulario.elements.escena.value = nombre;
     cerrar();
+    if (nombre === 'permiso') resta = 45;
     mostrar(nombre);
     leyenda.textContent = texto || escenas[nombre].texto;
-    if (nombre === 'bandeja') ponerBandeja('llena');
-    if (nombre === 'aprobar') resta = 45;
-    if (escenas[nombre].abre) abrir();
+    abrirLuego();
+  }
+  function abrirLuego() {
+    clearTimeout(encadenada);
+    if (quieto.matches) abrir();
+    else encadenada = setTimeout(() => { if (enPortada) abrir(); }, 1500);
   }
 
   formulario.hidden = false;
@@ -85,10 +85,10 @@
   pastilla.addEventListener('click', (e) => {
     clearTimeout(espera);
     abrir();
-    // Con teclado, el foco pasa al primer botón del panel.
-    if (e.detail === 0) notch.querySelector('.panel:not([hidden]) :is([aria-pressed="true"], [data-responde])')?.focus();
+    // Con teclado, el foco pasa al primer control de lo que se abrió.
+    if (e.detail === 0) notch.querySelector('.panel:not([hidden]) :is([data-responde="no"], input), .barrita:not([hidden]) [aria-pressed="true"]')?.focus();
   });
-  // Como en la app: se abre tras 0,3 s con el cursor encima y se cierra al salir.
+  // Como en la app: se abre con el cursor encima y se cierra al salir.
   notch.addEventListener('pointerenter', (e) => {
     if (e.pointerType !== 'mouse') return;
     clearTimeout(espera);
@@ -96,66 +96,57 @@
   });
   notch.addEventListener('pointerleave', () => {
     clearTimeout(espera);
-    if (abierto && porCursor) espera = setTimeout(cerrar, 250);
+    if (abierto && porCursor && !notch.contains(document.activeElement)) espera = setTimeout(cerrar, 350);
   });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') cerrar(); });
   document.addEventListener('pointerdown', (e) => {
     if (abierto && !notch.contains(e.target) && !e.target.closest('.elegir')) cerrar();
   });
+  for (const boton of botones.children) boton.addEventListener('click', () => ponerPanel(boton.dataset.ir));
 
-  // ---- Aprobación
+  // ---- Permiso
 
   let resta = 45;
   let reloj = 0;
   const cuenta = notch.querySelector('.cuenta');
   function contar() {
     clearInterval(reloj);
-    cuenta.textContent = `0:${String(resta).padStart(2, '0')}`;
+    const pintar = () => { cuenta.textContent = `0:${String(Math.max(resta, 0)).padStart(2, '0')}`; };
+    pintar();
     reloj = setInterval(() => {
-      if (escena !== 'aprobar') return clearInterval(reloj);
+      if (escena !== 'permiso') return clearInterval(reloj);
       if (!abierto || document.hidden) return;
       resta -= 1;
-      cuenta.textContent = `0:${String(Math.max(resta, 0)).padStart(2, '0')}`;
+      pintar();
       if (resta <= 0) {
         clearInterval(reloj);
-        elegir('espera', 'Pasaron 45 segundos y no se aprobó nada. Claude Code te pregunta en la terminal.');
+        responder('espera', 'Pasaron 45 segundos y no se aprobó nada. Claude Code te pregunta en la terminal.');
       }
     }, 1000);
   }
+  function responder(nombre, texto) {
+    elegir(nombre, texto);
+    clearTimeout(encadenada);
+  }
   for (const boton of notch.querySelectorAll('[data-responde]')) {
     boton.addEventListener('click', () => {
-      const si = boton.dataset.responde === 'si';
-      elegir('trabaja', si ? 'Permitido. Claude Code sigue trabajando.' : 'Rechazado. Claude Code no ejecuta ese comando.');
-      if (si) {
-        encadenada = setTimeout(() => {
-          if (!enPortada) return;
-          elegir('cumplido');
-          formulario.elements.escena.value = 'termino';
-        }, 2600);
-      }
+      if (boton.dataset.responde === 'si') responder('trabaja', 'Permitido. Claude Code sigue trabajando y la luz vuelve a correr por el borde.');
+      else responder('trabaja', 'Rechazado. Claude Code no ejecuta ese comando.');
     });
   }
 
   // ---- Música
 
-  const versos = [[0, 'Se enciende un farol en la avenida'], [7, 'y el aire se pone a zumbar'], [14, 'Media ciudad cabe en un parpadeo'], [21, 'la otra mitad echa a volar'], [28, 'Néctar de neón, quédate un rato'], [35, 'que nadie nos viene a buscar']];
   const total = 200;
-  let segundo = 68;
+  let segundo = 72;
   let sonando = false;
   const panelMusica = notch.querySelector('[data-de="inicio"]');
   function pintarMusica() {
-    const verso = versos.findLast(([t]) => t <= segundo % 42)[1];
-    notch.classList.toggle('sonando', sonando);
-    panelMusica.querySelector('.avance i').style.width = `${(segundo / total) * 100}%`;
-    panelMusica.querySelector('.grande use').setAttribute('href', sonando ? '#pausa' : '#tocar');
-    const renglon = pastilla.querySelector('.renglon');
-    if (renglon) renglon.textContent = verso;
+    const parte = (segundo / total) * 100;
+    panelMusica.querySelector('.nivel i').style.width = `${parte}%`;
+    panelMusica.querySelector('[data-musica="tocar"] use').setAttribute('href', sonando ? '#i-pausa' : '#i-tocar');
+    if (escena === 'musica') pastilla.querySelector('.trazo').style.setProperty('--parte', parte);
   }
-  setInterval(() => {
-    if (!sonando || document.hidden) return;
-    segundo = (segundo + 1) % total;
-    pintarMusica();
-  }, 1000);
   for (const boton of notch.querySelectorAll('[data-musica]')) {
     boton.addEventListener('click', () => {
       if (boton.dataset.musica === 'tocar') sonando = !sonando;
@@ -165,34 +156,57 @@
     });
   }
 
-  // ---- Pestañas y bandeja
+  // ---- Notas y temporizador
 
-  for (const boton of notch.querySelectorAll('[data-ir]')) {
-    boton.addEventListener('click', () => {
-      ponerPanel(boton.dataset.ir);
-      notch.querySelector(`.panel:not([hidden]) [data-ir="${boton.dataset.ir}"]`).focus({ preventScroll: true });
-    });
+  const lista = notch.querySelector('.notas');
+  const tiempo = { queda: 878, dura: 900 };
+  const minutos = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  const filaTiempo = fila('Temporizador', '');
+  filaTiempo.insertAdjacentHTML('afterbegin', '<svg class="icono" aria-hidden="true"><use href="#i-crono"/></svg>');
+  lista.prepend(filaTiempo);
+  function fila(texto, lado) {
+    const li = document.createElement('li');
+    const b = document.createElement('b');
+    const s = document.createElement('span');
+    b.textContent = texto;
+    s.textContent = lado;
+    li.append(b, s);
+    return li;
   }
-  const estados = [...notch.querySelectorAll('[data-bandeja]')];
-  function ponerBandeja(estado) {
-    for (const e of estados) e.hidden = e.dataset.bandeja !== estado;
+  function pintarTiempo() {
+    filaTiempo.lastChild.textContent = minutos(tiempo.queda);
+    if (escena !== 'temporizador') return;
+    pastilla.querySelector('.queda-t').textContent = minutos(tiempo.queda);
+    pastilla.querySelector('.trazo').style.setProperty('--parte', (tiempo.queda / tiempo.dura) * 100);
   }
-  notch.querySelector('.vaciar').addEventListener('click', () => {
-    ponerBandeja('confirma');
-    notch.querySelector('[data-vaciar="no"]').focus({ preventScroll: true });
+  notch.querySelector('.escribe').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const campo = e.target.querySelector('input');
+    const texto = campo.value.trim();
+    if (!texto) return;
+    campo.value = '';
+    const pedido = texto.match(/^(?:temporizador|timer)\s+(?:de\s+)?(\d{1,3})\s*(?:min|minutos?|m)?$/i);
+    if (pedido && Number(pedido[1]) > 0) {
+      tiempo.dura = tiempo.queda = Number(pedido[1]) * 60;
+      mostrar('temporizador');
+      elegida = 'temporizador';
+      formulario.elements.escena.value = 'temporizador';
+      leyenda.textContent = 'Listo. Pulsa fuera del notch y mira el borde: se vacía con el tiempo.';
+    } else {
+      filaTiempo.after(fila(texto, 'ahora'));
+      leyenda.textContent = 'Anotado. En la app, tus notas se guardan solo en tu Mac.';
+    }
   });
-  for (const boton of notch.querySelectorAll('[data-vaciar]')) {
-    boton.addEventListener('click', () => {
-      ponerBandeja(boton.dataset.vaciar === 'si' ? 'vacia' : 'llena');
-      notch.querySelector('[data-de="bandeja"] [data-ir="bandeja"]').focus({ preventScroll: true });
-    });
-  }
 
-  // ---- El aviso cambia con la sección que estás leyendo
+  setInterval(() => {
+    if (document.hidden) return;
+    if (sonando) { segundo = (segundo + 1) % total; pintarMusica(); }
+    if (tiempo.queda > 0) { tiempo.queda -= 1; pintarTiempo(); }
+  }, 1000);
 
-  const tramos = [...document.querySelectorAll('[data-tramo]')];
-  const vigia = new IntersectionObserver(alCruzar, { rootMargin: '-45% 0px -54% 0px' });
-  function alCruzar(entradas) {
+  // ---- El notch acompaña la sección que estás leyendo
+
+  const vigia = new IntersectionObserver((entradas) => {
     for (const entrada of entradas) {
       if (!entrada.isIntersecting) continue;
       const tramo = entrada.target.dataset.tramo;
@@ -202,17 +216,28 @@
       if (abierto && notch.contains(document.activeElement)) continue;
       cerrar();
       mostrar(enPortada ? elegida : tramo);
-      if (enPortada && escenas[elegida].abre) abrir();
+      if (enPortada) abrirLuego();
     }
-  }
-  tramos.forEach((t) => vigia.observe(t));
+  }, { rootMargin: '-45% 0px -54% 0px' });
+  document.querySelectorAll('[data-tramo]').forEach((t) => vigia.observe(t));
 
-  // ---- Arranque: se ve el aviso cerrado y enseguida se abre
+  // Las luces de la lista se mueven un momento, al aparecer y al pasar el cursor.
+  const luces = [...document.querySelectorAll('.luces .notch')];
+  const revivir = (n) => { n.classList.remove('en-vivo'); void n.offsetWidth; n.classList.add('en-vivo'); };
+  const alVer = new IntersectionObserver((entradas) => {
+    for (const e of entradas) if (e.isIntersecting) revivir(e.target);
+  }, { threshold: 1 });
+  luces.forEach((n) => { alVer.observe(n); n.closest('li').addEventListener('pointerenter', () => revivir(n)); });
+  notch.classList.add('en-vivo');
+
+  // Las medidas cambian con el ancho: el borde se vuelve a trazar.
+  matchMedia('(max-width: 760px)').addEventListener('change', () => { window.KintiNotch.pintarFijos(); mostrar(escena); });
+
+  // ---- Arranque
 
   formulario.elements.escena.value = elegida;
   ponerPanel('');
   mostrar(elegida);
   leyenda.textContent = escenas[elegida].texto;
-  if (quieto.matches) abrir();
-  else encadenada = setTimeout(() => { if (enPortada && escena === 'aprobar') abrir(); }, 1700);
+  abrirLuego();
 })();

@@ -6,7 +6,7 @@
 
 **Tus agentes trabajan. Tu notch te avisa.**
 
-App gratuita y de código abierto para Mac. Muestra en el notch cuándo Claude Code te necesita,<br>cuándo él o Codex terminan y cuánto llevas usado de tu plan.
+App gratuita y de código abierto que usa el notch de tu Mac para decirte cuándo un agente de código te espera. Y tiene a mano tu música, tu próxima reunión, tus notas y tus archivos.
 
 <a href="https://github.com/lucsducks/kinti/releases/latest"><img src="docs/img/readme/descargar.svg" width="252" height="52" alt="Descargar para Mac"></a>
 
@@ -16,12 +16,12 @@ App gratuita y de código abierto para Mac. Muestra en el notch cuándo Claude C
 
 <p>
 <a href="https://lucsducks.github.io/kinti/"><picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/img/readme/portada-oscura.webp">
-  <img src="docs/img/readme/portada-clara.webp" width="900" alt="Ilustración: el notch abierto muestra que Claude pide permiso para ejecutar un comando, con los botones Permitir y Rechazar">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/app/agentes.webp">
+  <img src="docs/img/app/agentes-claro.webp" width="760" alt="El notch abierto en Agentes: tienda-web te espera, app-notas trabaja y wt-registro terminó. Debajo, los límites de Codex y Claude, y los botones de las secciones">
 </picture></a>
 </p>
 
-<sub>Las imágenes de esta página son ilustraciones con datos inventados, no capturas de la app.</sub>
+<sub>Las imágenes son de la app, con datos inventados.</sub>
 
 </div>
 
@@ -29,62 +29,67 @@ App gratuita y de código abierto para Mac. Muestra en el notch cuándo Claude C
 [Boring Notch](https://github.com/TheBoredTeam/boring.notch), de TheBoredTeam. No es un proyecto
 oficial suyo ni tiene su respaldo.
 
-## Tus agentes, en el notch
+## Una luz en el borde
 
-<img src="docs/img/readme/agentes.webp" width="900" alt="Ilustración de cuatro momentos: el agente trabaja y el notch no cambia; te espera, te pide permiso o termina, y baja una línea que lo dice con el nombre del proyecto">
+Con el notch cerrado ves una sola cosa, la más urgente. Si usas Reducir movimiento o bajo consumo,
+o te queda poca batería, la luz se queda quieta.
 
-| | Avisa que necesita permiso | Avisa que terminó | Permitir o rechazar en el notch | Límites del plan |
-| --- | :---: | :---: | :---: | :---: |
-| **Claude Code** | Sí | Sí | Sí | Sí, con CodexBar |
-| **Codex** | No | Sí | No | Sí, con CodexBar |
+<img src="docs/img/readme/luces.webp" width="900" alt="Seis estados del notch cerrado: borde naranja si un agente te espera, línea blanca si se acerca una reunión, borde celeste con un temporizador, un trazo que corre si un agente trabaja, una línea de color con la música y el título al cambiar de canción">
 
-- **Un aviso breve.** Baja una línea unos segundos y se recoge. La pestaña **Agentes** reúne a
-  todos con su proyecto y su estado. Codex solo informa cuando termina.
-- **Nada se aprueba solo.** Si no respondes en 45 segundos, Claude Code te pregunta en la terminal
-  como siempre.
-- **Límites del plan.** Se leen de [CodexBar](https://github.com/steipete/CodexBar), una app libre
-  aparte. El notch avisa desde el 80 %, y puedes cambiar ese número.
-- **GitHub.** También avisa cuando tus pull requests abiertas pasan las pruebas, fallan o reciben un
-  pedido de cambios.
+## Una sola cosa por sección
 
-Cada módulo se instala y se quita con un clic en **Ajustes → Catálogo**. La
-[guía de módulos](Configuration/agent-feed/README.md) explica qué cambia cada uno en tu Mac.
+Abres el notch y los botones están siempre debajo.
 
-## Y el resto de tu día
+- **Agentes.** Haz clic en uno y vuelves a la app donde corre. En Terminal, iTerm2 y Orca se abre
+  también su pestaña.
+- **Notas y temporizadores.** Pulsa <kbd>⌃⌥⌘N</kbd> en cualquier app y escribe. «Alarma a las 3 pm» o
+  «temporizador 10 min» los pone en marcha.
+- **Inicio.** Tu música en grande. Mientras suena, un video en el navegador no reemplaza a Spotify ni
+  a Música.
+- **Hoy.** Tu próxima reunión, con el botón para unirte. Aparece al encender el calendario.
+- **Bandeja.** Archivos a mano y AirDrop. Si quieres, también tus capturas nuevas.
 
-<img src="docs/img/readme/dia.webp" width="900" alt="Ilustración: el notch abierto con una canción, tres agentes con su estado y la agenda del día">
+| Notas | Inicio |
+| --- | --- |
+| <img src="docs/img/app/notas.webp" width="430" alt="Sección Notas: «alarma a las 3:30 pm» se reconoce como una alarma"> | <img src="docs/img/app/musica.webp" width="430" alt="Sección Inicio: una canción con su carátula y controles, y una línea con lo pendiente"> |
+| **Hoy** | **Bandeja** |
+| <img src="docs/img/app/hoy.webp" width="430" alt="Sección Hoy: la próxima reunión con el botón Unirme"> | <img src="docs/img/app/bandeja.webp" width="430" alt="Sección Bandeja: dos capturas y el botón de AirDrop"> |
 
-**Listo al instalar**
+En **Ajustes → Qué mostrar** eliges todo lo que aparece. Los agentes, el calendario, las capturas, el
+historial del portapapeles y el botón del micrófono vienen apagados.
 
-- **Música**: carátula, avance y controles de lo que suena.
-- **Bandeja**: arrastra archivos al notch, tenlos a mano y envíalos por AirDrop.
-- **Batería**: el nivel, y un aviso al conectar o desconectar el cargador.
-- **Barra de menús**: el notch se aparta de los íconos que taparía. Solo en macOS 27 y con permiso
-  de accesibilidad.
+## Tus agentes
 
-**Lo activas en Ajustes**
+Instala el módulo de cada uno en **Ajustes → Catálogo**. Se quita igual, con un clic.
 
-- **Letra** de la canción, con el notch abierto o cerrado.
-- **Calendario y recordatorios** del día.
-- **Estado del sistema**: uso de CPU y memoria.
-- **Notificaciones** de las apps que elijas.
-- **Volumen y brillo**: indicadores propios en lugar de los de macOS.
-- **Espejo**: tu cámara, para una mirada rápida.
+| | Agentes |
+| --- | --- |
+| **Probados con el agente real** | Claude Code, Codex, OpenCode, Pi, Hermes y Qwen Code |
+| **Con módulo, todavía sin probar** | Gemini CLI, GitHub Copilot CLI, Grok, Droid, Kiro, Grok Build (antes Cursor), Antigravity y Amp |
 
-<img src="docs/img/readme/bandeja.webp" width="900" alt="Ilustración: la bandeja abierta con tres archivos y un espacio para enviarlos por AirDrop">
+- **No todos informan lo mismo**, y parte de los avisos se probó solo con eventos simulados o sigue
+  sin probar. La [guía de módulos](Configuration/agent-feed/README.md) lo detalla.
+- **Límites del plan.** Se leen de [CodexBar](https://github.com/steipete/CodexBar), una app gratuita
+  aparte. Hay que instalarla y [pegar un comando una vez](Configuration/agent-feed/README.md#límites-del-plan).
+- **Permisos de Claude Code.** Puedes permitir o rechazar desde el notch. Si no respondes en 45
+  segundos, te pregunta en la terminal. Nada se aprueba solo.
 
 ## Privacidad
 
-Kinti no pide cuenta, no tiene servidores propios y no incluye analítica. De tus agentes solo
-guarda, en tu Mac, la herramienta, el nombre de la carpeta del proyecto, el estado, los porcentajes
-y, si usas las aprobaciones, la acción que se te consulta, que se borra al terminar.
+Kinti no pide cuenta, no tiene servidores propios y no incluye analítica. De tus agentes guarda, en
+tu Mac, el nombre, el estado, los porcentajes, la carpeta del proyecto y la app y pestaña donde
+corren. Si apruebas desde el notch, también la acción que se te consulta, que se borra al terminar.
+Tus notas y el historial del portapapeles no salen de tu Mac.
 
 | Sale a internet | Hacia | Cuándo |
 | --- | --- | --- |
 | Consulta de versiones nuevas | GitHub | Una vez al día. Se puede apagar |
 | Título y artista de la canción | lrclib.net | Solo si activas la letra |
-| Pedido de la carátula y, con Apple Music, artista y álbum si falta | Tu servicio de música o la búsqueda de iTunes | Solo si conectas Apple Music, Spotify o YouTube Music |
+| Pedido de la carátula y, con la app Música, artista y álbum si falta | Tu servicio de música o la búsqueda de iTunes | Si Kinti controla tu app de música directamente |
 | Consulta de tus pull requests | GitHub | Solo si instalas ese módulo |
+
+macOS pide permisos solo si hacen falta: el calendario, controlar Terminal o tu app de música, la
+carpeta de tus capturas, leer lo que copias y accesibilidad para las notificaciones de otras apps.
 
 ## Instalar por primera vez
 
@@ -120,12 +125,15 @@ con **Buscar actualizaciones…**, en el menú de la barra. En **Ajustes → Ace
 Cada actualización lleva una firma propia de Kinti. Si el archivo fue alterado, la app lo
 rechaza y se queda en la versión que tenías.
 
+Si usas agentes, después de actualizar pulsa **Actualizar** en sus módulos, en
+**Ajustes → Catálogo**.
+
 ## Preguntas frecuentes
 
 <details>
 <summary><b>¿Me sirve si no uso agentes de código?</b></summary>
 <br>
-Sí. La música y la bandeja funcionan sin instalar nada más, y puedes activar el calendario, la letra o el estado del sistema.
+Sí. La música, la bandeja, las notas y los temporizadores funcionan sin instalar nada más.
 </details>
 
 <details>
@@ -155,7 +163,7 @@ Configuration/install-local.sh
 ```
 
 Para publicar versiones, mira la [guía de releases](Configuration/RELEASING.md). La web vive en
-[`docs/`](docs), sin compilación. Las ilustraciones salen de
+[`docs/`](docs), sin compilación. La imagen para compartir y la de las luces salen de
 [`Configuration/ilustraciones`](Configuration/ilustraciones/index.html).
 
 ### Traer mejoras del original
@@ -173,10 +181,12 @@ Se compila y se prueba en esa rama antes de unirla a `main`. Los nombres interno
 
 ## Créditos y licencia
 
-Kinti existe gracias a [Boring Notch](https://github.com/TheBoredTeam/boring.notch) y a
-quienes lo crearon. Las bibliotecas de terceros están en
-[THIRD_PARTY_LICENSES](THIRD_PARTY_LICENSES). La web usa la letra Alegreya Sans, con
-[licencia SIL OFL](docs/fuentes/OFL.txt).
+Kinti existe gracias a [Boring Notch](https://github.com/TheBoredTeam/boring.notch) y a quienes lo
+crearon. Gracias también a Ramez Amr Ibrahim, por la batería de los audífonos, y a Pratyush038, por
+el historial del portapapeles, ambos de esa comunidad.
+
+Las bibliotecas de terceros están en [THIRD_PARTY_LICENSES](THIRD_PARTY_LICENSES). La web usa la
+letra Alegreya Sans, con [licencia SIL OFL](docs/fuentes/OFL.txt).
 
 Se distribuye con la licencia [GPL-3.0](LICENSE). Quien recibe la app tiene derecho a recibir
 su código: está en [github.com/lucsducks/kinti](https://github.com/lucsducks/kinti), y cada

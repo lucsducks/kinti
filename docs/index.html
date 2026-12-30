@@ -4,18 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kinti: tus agentes de código, en el notch de tu Mac</title>
-<meta name="description" content="App gratuita y de código abierto para Mac. Te avisa en el notch cuando Claude Code te necesita o termina, cuando Codex termina y cuánto llevas usado de tu plan.">
+<meta name="description" content="App gratuita y de código abierto para Mac. Usa el notch para avisarte cuándo un agente de código te espera, y para tener a mano tu música, tu próxima reunión, tus notas y tus archivos.">
 <link rel="canonical" href="https://lucsducks.github.io/kinti/">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="es_PE">
 <meta property="og:site_name" content="Kinti">
 <meta property="og:title" content="Tus agentes trabajan. Tu notch te avisa.">
-<meta property="og:description" content="Kinti muestra en el notch de tu Mac cuándo Claude Code o Codex te necesitan. Gratuita y de código abierto.">
+<meta property="og:description" content="Agentes de código, música, reuniones, notas y archivos en el notch de tu Mac. Gratis y de código abierto.">
 <meta property="og:url" content="https://lucsducks.github.io/kinti/">
 <meta property="og:image" content="https://lucsducks.github.io/kinti/img/compartir.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="El colibrí de Kinti junto a un notch que muestra una solicitud de permiso de Claude Code.">
+<meta property="og:image:alt" content="El colibrí de Kinti junto al notch abierto, con tres agentes y uno que espera respuesta.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#f0f3fc" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0b0232" media="(prefers-color-scheme: dark)">
@@ -24,7 +24,7 @@
 <link rel="preload" href="fuentes/alegreya-sans-800.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="notch/notch.css">
 <link rel="stylesheet" href="estilos.css">
-<noscript><style>.pantalla, .escenario, .escenario + figcaption { display: none; }</style></noscript>
+<noscript><style>.pantalla { display: none; }</style></noscript>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -35,7 +35,7 @@
 <header class="barra">
   <nav aria-label="Principal">
     <a class="marca" href="#contenido"><img src="img/kinti-256.webp" width="24" height="24" alt="Kinti"><span aria-hidden="true">Kinti</span></a>
-    <a class="extra" href="#funciones">Funciones</a>
+    <a class="extra" href="#agentes">Funciones</a>
     <a class="extra" href="#privacidad">Privacidad</a>
   </nav>
   <nav aria-label="Secundaria">
@@ -47,93 +47,123 @@
 
 <main id="contenido">
 <section class="portada" data-tramo="portada">
-  <div class="soporte"><div id="notch" class="notch" data-abierto="no" role="group" aria-label="Demostración del notch"></div></div>
+  <div class="soporte"><div id="notch" class="notch" data-abierto="no" data-escena="nada" role="group" aria-label="Demostración del notch"></div></div>
   <form class="elegir" hidden>
-    <fieldset><legend class="solo-lector">Elige qué muestra el notch de arriba</legend><div class="opciones"></div></fieldset>
-    <output aria-live="polite">Pruébalo: responde desde el notch de arriba.</output>
+    <fieldset><legend class="solo-lector">Elige qué pasa en el notch de arriba</legend><div class="opciones"></div></fieldset>
+    <output aria-live="polite"></output>
   </form>
   <div class="lema">
     <div>
       <h1><span>Tus agentes trabajan. </span><span>Tu notch te avisa.</span></h1>
-      <p class="bajada">Kinti es una app para Mac que muestra en el notch cuándo Claude Code te necesita, cuándo él o Codex terminan y cuánto llevas usado de tu plan. También lleva tu música, tu agenda y tus archivos.</p>
-      <a class="boton" href="https://github.com/lucsducks/kinti/releases/latest"><svg class="icono" aria-hidden="true"><use href="#bajar"/></svg>Descargar para Mac</a>
-      <p class="condicion"><strong>Requiere macOS 14 o posterior</strong>, en Apple silicon o Intel. Funciona con o sin notch.<span>Gratis y de código abierto.</span></p>
+      <p class="bajada">Kinti usa el notch de tu Mac para decirte cuándo un agente de código te espera. Y tiene a mano tu música, tu próxima reunión, tus notas y tus archivos.</p>
+      <a class="boton" href="https://github.com/lucsducks/kinti/releases/latest"><svg class="icono" aria-hidden="true"><use href="#bajar"/></svg>Descargar gratis para Mac</a>
+      <p class="condicion"><strong>Gratis y de código abierto.</strong> Requiere macOS 14 o posterior, en Apple silicon o Intel, con o sin notch. <a href="#instalar">La primera vez hay que autorizarla</a>.</p>
     </div>
     <img src="img/ave.webp" width="724" height="676" alt="">
   </div>
 </section>
 
-<section class="tramo" id="agentes" data-tramo="espera" aria-labelledby="t-agentes">
-  <h2 id="t-agentes">Deja la terminal. Kinti te llama.</h2>
-  <p class="entrada">Pides algo a tu agente y te vas a otra ventana. Esto es lo que ves arriba mientras tanto.</p>
-  <ol class="jornada">
-    <li><div><h3>Trabaja, y no te distrae</h3><p>Mientras el agente avanza, el notch cerrado sigue como siempre. Si lo abres, ves en qué está cada uno.</p></div><div class="pantalla" style="--n:0" role="img" aria-label="Notch cerrado, sin avisos"><div class="notch" data-cerrado="trabaja" aria-hidden="true"></div></div></li>
-    <li><div><h3>Se detiene porque te necesita</h3><p>Baja una línea con el agente y la carpeta del proyecto. A los pocos segundos se recoge y queda solo el reloj de arena.</p></div><div class="pantalla" style="--n:1" role="img" aria-label="Notch con el aviso: Claude te espera en tienda-web"><div class="notch" data-cerrado="espera" data-linea="si" aria-hidden="true"></div></div></li>
-    <li><div><h3>Te pide permiso ahí mismo</h3><p>Lees el comando y pulsas Permitir o Rechazar. Si no respondes en 45 segundos, Claude Code te pregunta en la terminal. Nada se aprueba solo.</p></div><div class="pantalla" style="--n:2" role="img" aria-label="Notch con el aviso: Claude pide permiso en tienda-web"><div class="notch" data-cerrado="aprobar" data-linea="si" aria-hidden="true"></div></div></li>
-    <li><div><h3>Termina</h3><p>Otra línea breve y una marca verde, que a los 90 segundos se va sola.</p></div><div class="pantalla" style="--n:3" role="img" aria-label="Notch con el aviso: Codex terminó en mi-blog"><div class="notch" data-cerrado="termino" data-linea="si" aria-hidden="true"></div></div></li>
-  </ol>
-  <div class="cuadro"><table>
-    <caption class="solo-lector">Qué puede hacer Kinti con cada agente</caption>
-    <thead><tr><td></td><th scope="col">Avisa que necesita permiso</th><th scope="col">Avisa que terminó</th><th scope="col">Permitir o rechazar en el notch</th><th scope="col">Límites del plan</th></tr></thead>
-    <tbody><tr><th scope="row">Claude Code</th><td data-t="Avisa que necesita permiso">Sí</td><td data-t="Avisa que terminó">Sí</td><td data-t="Permitir o rechazar en el notch">Sí</td><td data-t="Límites del plan">Sí, con CodexBar</td></tr><tr><th scope="row">Codex</th><td data-t="Avisa que necesita permiso">No</td><td data-t="Avisa que terminó">Sí</td><td data-t="Permitir o rechazar en el notch">No</td><td data-t="Límites del plan">Sí, con CodexBar</td></tr></tbody>
-  </table></div>
-  <p class="nota">La pestaña Agentes reúne a todos con su proyecto y su estado. Codex solo informa cuando termina, así que no aparece mientras trabaja. Los límites de sesión y semanales se leen de <a href="https://github.com/steipete/CodexBar">CodexBar</a>, una app libre aparte. El notch avisa desde el 80 %, y puedes cambiar ese número. Si usas GitHub, Kinti también avisa cuando tus pull requests pasan las pruebas, fallan o reciben un pedido de cambios.</p>
-</section>
-
-<section class="tramo" id="funciones" data-tramo="musica" aria-labelledby="t-funciones">
-  <h2 id="t-funciones">El resto del día también cabe</h2>
-  <figure>
-    <div class="escenario" role="img" aria-label="Notch abierto con una canción, tres agentes y su límite más alto, y la agenda del día"><div class="notch" data-panel-fijo="inicio" aria-hidden="true"></div></div>
-    <figcaption>Ilustración hecha para esta web, con datos inventados. Los agentes y el calendario aparecen cuando los activas.</figcaption>
-  </figure>
-  <div class="grupos">
-    <div class="grupo"><div><h3>Listo al instalar</h3><p>Funciona desde el primer día.</p></div><dl>
-      <div><dt>Música</dt><dd>Carátula, avance y controles de lo que suena. También puedes conectar Apple Music, Spotify o YouTube Music (con Pear Desktop).</dd></div>
-      <div><dt>Bandeja</dt><dd>Arrastra un archivo al notch, tenlo a mano y suéltalo donde lo necesites, o envíalo por AirDrop. Vaciarla no borra tus originales.</dd></div>
-      <div><dt>Batería</dt><dd>El nivel, y un aviso cuando conectas o desconectas el cargador.</dd></div>
-      <div><dt>Barra de menús</dt><dd>Se aparta de los íconos que taparía junto al notch.<small>Solo en macOS 27, con permiso de accesibilidad.</small></dd></div>
-    </dl></div>
-    <div class="grupo"><div><h3>Lo activas en Ajustes</h3><p>Viene apagado hasta que tú lo decidas.</p></div><dl>
-      <div><dt>Letra</dt><dd>La línea que suena, también con el notch cerrado.<small>Ajustes, Multimedia</small></dd></div>
-      <div><dt>Calendario</dt><dd>Tus eventos y recordatorios del día.<small>Ajustes, Calendario</small></dd></div>
-      <div><dt>Estado del sistema</dt><dd>Una pestaña con el uso de CPU y memoria.<small>Ajustes, Estado del sistema</small></dd></div>
-      <div><dt>Notificaciones</dt><dd>Los avisos de las apps que elijas, en el notch. Pide permiso de accesibilidad.<small>Ajustes, Notificaciones</small></dd></div>
-      <div><dt>Volumen y brillo</dt><dd>Indicadores propios en lugar de los de macOS.<small>Ajustes, OSD</small></dd></div>
-      <div><dt>Espejo</dt><dd>Tu cámara, para una mirada rápida antes de una llamada.<small>Ajustes, Espejo</small></dd></div>
-    </dl></div>
-    <div class="grupo"><div><h3>Lo agregas del Catálogo</h3><p>Un clic en Ajustes, Catálogo. Otro clic lo quita.</p></div><dl>
-      <div><dt>Claude Code</dt><dd>Avisos cuando necesita permiso y cuando termina.</dd></div>
-      <div><dt>Aprobaciones</dt><dd>Permitir o rechazar lo que pide Claude Code, desde el notch.</dd></div>
-      <div><dt>Codex</dt><dd>Avisos cuando termina un turno.</dd></div>
-      <div><dt>Límites del plan</dt><dd>Uso de sesión y semana de Claude y Codex.<small>Necesita CodexBar con tu sesión iniciada.</small></dd></div>
-      <div><dt>GitHub</dt><dd>Estado de tus pull requests abiertas.<small>Necesita la herramienta gh con tu sesión iniciada.</small></dd></div>
-    </dl></div>
-  </div>
-</section>
-
-<section class="privado" id="privacidad" data-tramo="trabaja" aria-labelledby="t-privacidad"><div class="tramo">
-  <h2 id="t-privacidad">Qué se queda en tu Mac y qué sale</h2>
-  <p class="entrada">Kinti no pide cuenta, no tiene servidores propios y no incluye analítica. El código está publicado, así que puedes comprobarlo.</p>
-  <h3>Se queda en tu Mac</h3>
-  <ul class="queda">
-    <li>Lo que Kinti sabe de tus agentes: qué herramienta es, el nombre de la carpeta del proyecto (o del repositorio, con GitHub), su estado y los porcentajes de uso. No guarda tus prompts, las respuestas ni tus credenciales.</li>
-    <li>Si usas las aprobaciones, también la acción que se te consulta, recortada a 80 caracteres. Se borra al responder o al vencer el plazo.</li>
-    <li>Tu calendario, tus recordatorios, la imagen de la cámara y los archivos de la bandeja. Un archivo solo sale si tú lo compartes.</li>
+<section class="tramo" id="luces" data-tramo="nada" aria-labelledby="t-luces">
+  <h2 id="t-luces">Una luz en el borde te lo dice</h2>
+  <p class="entrada">Con el notch cerrado ves una sola cosa: la más urgente.</p>
+  <ul class="luces">
+    <li><div class="pantalla" style="--n:0" role="img" aria-label="Notch cerrado con todo el borde en naranja"><div class="notch" data-cerrado="espera" aria-hidden="true"></div></div><div><h3>Un agente te espera</h3><p>El borde late en naranja y el número dice cuántos son.</p></div></li>
+    <li><div class="pantalla" style="--n:1" role="img" aria-label="Notch cerrado con media línea blanca y el texto 5 min"><div class="notch" data-cerrado="reunion" aria-hidden="true"></div></div><div><h3>Se acerca una reunión</h3><p>La línea se cierra durante los últimos 10 minutos. Necesita tu calendario y una reunión con enlace.</p></div></li>
+    <li><div class="pantalla" style="--n:2" role="img" aria-label="Notch cerrado con el borde celeste y el tiempo que queda"><div class="notch" data-cerrado="temporizador" aria-hidden="true"></div></div><div><h3>Corre un temporizador</h3><p>El borde se vacía con el tiempo que queda.</p></div></li>
+    <li><div class="pantalla" style="--n:3" role="img" aria-label="Notch cerrado con un trazo blanco que recorre el borde"><div class="notch" data-cerrado="trabaja" aria-hidden="true"></div></div><div><h3>Un agente trabaja</h3><p>Una luz recorre el borde. A la derecha, cuánto lleva.</p></div></li>
+    <li><div class="pantalla" style="--n:4" role="img" aria-label="Notch cerrado con una carátula y una línea de color que avanza"><div class="notch" data-cerrado="musica" aria-hidden="true"></div></div><div><h3>Suena tu música</h3><p>La línea avanza con la canción, con los colores de la carátula.</p></div></li>
   </ul>
-  <h3>Sale a internet</h3>
-  <div class="cuadro" style="margin-top:8px"><table>
+  <p class="nota">Si usas Reducir movimiento o bajo consumo, o te queda poca batería, la luz se queda quieta.</p>
+</section>
+
+<section class="tramo bloque" id="agentes" data-tramo="espera" aria-labelledby="t-agentes">
+  <div><h2 id="t-agentes">Vuelve a tu agente con un clic</h2>
+  <p class="entrada">Ves quién te espera, quién trabaja y quién terminó. Haz clic en uno y vuelves a la app donde corre.</p></div>
+  <img class="captura" src="img/app/agentes.webp" width="1200" height="488" loading="lazy" alt="Sección Agentes: tienda-web te espera, app-notas trabaja hace 4 minutos y wt-registro terminó. Debajo, los límites: Codex 72 % y Claude 64 %">
+  <dl class="datos">
+    <div><dt>A la pestaña exacta</dt><dd>En Terminal, iTerm2 y Orca. Las demás apps pasan al frente, sin elegir la pestaña.</dd></div>
+    <div><dt>Los límites de tu plan</dt><dd>Se leen de <a href="https://github.com/steipete/CodexBar">CodexBar</a>, una app gratuita aparte. Tienes que instalarla y pegar un comando una vez.</dd></div>
+    <div><dt>Permitir o rechazar</dt><dd>Respondes a Claude Code desde el notch. Si pasan 45 segundos, te pregunta en la terminal. Nada se aprueba solo.</dd></div>
+  </dl>
+  <details class="mas"><summary>Con qué agentes funciona</summary>
+    <p>Cada agente se conecta con un módulo que instalas en Ajustes → Catálogo.</p>
+    <p><strong>Probados con el agente real:</strong> Claude Code, Codex, OpenCode, Pi, Hermes y Qwen Code. En Claude Code y Codex, parte de los avisos se probó con eventos simulados. En los otros cuatro falta probar la espera y el fallo.</p>
+    <p><strong>Con módulo, todavía sin probar con el agente real:</strong> Gemini CLI, GitHub Copilot CLI, Grok, Droid, Kiro, Grok Build (antes Cursor), Antigravity y Amp. Los tres últimos no informan cuándo te esperan.</p>
+    <p>También hay un módulo de GitHub, que avisa cómo van tus pull requests abiertas. <a href="https://github.com/lucsducks/kinti/blob/main/Configuration/agent-feed/README.md">La guía de módulos</a> dice qué informa cada uno.</p>
+  </details>
+</section>
+
+<section class="tramo bloque" id="notas" data-tramo="temporizador" aria-labelledby="t-notas">
+  <div><h2 id="t-notas">Anótalo sin salir de donde estás</h2>
+  <p class="entrada">Pulsa <kbd>⌃⌥⌘N</kbd> en cualquier app, escribe y pulsa Enter. Si escribes «alarma a las 3 pm» o «temporizador 10 min», Kinti lo pone en marcha.</p></div>
+  <img class="captura" src="img/app/notas.webp" width="1200" height="488" loading="lazy" alt="Sección Notas: al escribir «alarma a las 3:30 pm», Kinti la reconoce y muestra Alarma, 3:30 p. m. Debajo, tres notas">
+  <p class="nota">Las notas se guardan solo en tu Mac. Si estaba dormida a la hora de la alarma, te avisa al despertar.</p>
+</section>
+
+<section class="tramo bloque" id="musica" data-tramo="musica" aria-labelledby="t-musica">
+  <div><h2 id="t-musica">Tu música no pierde su lugar</h2>
+  <p class="entrada">Mientras suena, un video en el navegador no reemplaza a Spotify ni a Música, y los botones siguen actuando sobre tu canción.</p></div>
+  <img class="captura" src="img/app/musica.webp" width="1200" height="488" loading="lazy" alt="Sección Inicio: la canción Vuelo corto con su carátula, controles y avance. Debajo, tienda-web te espera y la próxima reunión">
+  <p class="nota">Para eso macOS puede pedirte permiso para controlar tu app de música. En Ajustes → Multimedia lo apagas o eliges apps que Kinti ignora.</p>
+</section>
+
+<div class="tramo par" data-tramo="reunion">
+  <section id="hoy" aria-labelledby="t-hoy"><h2 id="t-hoy">Entra a tu reunión</h2>
+    <img class="captura" src="img/app/hoy.webp" width="1200" height="488" loading="lazy" alt="Sección Hoy: Reunión de equipo a las 4:07 p. m., con el botón Unirme, y Revisar propuesta a las 5:37 p. m.">
+    <p>Tu próxima reunión, con el botón para unirte. Aparece cuando enciendes el calendario.</p></section>
+  <section id="bandeja" aria-labelledby="t-bandeja"><h2 id="t-bandeja">Deja archivos a mano</h2>
+    <img class="captura" src="img/app/bandeja.webp" width="1200" height="488" loading="lazy" alt="Sección Bandeja: dos capturas de pantalla y el botón de AirDrop">
+    <p>Arrástralos al notch, sácalos donde los necesites o envíalos por AirDrop. También puede recibir tus capturas nuevas.</p></section>
+</div>
+
+<section class="tramo" id="mostrar" data-tramo="nada" aria-labelledby="t-mostrar">
+  <h2 id="t-mostrar">Tú decides qué mostrar</h2>
+  <p class="entrada">Todo se enciende y se apaga en una sola página: Ajustes → Qué mostrar. Así viene al instalar.</p>
+  <div class="llaves">
+    <div><h3>Encendido</h3><ul>
+      <li><span class="llave si" aria-hidden="true"></span><span>Música y canciones nuevas</span></li>
+      <li><span class="llave si" aria-hidden="true"></span><span>Bandeja</span></li>
+      <li><span class="llave si" aria-hidden="true"></span><span>Notas rápidas</span></li>
+      <li><span class="llave si" aria-hidden="true"></span><span>Temporizadores y alarmas</span></li>
+      <li><span class="llave si" aria-hidden="true"></span><span>Aviso de reunión<small>Necesita acceso al Calendario</small></span></li>
+      <li><span class="llave si" aria-hidden="true"></span><span>Avisos de carga</span></li>
+      <li><span class="llave si" aria-hidden="true"></span><span>Batería de los audífonos<small>Un momento, al conectarlos</small></span></li>
+    </ul></div>
+    <div><h3>Apagado hasta que tú quieras</h3><ul>
+      <li><span class="llave" aria-hidden="true"></span><span>Agentes y límites<small>Se enciende al instalar un módulo del Catálogo</small></span></li>
+      <li><span class="llave" aria-hidden="true"></span><span>Calendario</span></li>
+      <li><span class="llave" aria-hidden="true"></span><span>Capturas nuevas en la Bandeja<small>El archivo original no se mueve ni se borra</small></span></li>
+      <li><span class="llave" aria-hidden="true"></span><span>Historial del portapapeles<small>Solo texto. Al apagarlo, se borra</small></span></li>
+      <li><span class="llave" aria-hidden="true"></span><span>Botón del micrófono<small>Lo silencia en todas las apps</small></span></li>
+      <li><span class="llave" aria-hidden="true"></span><span>Notificaciones de las apps que elijas</span></li>
+      <li><span class="llave" aria-hidden="true"></span><span>Batería de la Mac y estado del sistema</span></li>
+    </ul></div>
+  </div>
+  <p class="nota">En otras páginas de Ajustes puedes activar la letra de las canciones, los indicadores de volumen y brillo, y que la Mac siga despierta mientras un agente trabaja.</p>
+</section>
+
+<section class="privado" id="privacidad" data-tramo="nada" aria-labelledby="t-privacidad"><div class="tramo">
+  <h2 id="t-privacidad">Lo tuyo se queda en tu Mac</h2>
+  <p class="entrada">Kinti no pide cuenta, no tiene servidores propios y no incluye analítica. El código está publicado, así que puedes comprobarlo.</p>
+  <ul class="queda">
+    <li><strong>De tus agentes</strong> guarda el nombre, el estado, la carpeta del proyecto y la app y pestaña donde corren. Nunca tus prompts, las respuestas ni tus credenciales.</li>
+    <li><strong>Si apruebas desde el notch</strong>, también la acción que se te consulta. Se borra al responder o al vencer el plazo.</li>
+    <li><strong>Tus notas, tu calendario, tus archivos y lo que copias</strong> no salen, salvo que tú los compartas. El historial del portapapeles omite los gestores de contraseñas más conocidos.</li>
+  </ul>
+  <details class="mas"><summary>Qué sale a internet y cuándo</summary>
+  <div class="cuadro"><table>
     <caption class="solo-lector">Conexiones a internet de Kinti</caption>
     <thead><tr><td></td><th scope="col">Qué sale</th><th scope="col">Hacia dónde</th><th scope="col">Cuándo</th></tr></thead>
     <tbody>
-    <tr><th scope="row">Actualizaciones</th><td data-t="Qué sale">La consulta de la última versión</td><td data-t="Hacia dónde">GitHub</td><td data-t="Cuándo">Una vez al día. Se apaga en Ajustes, Acerca de</td></tr>
+    <tr><th scope="row">Actualizaciones</th><td data-t="Qué sale">La consulta de la última versión</td><td data-t="Hacia dónde">GitHub</td><td data-t="Cuándo">Una vez al día. Se apaga en Ajustes → Acerca de</td></tr>
     <tr><th scope="row">Letra</th><td data-t="Qué sale">Título y artista de la canción</td><td data-t="Hacia dónde">lrclib.net</td><td data-t="Cuándo">Solo si activas la letra</td></tr>
-    <tr><th scope="row">Carátula</th><td data-t="Qué sale">El pedido de la imagen y, con Apple Music, el artista y el álbum si falta la carátula</td><td data-t="Hacia dónde">Tu servicio de música, o la búsqueda de iTunes</td><td data-t="Cuándo">Solo si conectas Apple Music, Spotify o YouTube Music</td></tr>
+    <tr><th scope="row">Carátula</th><td data-t="Qué sale">El pedido de la imagen y, con la app Música, el artista y el álbum si falta la carátula</td><td data-t="Hacia dónde">Tu servicio de música, o la búsqueda de iTunes</td><td data-t="Cuándo">Si Kinti controla tu app de música directamente</td></tr>
     <tr><th scope="row">GitHub</th><td data-t="Qué sale">La consulta de tus pull requests, con tu sesión de gh</td><td data-t="Hacia dónde">GitHub</td><td data-t="Cuándo">Cada 5 minutos, solo si instalas ese módulo</td></tr>
     </tbody></table></div>
-  <p class="nota">Claude Code, Codex y CodexBar son programas aparte y tienen sus propias conexiones.</p>
+  <p class="nota">Tus agentes y CodexBar son programas aparte y tienen sus propias conexiones.</p></details>
 </div></section>
 
-<section class="tramo" id="instalar" data-tramo="trabaja" aria-labelledby="t-instalar">
+<section class="tramo" id="instalar" data-tramo="nada" aria-labelledby="t-instalar">
   <h2 id="t-instalar">La primera vez, macOS la bloqueará</h2>
   <p class="entrada">Kinti no está notarizada por Apple, porque eso exige una cuenta de pago. Por eso tienes que autorizarla a mano, una sola vez.</p>
   <div class="instalar">
@@ -151,11 +181,12 @@
 <section class="tramo" id="preguntas" aria-labelledby="t-preguntas">
   <h2 id="t-preguntas">Preguntas frecuentes</h2>
   <div class="dudas">
-    <details><summary>¿Kinti puede aprobar algo por su cuenta?</summary><p>No. Solo se permite lo que tú pulsas. Si no respondes, si la app está cerrada o si apagas la opción, Claude Code te muestra su pregunta de siempre. Lee el comando antes de permitirlo: si es largo, el notch lo muestra recortado.</p></details>
-    <details><summary>¿Me sirve si no uso agentes de código?</summary><p>Sí. La música y la bandeja funcionan sin instalar nada más, y puedes activar el calendario, la letra o el estado del sistema.</p></details>
-    <details><summary>¿Cómo se actualiza?</summary><p>Kinti busca versiones nuevas una vez al día y te avisa. Cada actualización lleva una firma propia de Kinti: si el archivo fue alterado, la app lo rechaza. En Ajustes, Acerca de, eliges el canal Estable o Beta.</p></details>
-    <details><summary>¿Qué cambia en mi Mac cada módulo?</summary><p>Cada uno agrega sus propias líneas a la configuración de tu agente o crea una tarea que corre cada 5 minutos. Antes guarda una copia del archivo que toca. <a href="https://github.com/lucsducks/kinti/blob/main/Configuration/agent-feed/README.md">La guía de módulos</a> lo detalla.</p></details>
-    <details><summary>¿Cómo la desinstalo?</summary><p>Primero quita los módulos que instalaste en Ajustes, Catálogo. Después cierra Kinti y muévela a la Papelera.</p></details>
+    <details><summary>¿Es gratis de verdad?</summary><p>Sí. No hay cuenta, plan de pago ni publicidad, y el código está en GitHub.</p></details>
+    <details><summary>¿Me sirve si no uso agentes de código?</summary><p>Sí. La música, la bandeja, las notas y los temporizadores funcionan sin instalar nada más.</p></details>
+    <details><summary>¿Qué permisos pide?</summary><p>Solo los que hagan falta para lo que usas: el calendario, controlar Terminal o tu app de música, la carpeta de tus capturas, leer lo que copias y accesibilidad para las notificaciones de apps. Si niegas uno, lo demás sigue funcionando.</p></details>
+    <details><summary>¿Puede aprobar algo por su cuenta?</summary><p>No. Solo se permite lo que tú pulsas. Lee el comando antes de permitirlo: si es largo, el notch lo muestra recortado.</p></details>
+    <details><summary>¿Cómo se actualiza?</summary><p>Kinti busca versiones nuevas una vez al día y te avisa. También puedes usar «Buscar actualizaciones…» en el menú de la barra. Cada actualización lleva una firma propia: si el archivo fue alterado, la app lo rechaza. Si ya usabas módulos, actualízalos en Ajustes → Catálogo.</p></details>
+    <details><summary>¿Cómo la desinstalo?</summary><p>Primero quita los módulos que instalaste en Ajustes → Catálogo. Después cierra Kinti y muévela a la Papelera.</p></details>
     <details><summary>¿Es lo mismo que Boring Notch?</summary><p>No. Kinti es una versión modificada de Boring Notch, hecha aparte. No es un proyecto oficial suyo ni tiene su respaldo.</p></details>
   </div>
 </section>
@@ -166,8 +197,9 @@
   <div>
     <p><strong>Kinti significa «colibrí» en quechua.</strong></p>
     <p>Existe gracias a <a href="https://github.com/TheBoredTeam/boring.notch">Boring Notch</a>, de TheBoredTeam, y a quienes lo crearon. No es un proyecto oficial suyo ni tiene su respaldo.</p>
+    <p>Gracias también a Ramez Amr Ibrahim, por la batería de los audífonos, y a Pratyush038, por el historial del portapapeles. Ambos son de la comunidad de Boring Notch.</p>
     <p>Software libre con licencia <a href="https://github.com/lucsducks/kinti/blob/main/LICENSE">GPL-3.0</a>. El código está en <a href="https://github.com/lucsducks/kinti">GitHub</a>, y ahí mismo puedes <a href="https://github.com/lucsducks/kinti/issues">informar un error</a>.</p>
-    <p>El notch de esta página es una recreación con datos inventados. La página no usa cookies ni rastreadores. Letra: Alegreya Sans, con <a href="fuentes/OFL.txt">licencia SIL OFL</a>.</p>
+    <p>Las imágenes de las secciones son de la app, con datos inventados; el notch que se mueve es una recreación. La página no usa cookies ni rastreadores. Letra: Alegreya Sans, con <a href="fuentes/OFL.txt">licencia SIL OFL</a>.</p>
   </div>
 </div></footer>
 <script src="notch/contenido.js" defer></script>
