@@ -430,7 +430,7 @@ extension Defaults.Keys {
     static let mirrorShape = Key<MirrorShapeEnum>("mirrorShape", default: MirrorShapeEnum.rectangle)
     static let mirrorCameraID = Key<String?>("mirrorCameraID", default: nil)
     static let settingsIconInNotch = Key<Bool>("settingsIconInNotch", default: true)
-    static let lightingEffect = Key<Bool>("lightingEffect", default: true)
+    static let lightingEffect = Key<Bool>("lightingEffect", default: false)
     static let enableShadow = Key<Bool>("enableShadow", default: true)
     static let cornerRadiusScaling = Key<Bool>("cornerRadiusScaling", default: true)
 
@@ -445,7 +445,7 @@ extension Defaults.Keys {
         "sliderUseAlbumArtColor",
         default: SliderColorEnum.white
     )
-    static let playerColorTinting = Key<Bool>("playerColorTinting", default: true)
+    static let playerColorTinting = Key<Bool>("playerColorTinting", default: false)
 
     // MARK: Gestures
     static let enableGestures = Key<Bool>("enableGestures", default: true)
@@ -456,14 +456,14 @@ extension Defaults.Keys {
     // MARK: Media playback
     static let coloredSpectrogram = Key<Bool>("coloredSpectrogram", default: true)
     static let realtimeAudioWaveform = Key<Bool>("realtimeAudioWaveform", default: false)
-    static let enableSneakPeek = Key<Bool>("enableSneakPeek", default: false)
+    static let enableSneakPeek = Key<Bool>("enableSneakPeek", default: true)
     static let sneakPeekStyles = Key<SneakPeekStyle>("sneakPeekStyles", default: .standard)
     static let waitInterval = Key<Double>("waitInterval", default: 3)
     static let showShuffleAndRepeat = Key<Bool>("showShuffleAndRepeat", default: false)
     static let enableLyrics = Key<Bool>("enableLyrics", default: false)
     static let showClosedNotchLyrics = Key<Bool>("showClosedNotchLyrics", default: false)
     static let showRemainingTime = Key<Bool>("showRemainingTime", default: false)
-    static let showMediaSourceAppIcon = Key<Bool>("showMediaSourceAppIcon", default: true)
+    static let showMediaSourceAppIcon = Key<Bool>("showMediaSourceAppIcon", default: false)
     static let hidePlayerWhenAppClosed = Key<Bool>("hidePlayerWhenAppClosed", default: false)
     static let musicControlSlots = Key<[MusicControlButton]>(
         "musicControlSlots",
@@ -476,7 +476,7 @@ extension Defaults.Keys {
 
     // MARK: Battery
     static let showPowerStatusNotifications = Key<Bool>("showPowerStatusNotifications", default: true)
-    static let showBatteryIndicator = Key<Bool>("showBatteryIndicator", default: true)
+    static let showBatteryIndicator = Key<Bool>("showBatteryIndicator", default: false)
     static let showBatteryPercentage = Key<Bool>("showBatteryPercentage", default: true)
     static let showPowerStatusIcons = Key<Bool>("showPowerStatusIcons", default: true)
     static let showChargingWattage = Key<Bool>("showChargingWattage", default: true)
@@ -492,8 +492,6 @@ extension Defaults.Keys {
     static let inlineOSD = Key<Bool>(PreferenceCompatibility.migratedKeyName("inlineOSD", from: "inlineHUD"), default: false)
 
     // MARK: Layout
-    /// Shows the second most important activity in a bubble beside the closed notch.
-    static let secondActivityBubble = Key<Bool>("secondActivityBubble", default: true)
     /// Swaps the opened notch for a smaller, player-only layout: no tab
     /// bar, calendar or mirror. Off by default so existing users keep the
     /// layout they already have.

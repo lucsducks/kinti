@@ -37,6 +37,10 @@ struct NotchPart: Identifiable {
                 isOn: Binding(get: { coordinator.musicLiveActivityEnabled }, set: { coordinator.musicLiveActivityEnabled = $0 })
             ),
             NotchPart(
+                id: "song", title: "New songs", detail: "The title comes down for a moment when the song changes",
+                symbol: "text.below.photo", isOn: .defaults(.enableSneakPeek), isEnabled: coordinator.musicLiveActivityEnabled, isIndented: true
+            ),
+            NotchPart(
                 id: "agent-notices", title: "Agent notices", detail: "A line under the notch for a few seconds",
                 symbol: "text.bubble", isOn: .defaults(.agentNoticesEnabled), isEnabled: Defaults[.agentActivityFeedEnabled]
             ),
@@ -75,13 +79,14 @@ struct NotchPart: Identifiable {
             ),
             NotchPart(id: "notes", title: "Quick notes", symbol: "note.text", isOn: .defaults(.quickNotesEnabled)),
             NotchPart(
-                id: "clipboard", title: "Clipboard history", detail: "In the Notes tab. Turning it off erases it",
+                id: "clipboard", title: "Clipboard history", detail: "In Notes. Turning it off erases it",
                 symbol: "doc.on.clipboard", isOn: .defaults(.clipboardEnabled), isEnabled: notes, isIndented: true
             ),
             NotchPart(
                 id: "timers", title: "Timers and alarms", detail: "Turning them off cancels the ones that are running",
                 symbol: "timer", isOn: .defaults(.timersEnabled)
             ),
+            NotchPart(id: "battery", title: "Battery of this Mac", detail: "Beside the name in Home", symbol: "battery.75percent", isOn: .defaults(.showBatteryIndicator)),
             NotchPart(id: "stats", title: "System Stats", symbol: "cpu", isOn: .defaults(.systemStatsEnabled)),
             NotchPart(
                 id: "microphone", title: "Microphone button", detail: "Mutes it for every app. Set a shortcut in Shortcuts",
@@ -112,6 +117,9 @@ struct WhatToShowSettingsView: View {
     @Default(.boringShelf) private var showsShelf
     @Default(.systemStatsEnabled) private var showsStats
     @Default(.showMicrophoneButton) private var showsMicrophone
+    @Default(.showBatteryIndicator) private var showsBattery
+    @Default(.enableSneakPeek) private var showsSongs
+    @Default(.settingsIconInNotch) private var hasSettingsButton
     @Default(.quickNotesEnabled) private var showsNotes
     @Default(.clipboardEnabled) private var showsClipboard
     @Default(.timersEnabled) private var showsTimers
@@ -145,9 +153,15 @@ struct WhatToShowSettingsView: View {
         Form {
             Section {
                 NotchPreview(
-                    showsMusic: coordinator.musicLiveActivityEnabled, showsCalendar: showsCalendar, showsAgents: showsAgents,
-                    limit: showsAgents && showsLimits ? monitor.homeQuota : nil, showsShelf: showsShelf, showsNotes: showsNotes,
-                    showsStats: showsStats, showsTimers: showsTimers, showsMicrophone: showsMicrophone
+                    items: SectionBarItem.items(
+                        tabs: visibleTabs(
+                            agentsEnabled: showsAgents, calendarEnabled: showsCalendar, shelfEnabled: showsShelf,
+                            notesEnabled: showsNotes, timersEnabled: showsTimers, statsEnabled: showsStats
+                        ),
+                        hasMicrophone: showsMicrophone, hasSettings: hasSettingsButton
+                    ),
+                    showsMusic: coordinator.musicLiveActivityEnabled, showsAgents: showsAgents, showsCalendar: showsCalendar,
+                    showsBattery: showsBattery
                 )
             }
             Section("With the notch closed") {
@@ -246,7 +260,7 @@ struct WhatToShowSettingsView: View {
 
     private func homeLimitPicker(_ listing: AgentProviderListing) -> some View {
         let limits = board.reported.filter { visibility.wantsLimit(of: $0.id) }.flatMap(\.limits)
-        return Picker("Limit in Home", selection: $pinnedLimit) {
+        return Picker("Limit shown first", selection: $pinnedLimit) {
             Text("The highest one").tag(String?.none)
             ForEach(limits) { limit in
                 Text(verbatim: "\(AgentActivity.displayName(for: limit.source)) · \(AgentStyle.localizedLabel(limit.label))")
@@ -363,86 +377,78 @@ private struct ProviderColumns<Name: View, Activity: View, Limit: View, Notices:
 
 /// A small drawing of the open notch with what is on. Not a live view.
 struct NotchPreview: View {
+    /// The sections and buttons of the bar.
+    let items: [SectionBarItem]
     let showsMusic: Bool
-    let showsCalendar: Bool
     let showsAgents: Bool
-    let limit: QuotaReading?
-    let showsShelf: Bool
-    let showsNotes: Bool
-    let showsStats: Bool
-    let showsTimers: Bool
-    let showsMicrophone: Bool
+    let showsCalendar: Bool
+    let showsBattery: Bool
 
     var body: some View {
-        VStack(spacing: 7) {
-            HStack(spacing: 9) {
-                Image(systemName: "house.fill").foregroundStyle(.white)
-                if showsAgents { Image(systemName: "sparkles") }
-                if showsShelf { Image(systemName: "tray.fill") }
-                if showsNotes { Image(systemName: "note.text") }
-                if showsStats { Image(systemName: "cpu") }
-                Spacer()
-                if showsMicrophone { Image(systemName: "mic.fill") }
-                if showsTimers { Image(systemName: "timer") }
-                Image(systemName: "gear")
-            }
-            .font(.system(size: 9))
-            HStack(alignment: .top, spacing: 10) {
-                HStack(spacing: 6) {
-                    RoundedRectangle(cornerRadius: 5).fill(.white.opacity(0.25)).frame(width: 34, height: 34)
-                        .overlay { Image(systemName: "music.note").font(.system(size: 13)).foregroundStyle(.white) }
-                    VStack(alignment: .leading, spacing: 5) { line(44); line(28) }
+        VStack(spacing: 6) {
+            VStack(spacing: 0) {
+                HStack {
+                    Text("Home")
+                    Spacer()
+                    if showsBattery { Image(systemName: "battery.75percent").font(.system(size: 10)) }
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                if showsCalendar { zone("Calendar") { line(56); line(40) } }
-                if showsAgents {
-                    zone("Agents") {
-                        HStack(spacing: 4) { Circle().fill(AgentTint.waiting.color).frame(width: 5, height: 5); line(46) }
-                        if let limit {
-                            HStack(spacing: 4) {
-                                Text(AgentActivity.displayName(for: limit.source)).fixedSize()
-                                AgentQuotaBar(usedPercent: limit.usedPercent)
+                .font(.system(size: 8, weight: .semibold))
+                .frame(height: 18)
+                HStack(spacing: 9) {
+                    RoundedRectangle(cornerRadius: 8).fill(.white.opacity(0.16)).frame(width: 40, height: 40)
+                        .overlay { Image(systemName: showsMusic ? "music.note" : "calendar").font(.system(size: 15)).foregroundStyle(.white) }
+                    VStack(alignment: .leading, spacing: 6) {
+                        line(70, 0.9)
+                        line(44, 0.4)
+                        if showsMusic {
+                            HStack(spacing: 7) {
+                                ForEach(["backward.fill", "pause.fill", "forward.fill"], id: \.self) { Image(systemName: $0) }
+                                Capsule().fill(.white.opacity(0.25)).frame(height: 2)
                             }
                             .font(.system(size: 8))
-                        } else {
-                            HStack(spacing: 4) { Circle().fill(AgentTint.finished.color).frame(width: 5, height: 5); line(34) }
+                            .foregroundStyle(.white)
                         }
                     }
                 }
-            }
-        }
-        .foregroundStyle(.white.opacity(0.65))
-        .padding(.horizontal, 16)
-        .padding(.vertical, 9)
-        .frame(width: 330, height: 88, alignment: .top)
-        .background(.black, in: UnevenRoundedRectangle(bottomLeadingRadius: 18, bottomTrailingRadius: 18))
-        .overlay(alignment: .top) {
-            // The closed notch, where music lives while nothing is open.
-            if showsMusic {
-                HStack {
-                    RoundedRectangle(cornerRadius: 2).fill(.white.opacity(0.5)).frame(width: 9, height: 9)
-                    Spacer()
-                    Image(systemName: "waveform").font(.system(size: 8)).foregroundStyle(.white.opacity(0.65))
+                .frame(maxHeight: .infinity)
+                if showsAgents || showsCalendar {
+                    HStack(spacing: 5) {
+                        if showsAgents {
+                            Circle().fill(AgentTint.waiting.color).frame(width: 4, height: 4)
+                            line(52, 0.8)
+                        }
+                        Spacer()
+                        if showsCalendar { line(60, 0.4) }
+                    }
+                    .frame(height: 15)
+                    .overlay(alignment: .top) { Rectangle().fill(.white.opacity(0.12)).frame(height: 0.5) }
                 }
-                .padding(.horizontal, 7)
-                .frame(width: 96, height: 15)
-                .background(Color(white: 0.16), in: UnevenRoundedRectangle(bottomLeadingRadius: 6, bottomTrailingRadius: 6))
             }
+            .padding(.horizontal, 13)
+            .padding(.bottom, 2)
+            .frame(width: 236, height: 96)
+            .background(.black, in: UnevenRoundedRectangle(bottomLeadingRadius: 15, bottomTrailingRadius: 15))
+
+            HStack(spacing: 1) { ForEach(items, content: button) }
+            .padding(2)
+            .background(.black.opacity(0.82), in: Capsule())
         }
+        .foregroundStyle(.white.opacity(0.6))
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Preview of the open notch")
     }
 
-    private func zone(_ title: LocalizedStringKey, @ViewBuilder _ content: () -> some View) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(title).font(.system(size: 8, weight: .medium))
-            content()
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
+    private func button(_ item: SectionBarItem) -> some View {
+        let isSelected = item == items.first
+        return Image(systemName: item.symbol)
+            .font(.system(size: 8, weight: .medium))
+            .foregroundStyle(.white.opacity(isSelected ? 1 : 0.65))
+            .frame(width: 21, height: 15)
+            .background(.white.opacity(isSelected ? 0.18 : 0), in: Capsule())
     }
 
-    private func line(_ width: CGFloat) -> some View {
-        Capsule().fill(.white.opacity(0.4)).frame(width: width, height: 4)
+    private func line(_ width: CGFloat, _ opacity: Double) -> some View {
+        Capsule().fill(.white.opacity(opacity)).frame(width: width, height: 4)
     }
 }

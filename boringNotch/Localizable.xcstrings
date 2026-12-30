@@ -73,12 +73,32 @@
         }
       }
     },
+    "%@ h" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ h"
+          }
+        }
+      }
+    },
     "%@ is in front. It does not say which tab this is in." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ está al frente. No informa en qué pestaña está."
+          }
+        }
+      }
+    },
+    "%@ waits for you" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ te espera"
           }
         }
       }
@@ -1604,6 +1624,16 @@
         }
       }
     },
+    "All quiet" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todo tranquilo"
+          }
+        }
+      }
+    },
     "All-day" : {
       "localizations" : {
         "cs" : {
@@ -3112,6 +3142,16 @@
         }
       }
     },
+    "Back to today" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volver a hoy"
+          }
+        }
+      }
+    },
     "Background Removal Failed" : {
       "localizations" : {
         "es" : {
@@ -3538,6 +3578,16 @@
         }
       }
     },
+    "Battery of this Mac" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Batería de esta Mac"
+          }
+        }
+      }
+    },
     "Battery Settings" : {
       "localizations" : {
         "cs" : {
@@ -3822,6 +3872,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Davranış"
+          }
+        }
+      }
+    },
+    "Beside the name in Home" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Junto al nombre, en Inicio"
           }
         }
       }
@@ -4686,6 +4746,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "亮度源"
+          }
+        }
+      }
+    },
+    "Bring the note back" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recuperar la nota"
           }
         }
       }
@@ -10164,6 +10234,16 @@
         }
       }
     },
+    "Details" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Detalles"
+          }
+        }
+      }
+    },
     "Device Control and Data Access" : {
       "localizations" : {
         "en" : {
@@ -10912,6 +10992,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "örn. 1920"
+          }
+        }
+      }
+    },
+    "Empty" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vaciar"
           }
         }
       }
@@ -14272,6 +14362,16 @@
         }
       }
     },
+    "Has a link to join" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tiene enlace para unirse"
+          }
+        }
+      }
+    },
     "Headphones" : {
       "localizations" : {
         "es" : {
@@ -15725,6 +15825,26 @@
         }
       }
     },
+    "In Notes you can also write “alarm at 3 pm”" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En Notas también puedes escribir «alarma a las 3»"
+          }
+        }
+      }
+    },
+    "In Notes. Turning it off erases it" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En Notas. Al apagarlo se borra"
+          }
+        }
+      }
+    },
     "In progress" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -16575,6 +16695,16 @@
         }
       }
     },
+    "Kinti cannot see your calendar" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kinti no puede ver tu calendario"
+          }
+        }
+      }
+    },
     "Language" : {
       "localizations" : {
         "de" : {
@@ -17007,12 +17137,12 @@
         }
       }
     },
-    "Limit in Home" : {
+    "Limit shown first" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Límite en Inicio"
+            "value" : "Límite que va primero"
           }
         }
       }
@@ -17033,6 +17163,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Los límites vienen de CodexBar, una app gratuita que sabe leerlos. Sin ella, todo lo demás sigue funcionando."
+          }
+        }
+      }
+    },
+    "Loading lyrics…" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cargando la letra…"
           }
         }
       }
@@ -20058,6 +20198,16 @@
         }
       }
     },
+    "New songs" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Canciones nuevas"
+          }
+        }
+      }
+    },
     "Next" : {
       "localizations" : {
         "es" : {
@@ -21362,6 +21512,16 @@
         }
       }
     },
+    "Nothing else today" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nada más por hoy"
+          }
+        }
+      }
+    },
     "Nothing found" : {
       "localizations" : {
         "es" : {
@@ -22031,6 +22191,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Abrir Monitor de Actividad"
+          }
+        }
+      }
+    },
+    "Open Calendar" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir Calendario"
           }
         }
       }
@@ -22782,6 +22952,16 @@
         }
       }
     },
+    "Open the music app" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir la app de música"
+          }
+        }
+      }
+    },
     "Open With" : {
       "comment" : "Context menu item: Open With",
       "localizations" : {
@@ -23410,6 +23590,16 @@
         }
       }
     },
+    "Permission" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permiso"
+          }
+        }
+      }
+    },
     "Pick a Color" : {
       "localizations" : {
         "de" : {
@@ -23944,6 +24134,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已插入"
+          }
+        }
+      }
+    },
+    "Position in the song" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Posición en la canción"
           }
         }
       }
@@ -26852,6 +27052,26 @@
         }
       }
     },
+    "Sections" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Secciones"
+          }
+        }
+      }
+    },
+    "See all" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver todos"
+          }
+        }
+      }
+    },
     "Select Files for %@" : {
       "localizations" : {
         "es" : {
@@ -28193,6 +28413,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在Finder顯示"
+          }
+        }
+      }
+    },
+    "Show less" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver menos"
           }
         }
       }
@@ -29927,12 +30157,32 @@
         }
       }
     },
+    "Show the day" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver el día"
+          }
+        }
+      }
+    },
     "Show the limits of %@" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mostrar los límites de %@"
+          }
+        }
+      }
+    },
+    "Show the title when the song changes" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar el título al cambiar de canción"
           }
         }
       }
@@ -31383,6 +31633,26 @@
         }
       }
     },
+    "The title comes down for a moment when the song changes" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Al cambiar de canción, el título baja un momento"
+          }
+        }
+      }
+    },
+    "They stay until you take them out" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se quedan hasta que los saques"
+          }
+        }
+      }
+    },
     "This is where macOS saves your screenshots. Confirm it so that Kinti can see the new ones." : {
       "localizations" : {
         "es" : {
@@ -32534,6 +32804,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Отключено"
+          }
+        }
+      }
+    },
+    "Until %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hasta las %@"
+          }
+        }
+      }
+    },
+    "Up to three hours" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hasta tres horas"
           }
         }
       }
@@ -34133,6 +34423,16 @@
         }
       }
     },
+    "Waiting for you" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Te espera"
+          }
+        }
+      }
+    },
     "Watching %@, but macOS now saves them in %@" : {
       "localizations" : {
         "es" : {
@@ -34627,6 +34927,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tarayıcılar dahil çoğu medya uygulamasıyla çalışarak neyin çalındığını algılar. Not: Bu özellik gelecekteki bir macOS sürümünde kaldırılabilir."
+          }
+        }
+      }
+    },
+    "Write a note or “alarm at 3 pm”…" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escribe una nota o «alarma a las 3»…"
+          }
+        }
+      }
+    },
+    "Write a note…" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escribe una nota…"
           }
         }
       }

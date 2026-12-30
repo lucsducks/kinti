@@ -13,7 +13,6 @@ struct MediaSettingsView: View {
     @ObservedObject var coordinator = BoringViewCoordinator.shared
     @Default(.hideNotchOption) var hideNotchOption
     @Default(.enableSneakPeek) private var enableSneakPeek
-    @Default(.sneakPeekStyles) var sneakPeekStyles
     @Default(.sliderColor) var sliderColor
 
     @Default(.enableLyrics) var enableLyrics
@@ -60,12 +59,7 @@ struct MediaSettingsView: View {
                     }
                 }
                 .disabled(!coordinator.musicLiveActivityEnabled)
-                Toggle("Show sneak peek on playback changes", isOn: $enableSneakPeek)
-                Picker("Sneak Peek Style", selection: $sneakPeekStyles) {
-                    ForEach(SneakPeekStyle.allCases) { style in
-                        Text(style.localizedString).tag(style)
-                    }
-                }
+                Toggle("Show the title when the song changes", isOn: $enableSneakPeek)
                 HStack {
                     Stepper(value: $waitInterval, in: 0...10, step: 1) {
                         HStack {

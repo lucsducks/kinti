@@ -27,11 +27,11 @@ enum MusicControlButton: String, CaseIterable, Identifiable, Codable, Defaults.S
     /// default left two empty slots, so a fresh install showed only three
     /// transport buttons with dead space either side.
     static let defaultLayout: [MusicControlButton] = [
-        .shuffle,
+        .none,
         .previous,
         .playPause,
         .next,
-        .mediaOutput
+        .none
     ]
 
     static let minSlotCount: Int = 3

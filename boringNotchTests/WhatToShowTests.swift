@@ -144,7 +144,7 @@ final class WhatToShowTests: XCTestCase {
         try XCTUnwrap(parts.first { $0.id == "calendar" }).isOn.wrappedValue = !previous
         XCTAssertEqual(Defaults[.showCalendar], !previous)
         let ids = parts.map(\.id)
-        for id in ["timers", "meetings", "notes", "screenshots", "headphones", "clipboard"] { XCTAssertTrue(ids.contains(id), id) }
+        for id in ["timers", "meetings", "notes", "screenshots", "headphones", "clipboard", "battery", "stats", "song", "microphone"] { XCTAssertTrue(ids.contains(id), id) }
     }
 
     @MainActor
