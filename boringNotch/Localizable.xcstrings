@@ -678,6 +678,16 @@
         }
       }
     },
+    "A video in the browser does not take its place while it plays. macOS may ask whether Kinti can control the app." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un video en el navegador no le quita el lugar mientras suena. macOS puede preguntar si Kinti puede controlar la app."
+          }
+        }
+      }
+    },
     "About" : {
       "localizations" : {
         "cs" : {
@@ -14052,6 +14062,16 @@
         }
       }
     },
+    "Give priority to my music app" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dar prioridad a mi app de música"
+          }
+        }
+      }
+    },
     "Go to where it runs" : {
       "localizations" : {
         "es" : {
@@ -15604,6 +15624,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Boşta"
+          }
+        }
+      }
+    },
+    "Ignore what these apps play" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ignorar lo que suena en estas apps"
           }
         }
       }

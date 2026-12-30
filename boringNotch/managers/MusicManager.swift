@@ -344,7 +344,7 @@ final class MusicManager: ObservableObject {
     ) throws -> any MediaControllerProtocol {
         switch type {
         case .nowPlaying:
-            try NowPlayingController()
+            MusicPriorityController(stream: try NowPlayingController())
         case .appleMusic:
             AppleMusicController()
         case .spotify:

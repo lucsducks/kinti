@@ -570,6 +570,10 @@ extension Defaults.Keys {
 
     // MARK: Media Controller
     static let mediaController = Key<MediaControllerType>("mediaController", default: defaultMediaController)
+    /// With Now Playing: a browser does not take the place of the music app.
+    static let prefersMusicApp = Key<Bool>("prefersMusicApp", default: true)
+    /// Apps whose sound Now Playing leaves out.
+    static let ignoredMediaApps = Key<[String]>("ignoredMediaApps", default: [])
     static let didChooseMediaController = Key<Bool>("didChooseMediaController", default: false)
     static let didMigrateMediaControllerChoice = Key<Bool>("didMigrateMediaControllerChoice", default: false)
     static let lastSupportedNowPlayingBundleIdentifier = Key<String?>(

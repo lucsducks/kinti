@@ -16,6 +16,7 @@ struct MediaSettingsView: View {
     @Default(.sliderColor) var sliderColor
 
     @Default(.enableLyrics) var enableLyrics
+    @Default(.ignoredMediaApps) private var ignoredApps
     @Default(.showCalendar) private var showCalendar
     @ObservedObject private var musicManager = MusicManager.shared
 
@@ -38,6 +39,17 @@ struct MediaSettingsView: View {
                                     && !musicManager.nowPlayingAvailability.isSelectable
                             )
                     }
+                }
+                if musicManager.preferredMediaController == .nowPlaying {
+                    Defaults.Toggle(key: .prefersMusicApp) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Give priority to my music app")
+                            Text("A video in the browser does not take its place while it plays. macOS may ask whether Kinti can control the app.")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    AppListRows(title: "Ignore what these apps play", apps: $ignoredApps)
                 }
             } header: {
                 Text("Media Source")

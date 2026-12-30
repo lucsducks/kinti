@@ -23,7 +23,6 @@ struct ClipboardSettingsSection: View {
     @Default(.clipboardMaximumItems) private var maximumItems
     @Default(.clipboardMaximumHours) private var maximumHours
     @Default(.clipboardExcludedApps) private var excludedApps
-    @State private var isChoosingApp = false
 
     var body: some View {
         Section {
@@ -48,7 +47,7 @@ struct ClipboardSettingsSection: View {
                     Button("Erase All", role: .destructive) { clipboard.clear() }
                         .disabled(clipboard.items.isEmpty)
                 }
-                apps
+                AppListRows(title: "Never keep copies from", apps: $excludedApps)
             }
         } header: {
             Text("Clipboard")
@@ -59,46 +58,5 @@ struct ClipboardSettingsSection: View {
         }
         .disabled(!hasNotes)
         .onAppear(perform: clipboard.refreshAccess)
-        .fileImporter(isPresented: $isChoosingApp, allowedContentTypes: [.applicationBundle]) { result in
-            guard case .success(let url) = result, let id = Bundle(url: url)?.bundleIdentifier, !excludedApps.contains(id) else { return }
-            excludedApps.append(id)
-        }
-        .fileDialogDefaultDirectory(URL(fileURLWithPath: "/Applications"))
-    }
-
-    @ViewBuilder
-    private var apps: some View {
-        LabeledContent("Never keep copies from") {
-            Button("Add App…") { isChoosingApp = true }
-        }
-        // Password managers that are not installed are on the list too, but would only be noise.
-        ForEach(excludedApps.compactMap(InstalledApp.init), id: \.id) { app in
-            HStack(spacing: 8) {
-                Image(nsImage: app.icon).resizable().frame(width: 18, height: 18)
-                Text(verbatim: app.name)
-                Spacer()
-                Button {
-                    excludedApps.removeAll { $0 == app.id }
-                } label: {
-                    Image(systemName: "minus.circle")
-                }
-                .buttonStyle(.borderless)
-                .help("Remove \(app.name)")
-                .accessibilityLabel("Remove \(app.name)")
-            }
-        }
-    }
-
-    private struct InstalledApp {
-        let id: String
-        let name: String
-        let icon: NSImage
-
-        init?(id: String) {
-            guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id) else { return nil }
-            self.id = id
-            name = FileManager.default.displayName(atPath: url.path)
-            icon = NSWorkspace.shared.icon(forFile: url.path)
-        }
     }
 }
