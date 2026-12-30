@@ -75,6 +75,8 @@ final class HeadphoneBatteryTests: XCTestCase {
 
     func testStaysQuietWithoutAnAnswer() async {
         let devices = Devices(), battery = make(devices)
+        // The last attempt waits as long as a notice stays; here nothing has to wait.
+        isHiding = true
         battery.start()
         devices.list = [buds]
         devices.onChange?()
