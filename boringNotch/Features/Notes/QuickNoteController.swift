@@ -41,6 +41,13 @@ final class QuickNoteController: ObservableObject {
     private var drafts: [UUID?: (text: String, date: Date)] = [:]
     private(set) var panel: QuickNotePanel?
     private var cancellables = Set<AnyCancellable>()
+    private var frontmostApplication: pid_t?
+    private var retakes = 0
+    /// More often than this someone else insists.
+    static let maximumRetakes = 3
+    /// Whether the keyboard went away because of something the user did just now.
+    /// Replaced by tests.
+    var didUserAct: () -> Bool = QuickNoteController.didUserActJustNow
 
     init(store: NotesStore, countdowns: CountdownCenter, now: @escaping () -> Date = { .now }) {
         self.store = store
@@ -92,6 +99,8 @@ final class QuickNoteController: ObservableObject {
         let height = viewModel.effectiveClosedNotchHeight == 0 ? 10 : viewModel.effectiveClosedNotchHeight
         let panel = QuickNotePanel(controller: self, frame: Self.panelFrame(on: screen.frame, closedHeight: height))
         self.panel = panel
+        frontmostApplication = NSWorkspace.shared.frontmostApplication?.processIdentifier
+        retakes = 0
         panel.orderFrontRegardless()
         NotchSpaceManager.shared.notchSpace.windows.insert(panel)
         panel.makeKey()
@@ -163,7 +172,31 @@ final class QuickNoteController: ObservableObject {
     }
 
     fileprivate func panelDidResignKey(_ resigned: QuickNotePanel) {
-        if panel === resigned { cancel() }
+        guard panel === resigned else { return }
+        guard !didUserAct(), retakes < Self.maximumRetakes else {
+            cancel()
+            return
+        }
+        // The system also takes the keyboard back on its own, right after the panel got it.
+        retakes += 1
+        Task { @MainActor [weak self] in
+            guard let self, panel === resigned, !resigned.isKeyWindow else { return }
+            guard NSApp.keyWindow == nil,
+                  NSWorkspace.shared.frontmostApplication?.processIdentifier == frontmostApplication
+            else {
+                cancel()
+                return
+            }
+            // The field stays the first responder, with its cursor where it was.
+            resigned.makeKey()
+        }
+    }
+
+    /// A click elsewhere, or a shortcut like the one for Spotlight.
+    private static func didUserActJustNow() -> Bool {
+        [CGEventType.leftMouseDown, .rightMouseDown, .otherMouseDown, .flagsChanged].contains {
+            CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: $0) < 1
+        }
     }
 }
 

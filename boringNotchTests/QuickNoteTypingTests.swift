@@ -159,6 +159,31 @@ final class QuickNoteTypingTests: XCTestCase {
         BoringViewCoordinator.shared.currentView = .home
     }
 
+    /// The system does that now and then, a moment after the panel was opened.
+    func testLosingTheKeyboardForNoReasonDoesNotCloseIt() async throws {
+        controller.didUserAct = { false }
+        let panel = try await open()
+        try await type("a me", in: panel)
+        panel.resignKey()
+        try await Task.sleep(for: .milliseconds(150))
+        XCTAssertNotNil(controller.session)
+        XCTAssertTrue(panel.isKeyWindow)
+        try await type("dias", in: panel)
+        XCTAssertEqual(controller.text, "a medias")
+    }
+
+    func testLosingTheKeyboardToTheUserKeepsTheDraft() async throws {
+        let panel = try await open()
+        try await type("a medias", in: panel)
+        controller.didUserAct = { true }
+        panel.resignKey()
+        try await Task.sleep(for: .milliseconds(150))
+        XCTAssertNil(controller.session)
+        XCTAssertFalse(panel.isVisible)
+        controller.begin()
+        XCTAssertEqual(controller.text, "a medias")
+    }
+
     func testCommandKeysEdit() async throws {
         let panel = try await open()
         try await type("abc", in: panel)
