@@ -31,6 +31,11 @@ struct ClipboardView: View {
             ScrollView {
                 LazyVStack(spacing: 0) {
                     ForEach(clipboard.items) { ClipboardRow(item: $0, clipboard: clipboard) }
+                    Button("Erase All") { withAnimation(NotchMotion.quick) { clipboard.clear() } }
+                        .buttonStyle(.plain)
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(AgentStyle.secondaryText)
+                        .frame(height: NoteRow.height)
                 }
             }
             .scrollIndicators(.never)
@@ -49,7 +54,7 @@ struct ClipboardRow: View {
     var body: some View {
         HStack(spacing: 6) {
             Text(verbatim: line)
-                .font(.system(size: 13))
+                .font(.system(size: 14, weight: .medium))
                 .foregroundStyle(.white)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
@@ -58,21 +63,20 @@ struct ClipboardRow: View {
             if wasCopied {
                 Text("Copied")
                     .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(AgentTint.finished.color)
+                    .foregroundStyle(.white)
             } else if isHovering {
                 NotchIconButton(symbol: "doc.on.doc", label: "Copy", action: copy)
                 NotchIconButton(symbol: "trash", label: "Delete", action: delete)
             } else {
                 Text(verbatim: AgentStyle.age(since: item.date, now: .now))
-                    .font(.system(size: 11).monospacedDigit())
+                    .font(.system(size: 13).monospacedDigit())
                     .foregroundStyle(AgentStyle.secondaryText)
             }
         }
         .lineLimit(1)
-        .padding(.horizontal, 6)
+        .padding(.horizontal, 13)
         .frame(height: NoteRow.height)
-        .background(.white.opacity(isHovering ? 0.08 : 0), in: RoundedRectangle(cornerRadius: 7))
-        .padding(.horizontal, -6)
+        .background(.white.opacity(isHovering ? 0.08 : 0), in: RoundedRectangle(cornerRadius: 9))
         .onHover { isHovering = $0 }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: line))

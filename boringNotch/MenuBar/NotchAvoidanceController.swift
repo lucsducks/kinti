@@ -95,15 +95,6 @@ final class NotchAvoidanceController: ObservableObject {
         return NotchExtents(left: bar.center - bar.notch.minX, right: bar.notch.maxX - bar.center)
     }
 
-    /// Whether the bubble may be put beside the notch. Unlike the notch itself it never covers menu
-    /// bar items, not even until the pointer comes. Without anything known about the bar, because
-    /// the setting is off or the display has no notch, it goes where it wants.
-    /// - Parameter reach: From the middle of the display.
-    func hasRoom(for reach: ClosedRange<CGFloat>, screenUUID: String?) -> Bool {
-        guard let bar = screenUUID.flatMap({ surroundings[$0] }) else { return true }
-        return NotchAvoidance.isFree(.init(minX: bar.center + reach.lowerBound, maxX: bar.center + reach.upperBound), in: bar)
-    }
-
     func isPointerOnNotch(screenUUID: String?) -> Bool {
         screenUUID.flatMap { pointers[$0]?.isOnNotch } ?? false
     }

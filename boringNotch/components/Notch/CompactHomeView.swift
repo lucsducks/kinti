@@ -120,7 +120,7 @@ struct CompactHomeView: View {
             }
         }
         .overlay(alignment: .topTrailing) {
-            // Compact mode hides BoringHeader (it spans the full notch
+            // Compact mode hides the header (it spans the full notch
             // width), which took the battery with it. Overlaid rather than
             // placed in the HStack so it doesn't steal width from the title.
             if Defaults[.showBatteryIndicator] {
@@ -297,7 +297,7 @@ struct AudioOutputPicker: View {
     private func deviceIcon(_ device: AudioOutputDevice, isSelected: Bool) -> some View {
         Image(systemName: device.iconName)
             .font(.system(size: badgeSize * 0.55, weight: .regular))
-            .foregroundStyle(isSelected ? Color.accentColor : Color.white)
+            .foregroundStyle(isSelected ? Color.black : Color.white)
             .frame(width: badgeSize, height: badgeSize)
             .background(isSelected ? Color.white : Color.white.opacity(0.22), in: Circle())
     }

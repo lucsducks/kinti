@@ -70,12 +70,6 @@ struct NotchAvoidance: Equatable {
         )
     }
 
-    /// Whether nothing is drawn in the menu bar within a span, so that something may be put there.
-    static func isFree(_ span: NotchSurroundings.Span, in surroundings: NotchSurroundings) -> Bool {
-        let drawn = drawnItems(in: surroundings) + surroundings.menus + (surroundings.overflow.map { [$0] } ?? [])
-        return !drawn.contains { $0.overlaps(span) }
-    }
-
     /// What the wide notch covers, which is no less than the hardware's does.
     static func wideSpan(_ surroundings: NotchSurroundings, wideWidth: Double) -> NotchSurroundings.Span {
         NotchSurroundings.Span(

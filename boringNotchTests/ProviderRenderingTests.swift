@@ -180,9 +180,10 @@ final class ProviderRenderingTests: XCTestCase {
         let after = try await drawNotch("microfono-silenciado", open: false, microphone: microphone)
         let x = before.pixelsWide / 2 + 20, y = 2 * (33 + 10)
         XCTAssertEqual(before.colorAt(x: x, y: y)?.alphaComponent ?? 0, 0, accuracy: 0.01)
-        XCTAssertGreaterThan(after.colorAt(x: x, y: y)?.redComponent ?? 0, 0.8)
-        let buttons = HStack { MicrophoneButton(microphone: microphone) }.padding()
-        try await draw("microfono-boton", buttons, size: CGSize(width: 70, height: 60), background: .black)
+        // Quiet: dark, not red.
+        let color = try XCTUnwrap(after.colorAt(x: x, y: y)?.usingColorSpace(.deviceRGB))
+        XCTAssertGreaterThan(color.alphaComponent, 0.7)
+        XCTAssertLessThan(color.redComponent, 0.2)
     }
 
     func testWhatToShowPage() async throws {

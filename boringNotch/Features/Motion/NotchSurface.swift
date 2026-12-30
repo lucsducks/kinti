@@ -4,10 +4,11 @@
 //
 //  SPDX-License-Identifier: GPL-3.0-only
 //
-//  The black shape: the notch and, beside it, the bubble. It is drawn inside
-//  a canvas that never changes size, so neither the window nor the content is
-//  laid out again while it moves. What is drawn, what the content is clipped
-//  to and what reacts to the pointer all come from the same numbers.
+//  The black shape, the light along its edge and, below the open notch, the
+//  bar. It is drawn inside a canvas that never changes size, so neither the
+//  window nor the content is laid out again while it moves. What is drawn,
+//  what the content is clipped to and what reacts to the pointer all come
+//  from the same numbers.
 //
 
 import SwiftUI
@@ -18,35 +19,33 @@ struct NotchMetrics: Equatable {
     var height: CGFloat = 0
     var topRadius: CGFloat = 0
     var bottomRadius: CGFloat = 0
-    /// 0 inside the notch, 1 beside it.
-    var bubble: CGFloat = 0
+    /// 0 without the bar below, 1 with it.
+    var bar: CGFloat = 0
 
     var area: CGFloat { width * height }
-}
-
-/// Size and place of the bubble.
-struct NotchBubbleMetrics: Equatable {
-    static let gap: CGFloat = 8
-    /// Below this it is still hidden behind the notch.
-    static let visibleFrom: CGFloat = 0.03
-
-    var width: CGFloat = 64
-    var height: CGFloat = 26
-    /// Of the notch it belongs to, for the bubble is centered on it.
-    var notchHeight: CGFloat = 32
-
-    init(width: CGFloat = 64, notchHeight: CGFloat = 32) {
-        self.width = width
-        self.notchHeight = notchHeight
-        height = min(26, max(13, notchHeight - 6))
-    }
 }
 
 /// Where things are for given metrics, in the coordinates of the canvas:
 /// centered horizontally, hanging from the top.
 struct NotchOutline {
+    /// What counts as being on the notch.
+    struct HoverArea: Equatable {
+        let notch: CGRect
+        /// From the panel down to the end of the bar, so that the pointer gets there.
+        let bridge: CGRect?
+
+        func contains(_ point: CGPoint) -> Bool {
+            // The top edge of the display counts, the pointer cannot go further.
+            notch.insetBy(dx: 0, dy: -1).contains(point) || bridge?.contains(point) == true
+        }
+    }
+
+    /// Below this the bar is neither drawn nor there for the pointer.
+    static let barVisibleFrom: CGFloat = 0.05
+
     let metrics: NotchMetrics
-    let bubble: NotchBubbleMetrics
+    /// Zero while there is none, which is always the case when closed.
+    var barSize: CGSize = .zero
     let canvasWidth: CGFloat
     var extents = NotchExtents()
     var revealed: NotchSide?
@@ -63,39 +62,26 @@ struct NotchOutline {
         return CGRect(x: minX, y: rect.minY, width: max(0, maxX - minX), height: rect.height)
     }
 
-    var isBubbleVisible: Bool { metrics.bubble > NotchBubbleMetrics.visibleFrom }
-
-    var bubbleScale: CGFloat { 0.7 + 0.3 * min(max(metrics.bubble, 0), 1) }
-
-    /// Before scaling. Comes out from behind the notch's right edge.
-    var bubbleFrame: CGRect {
-        CGRect(
-            x: notchRect.maxX - bubble.width + metrics.bubble * (bubble.width + NotchBubbleMetrics.gap),
-            y: (bubble.notchHeight - bubble.height) / 2,
-            width: bubble.width, height: bubble.height
+    var barRect: CGRect? {
+        guard barSize.width > 0, metrics.bar > Self.barVisibleFrom else { return nil }
+        return CGRect(
+            x: (canvasWidth - barSize.width) / 2, y: metrics.height + SectionBarMetrics.gap, width: barSize.width, height: barSize.height
         )
     }
 
-    /// As drawn.
-    var bubbleRect: CGRect? {
-        guard isBubbleVisible else { return nil }
-        let frame = bubbleFrame
-        return frame.insetBy(dx: frame.width * (1 - bubbleScale) / 2, dy: frame.height * (1 - bubbleScale) / 2)
+    var hoverArea: HoverArea {
+        HoverArea(notch: uncoveredNotchRect, bridge: barRect.map { bar in
+            CGRect(x: bar.minX, y: metrics.height - 1, width: bar.width, height: bar.maxY - metrics.height + 1)
+        })
     }
 
-    /// What reacts to the pointer.
+    /// What takes clicks: only what is drawn.
     var sensitivePath: Path {
         var path = Path(uncoveredNotchRect)
-        if let bubbleRect {
-            path.addPath(Path(roundedRect: bubbleRect, cornerRadius: bubbleRect.height / 2))
+        if let barRect {
+            path.addPath(Path(roundedRect: barRect, cornerRadius: barRect.height / 2))
         }
         return path
-    }
-
-    /// How far the bubble reaches when it is out, from the middle of the display.
-    static func bubbleSpan(notchWidth: CGFloat, bubble: NotchBubbleMetrics) -> ClosedRange<CGFloat> {
-        let start = notchWidth / 2 + NotchBubbleMetrics.gap
-        return start...(start + bubble.width)
     }
 }
 
@@ -126,9 +112,8 @@ private final class PointerOnNotch {
     var point: CGPoint?
     private var isInside = false
 
-    func report(in area: CGRect, to action: (Bool) -> Void) {
-        // The top edge of the display counts, the pointer cannot go further.
-        let isNowInside = point.map { area.insetBy(dx: 0, dy: -1).contains($0) } ?? false
+    func report(in area: NotchOutline.HoverArea, to action: (Bool) -> Void) {
+        let isNowInside = point.map(area.contains) ?? false
         guard isNowInside != isInside else { return }
         isInside = isNowInside
         action(isNowInside)
@@ -138,55 +123,46 @@ private final class PointerOnNotch {
 /// Puts the content on the shape. Being animatable, its body runs with the
 /// numbers in between for every frame, so the area that reacts to the pointer
 /// is always the visible one.
-struct NotchSurface<Bubble: View>: ViewModifier, Animatable {
+struct NotchSurface<Bar: View>: ViewModifier, Animatable {
     var metrics: NotchMetrics
-    let bubbleMetrics: NotchBubbleMetrics
+    /// Zero as soon as the notch is to close, so that the bar does not hold the pointer.
+    let barSize: CGSize
     let canvas: CGSize
     let extents: NotchExtents
     let revealed: NotchSide?
     let hasShadow: Bool
     let isInvisible: Bool
-    /// The pointer comes onto the notch or leaves it. The bubble does not count.
+    /// The light along the edge, nil without anything to tell.
+    let contour: ContourStyle?
+    let isContourThick: Bool
+    /// The pointer comes onto the notch or leaves it.
     let onHover: (Bool) -> Void
-    @ViewBuilder let bubble: Bubble
+    @ViewBuilder let bar: Bar
     /// Looked up once here instead of for every frame.
     var change = NotchMotion.quick
     @State private var pointer = PointerOnNotch()
 
     var animatableData: AnimatablePair<AnimatablePair<CGFloat, CGFloat>, AnimatablePair<AnimatablePair<CGFloat, CGFloat>, CGFloat>> {
         get {
-            .init(.init(metrics.width, metrics.height), .init(.init(metrics.topRadius, metrics.bottomRadius), metrics.bubble))
+            .init(.init(metrics.width, metrics.height), .init(.init(metrics.topRadius, metrics.bottomRadius), metrics.bar))
         }
         set {
             metrics.width = newValue.first.first
             metrics.height = newValue.first.second
             metrics.topRadius = newValue.second.first.first
             metrics.bottomRadius = newValue.second.first.second
-            metrics.bubble = newValue.second.second
+            metrics.bar = newValue.second.second
         }
     }
 
     func body(content: Content) -> some View {
-        let outline = NotchOutline(
-            metrics: metrics, bubble: bubbleMetrics, canvasWidth: canvas.width, extents: extents, revealed: revealed
-        )
+        let outline = NotchOutline(metrics: metrics, barSize: barSize, canvasWidth: canvas.width, extents: extents, revealed: revealed)
+        let notchShape = NotchShape(topCornerRadius: max(0, metrics.topRadius), bottomCornerRadius: max(0, metrics.bottomRadius))
         let shape = NotchBodyShape(
-            base: NotchRevealShape(
-                NotchShape(topCornerRadius: max(0, metrics.topRadius), bottomCornerRadius: max(0, metrics.bottomRadius)),
-                extents: extents, revealed: revealed
-            ),
-            size: outline.notchRect.size
+            base: NotchRevealShape(notchShape, extents: extents, revealed: revealed), size: outline.notchRect.size
         )
-        let area = outline.uncoveredNotchRect
+        let area = outline.hoverArea
         ZStack(alignment: .topLeading) {
-            if outline.isBubbleVisible {
-                bubble
-                    .frame(width: bubbleMetrics.width, height: bubbleMetrics.height)
-                    .background(.black, in: Capsule())
-                    .contentShape(Capsule())
-                    .scaleEffect(outline.bubbleScale)
-                    .offset(x: outline.bubbleFrame.minX, y: outline.bubbleFrame.minY)
-            }
             content
                 .frame(width: canvas.width, height: canvas.height, alignment: .top)
                 // As a group: otherwise every view inside gets a mask of its own,
@@ -201,6 +177,20 @@ struct NotchSurface<Bubble: View>: ViewModifier, Animatable {
                 }
                 .animation(change, value: revealed)
                 .opacity(isInvisible ? 0.01 : 1)
+            // A side that was drawn back has no edge to follow.
+            if let contour, revealed == nil, !isInvisible {
+                ContourLine(style: contour, notch: outline.notchRect, shape: notchShape, isThick: isContourThick)
+                    .frame(width: canvas.width, height: canvas.height)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+                    .transition(.opacity.animation(change))
+            }
+            if let rect = outline.barRect {
+                bar
+                    .frame(width: rect.width, height: rect.height)
+                    .opacity(min(max(metrics.bar, 0), 1))
+                    .offset(x: rect.minX, y: rect.minY)
+            }
         }
         .frame(width: canvas.width, height: canvas.height, alignment: .topLeading)
         // Hovering goes by the frame of a view, whatever its content shape is:

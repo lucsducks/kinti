@@ -245,7 +245,7 @@ private struct StaleAge: View {
                 .font(.system(size: 8, weight: .semibold))
             Text(AgentStyle.span(now.timeIntervalSince(date)))
         }
-        .foregroundStyle(AgentTint.waiting.color)
+        .foregroundStyle(AgentStyle.secondaryText)
     }
 }
 
@@ -271,7 +271,7 @@ struct AgentQuotaBar: View {
                 .fill(.white.opacity(0.16))
                 .overlay(alignment: .leading) {
                     Capsule()
-                        .fill(isStale ? Color.white.opacity(0.45) : AgentTint(usedPercent: usedPercent).color)
+                        .fill(isStale ? Color.white.opacity(0.4) : usedPercent < 90 ? .white.opacity(0.85) : AgentTint.waiting.color)
                         .frame(width: geometry.size.width * min(max(usedPercent / 100, 0), 1))
                 }
                 .clipShape(Capsule())

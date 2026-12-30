@@ -1,5 +1,5 @@
 //
-//  ShelfItemView.swift
+//  ShelfView.swift
 //  boringNotch
 //
 //  Created by Alexander on 2025-09-24.
@@ -10,29 +10,59 @@ import AppKit
 import Defaults
 
 struct ShelfView: View {
+    /// Of a thumbnail, and of the place to share.
+    static let tileSize = CGSize(width: 104, height: 68)
+    static let spacing: CGFloat = 16
+
+    @EnvironmentObject private var vm: BoringViewModel
     let dropInteraction: DropInteractionState
     @StateObject var shelfState = ShelfStateViewModel.shared
-    @State private var isHoveringClearAll = false
-    @State private var isConfirmingClearAll = false
-
-    private let spacing: CGFloat = 8
+    @ObservedObject private var coordinator = BoringViewCoordinator.shared
 
     private var displayedItems: [ShelfItem] {
         Defaults[.reverseShelfOrdering] ? Array(shelfState.items.reversed()) : shelfState.items
     }
 
+    private var isConfirming: Bool { coordinator.showsWholeSection && !shelfState.isEmpty }
+
     var body: some View {
         @Bindable var interaction = dropInteraction
 
         ShelfQuickLookHost { quickLookService in
-            HStack(spacing: 12) {
-                FileShareView(dropInteraction: dropInteraction)
-                    .aspectRatio(1, contentMode: .fit)
-                panel(quickLookService: quickLookService)
-                    .onDrop(of: [.fileURL, .url, .utf8PlainText, .plainText, .data], isTargeted: $interaction.dragDetectorTargeting) { providers in
-                        handleDrop(providers: providers)
-                    }
+            if isConfirming {
+                clearConfirmation(quickLookService: quickLookService)
+            } else {
+                HStack(alignment: .top, spacing: Self.spacing) {
+                    items(quickLookService: quickLookService)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                        .overlay { dropOutline }
+                        .contentShape(Rectangle())
+                        .onDrop(of: [.fileURL, .url, .utf8PlainText, .plainText, .data], isTargeted: $interaction.dragDetectorTargeting) { providers in
+                            handleDrop(providers: providers)
+                        }
+                    FileShareView(dropInteraction: dropInteraction)
+                        .padding(.top, 14)
+                }
             }
+        }
+        .onAppear { shelfState.cleanupInvalidItems() }
+        .onChange(of: shelfState.isEmpty) { _, isEmpty in
+            if isEmpty { coordinator.showsWholeSection = false }
+        }
+        .onDisappear { vm.isHoveringCalendar = false }
+    }
+
+    /// Only while something is being dragged.
+    @ViewBuilder
+    private var dropOutline: some View {
+        if dropInteraction.anyDropZoneTargeting {
+            RoundedRectangle(cornerRadius: 14)
+                .strokeBorder(
+                    .white.opacity(dropInteraction.dragDetectorTargeting ? 0.8 : 0.35),
+                    style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [7, 6])
+                )
+                .padding(.vertical, 6)
+                .allowsHitTesting(false)
         }
     }
 
@@ -43,143 +73,63 @@ struct ShelfView: View {
         return true
     }
 
-    private func panel(quickLookService: QuickLookService) -> some View {
-        RoundedRectangle(cornerRadius: 16)
-            .stroke(
-                dropInteraction.dragDetectorTargeting
-                    ? Color.accentColor.opacity(0.9)
-                    : Color.white.opacity(0.1),
-                style: StrokeStyle(lineWidth: 3, lineCap: .round, dash: [10])
-            )
-            .overlay {
-                ZStack {
-                    ShelfBackgroundInteractionView()
-                    content(quickLookService: quickLookService)
-                        .padding()
-                        .opacity(showsClearConfirmation ? 0 : 1)
-                        .allowsHitTesting(!showsClearConfirmation)
-                        .accessibilityHidden(showsClearConfirmation)
-                    if showsClearConfirmation {
-                        clearConfirmation(quickLookService: quickLookService)
-                            .padding()
+    @ViewBuilder
+    private func items(quickLookService: QuickLookService) -> some View {
+        if shelfState.isEmpty {
+            VStack(spacing: 3) {
+                Text("Drop files here")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(.white)
+                Text("They stay until you take them out")
+                    .font(.system(size: 12))
+                    .foregroundStyle(AgentStyle.secondaryText)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .accessibilityElement(children: .combine)
+        } else {
+            ScrollView(.horizontal) {
+                LazyHStack(alignment: .top, spacing: Self.spacing) {
+                    ForEach(displayedItems) { item in
+                        ShelfItemView(item: item, quickLookService: quickLookService, dropInteraction: dropInteraction)
                     }
                 }
+                .padding(.top, 14)
             }
-            .transaction { transaction in
-                transaction.animation = NotchMotion.change
-            }
-            .overlay(alignment: .topTrailing) {
-                if !shelfState.isEmpty && !isConfirmingClearAll {
-                    clearAllButton
-                        .padding(8)
-                        .transition(.scale(scale: 0.8).combined(with: .opacity))
-                }
-            }
-            .animation(NotchMotion.quick, value: shelfState.isEmpty)
-            .onChange(of: shelfState.isEmpty) { _, isEmpty in
-                if isEmpty { isConfirmingClearAll = false }
-            }
-    }
-
-    private var showsClearConfirmation: Bool {
-        isConfirmingClearAll && !shelfState.isEmpty
-    }
-
-    private var clearAllButton: some View {
-        let symbolColor: Color = isHoveringClearAll ? .red : .white.opacity(0.65)
-        let fillColor: Color = isHoveringClearAll ? .red.opacity(0.18) : .black.opacity(0.65)
-        let borderColor: Color = isHoveringClearAll ? .red.opacity(0.45) : .white.opacity(0.12)
-
-        return Button {
-            isHoveringClearAll = false
-            withAnimation(NotchMotion.quick) { isConfirmingClearAll = true }
-        } label: {
-            Image(systemName: "trash")
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(symbolColor)
-                .frame(width: 24, height: 24)
-                .background(Circle().fill(fillColor))
-                .overlay(Circle().strokeBorder(borderColor, lineWidth: 1))
-                .contentShape(Circle())
+            .scrollIndicators(.never)
+            .background { ShelfBackgroundInteractionView() }
+            .onHover { vm.isHoveringCalendar = $0 }
         }
-        .buttonStyle(.plain)
-        .onHover { hovering in
-            withAnimation(NotchMotion.quick) { isHoveringClearAll = hovering }
-        }
-        .help("Empty shelf")
-        .accessibilityLabel("Empty shelf")
     }
 
     /// Asked inside the notch: a system alert would take the pointer away and
     /// close the panel behind it.
     private func clearConfirmation(quickLookService: QuickLookService) -> some View {
-        VStack(spacing: 10) {
-            VStack(spacing: 2) {
+        VStack(spacing: 14) {
+            VStack(spacing: 3) {
                 Text("Empty the shelf?")
-                    .font(.system(.headline, design: .rounded))
+                    .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(.white)
                 Text("Your original files are not deleted.")
-                    .font(.caption)
-                    .foregroundStyle(.gray)
+                    .font(.system(size: 12))
+                    .foregroundStyle(AgentStyle.secondaryText)
             }
             .multilineTextAlignment(.center)
             HStack(spacing: 8) {
                 Button("Cancel") {
-                    withAnimation(NotchMotion.quick) { isConfirmingClearAll = false }
+                    withAnimation(NotchMotion.quick) { coordinator.showsWholeSection = false }
                 }
+                .buttonStyle(NotchButtonStyle())
                 Button("Empty shelf", role: .destructive) {
                     if quickLookService.isQuickLookOpen { quickLookService.hide() }
                     withAnimation(NotchMotion.quick) {
                         ShelfActionService.removeAll()
-                        isConfirmingClearAll = false
+                        coordinator.showsWholeSection = false
                     }
                 }
-                .tint(.red)
-            }
-            .buttonStyle(.bordered)
-            .controlSize(.small)
-        }
-    }
-
-    private func content(quickLookService: QuickLookService) -> some View {
-        @Bindable var interaction = dropInteraction
-
-        return Group {
-            if shelfState.isEmpty {
-                VStack(spacing: 10) {
-                    Image(systemName: "tray.and.arrow.down")
-                        .symbolVariant(.fill)
-                        .symbolRenderingMode(.hierarchical)
-                        .foregroundStyle(.white, .gray)
-                        .imageScale(.large)
-
-                    Text("Drop files here")
-                        .foregroundStyle(.gray)
-                        .font(.system(.title3, design: .rounded))
-                        .fontWeight(.medium)
-                }
-            } else {
-                ScrollView(.horizontal) {
-                    LazyHStack(spacing: spacing) {
-                        ForEach(displayedItems) { item in
-                            ShelfItemView(
-                                item: item,
-                                quickLookService: quickLookService,
-                                dropInteraction: dropInteraction
-                            )
-                        }
-                    }
-                }
-                .padding(-spacing)
-                .scrollIndicators(.never)
-                .onDrop(of: [.fileURL, .url, .utf8PlainText, .plainText, .data], isTargeted: $interaction.dragDetectorTargeting) { providers in
-                    handleDrop(providers: providers)
-                }
+                .buttonStyle(NotchButtonStyle(isProminent: true))
             }
         }
-        .onAppear {
-            shelfState.cleanupInvalidItems()
-        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
 

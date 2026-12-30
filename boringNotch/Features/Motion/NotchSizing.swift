@@ -4,63 +4,63 @@
 //
 //  SPDX-License-Identifier: GPL-3.0-only
 //
-//  How large the open notch is for what it shows. The width stays the same
-//  for all tabs, so they never move; only the height follows the content.
+//  How large the open notch is for what it shows. All sections are as tall,
+//  so the bar below them never moves; only the width follows the content.
 //
 
 import Foundation
 
 enum NotchSizing {
-    /// What the open notch shows below its header.
-    enum Section: Equatable {
-        case home
-        case agents(activities: Int, limits: Int)
-        case shelf(isEmpty: Bool)
-        case notes(count: Int)
-        case stats
-        case timer(rows: Int)
-    }
+    static let openHeight = openNotchSize.height
+    static let minimumHeaderHeight: CGFloat = 32
+    /// Between the visible edge and the content.
+    static let sidePadding: CGFloat = 20
+    static let bottomPadding: CGFloat = 8
+    /// The name of a section and its action need this much beside the hardware's notch.
+    static let headerSideWidth: CGFloat = 78
+    /// `closedNotchSize` is this much wider than the hardware's notch.
+    private static let notchSlack: CGFloat = 4
 
-    static let headerHeight: CGFloat = 38
-    static let headerSpacing: CGFloat = 6
-    /// The header reaches further out than the content, for the tabs need the room.
-    static let headerPadding: CGFloat = cornerRadiusInsets.opened.top + 4
-    static let headerContentWidth: CGFloat = openNotchSize.width - 2 * headerPadding
-    /// Room for the content when the notch is as tall as it gets.
-    static let maximumContentHeight = contentHeight(forTotal: openNotchSize.height, header: headerHeight)
+    static func headerHeight(closedHeight: CGFloat) -> CGFloat { max(minimumHeaderHeight, closedHeight) }
 
-    static func headerHeight(closedHeight: CGFloat) -> CGFloat { max(headerHeight, closedHeight) }
-
-    private static func contentHeight(forTotal total: CGFloat, header: CGFloat) -> CGFloat {
-        total - header - headerSpacing - openNotchContentPadding
-    }
-
-    /// Of the content, without header and padding.
-    static func contentHeight(_ section: Section, closedHeight: CGFloat = headerHeight) -> CGFloat {
+    /// Between the straight edges, which is how wide it looks.
+    static func visibleWidth(_ section: NotchViews, closedNotchWidth: CGFloat) -> CGFloat {
         let wanted: CGFloat = switch section {
-        case .home: maximumContentHeight
-        case .agents(let activities, let limits):
-            // A list with nothing in it says so in two lines.
-            max(rows(activities, height: 22.5, spacing: 0, empty: 58), rows(limits, height: 23, spacing: 10, empty: 58))
-        case .shelf(let isEmpty): isEmpty ? 84 : maximumContentHeight
-        case .notes(let count):
-            NotesTabView.titleHeight + (count == 0 ? 58 : CGFloat(min(count, 4)) * NoteRow.height)
-        case .stats: 112
-        case .timer(let rows):
-            21 + 28 + (rows == 0 ? 0 : 8 + CGFloat(min(rows, TimerPanel.visibleRows)) * CountdownRow.height)
+        case .home, .agents, .shelf, .stats, .timer: 420
+        case .today, .notes: 380
         }
-        let available = contentHeight(forTotal: openNotchSize.height, header: headerHeight(closedHeight: closedHeight))
-        return min(wanted, available)
+        return max(wanted, (closedNotchWidth - notchSlack + 2 * (headerSideWidth + sidePadding)).rounded(.up))
     }
 
-    /// A title and rows below it.
-    static func rows(_ count: Int, height: CGFloat, spacing: CGFloat, empty: CGFloat) -> CGFloat {
-        let title: CGFloat = 21
-        return title + (count == 0 ? empty : CGFloat(count) * height + CGFloat(count - 1) * spacing)
+    static func contentWidth(_ section: NotchViews, closedNotchWidth: CGFloat) -> CGFloat {
+        visibleWidth(section, closedNotchWidth: closedNotchWidth) - 2 * sidePadding
     }
 
-    static func openHeight(_ section: Section, closedHeight: CGFloat) -> CGFloat {
-        headerHeight(closedHeight: closedHeight) + headerSpacing
-            + contentHeight(section, closedHeight: closedHeight) + openNotchContentPadding
+    /// Of the shape, with the curves at its upper corners.
+    static func openSize(_ section: NotchViews, closedNotchWidth: CGFloat) -> CGSize {
+        CGSize(width: visibleWidth(section, closedNotchWidth: closedNotchWidth) + 2 * cornerRadiusInsets.opened.top, height: openHeight)
+    }
+
+    /// Of what is below the header.
+    static func contentHeight(closedHeight: CGFloat) -> CGFloat {
+        openHeight - headerHeight(closedHeight: closedHeight) - bottomPadding
+    }
+}
+
+/// The bar with the sections, below the open notch.
+enum SectionBarMetrics {
+    static let gap: CGFloat = 10
+    static let buttonSize = CGSize(width: 38, height: 28)
+    static let spacing: CGFloat = 2
+    static let padding: CGFloat = 4
+    static let height: CGFloat = buttonSize.height + 2 * padding
+    /// How far it goes below the panel.
+    static let reach: CGFloat = gap + height
+
+    static func size(buttons: Int) -> CGSize {
+        guard buttons > 0 else { return .zero }
+        return CGSize(
+            width: CGFloat(buttons) * buttonSize.width + CGFloat(buttons - 1) * spacing + 2 * padding, height: height
+        )
     }
 }

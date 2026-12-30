@@ -13,22 +13,35 @@ import SwiftUI
 
 struct QuickNoteField: View {
     @ObservedObject var controller: QuickNoteController
+    /// On the field of the Notes section, which is already drawn.
+    var isInline = false
 
     var body: some View {
-        HStack(spacing: 10) {
-            Image(systemName: "square.and.pencil")
-                .font(.system(size: 14, weight: .medium))
-                .foregroundStyle(AgentStyle.secondaryText)
-                .accessibilityHidden(true)
-            QuickNoteTextField(controller: controller)
-            preview
+        if isInline {
+            HStack(spacing: 10) {
+                QuickNoteTextField(controller: controller)
+                preview
+            }
+            .padding(.horizontal, 13)
+            .frame(maxWidth: .infinity)
+            .frame(height: NotesTabView.fieldHeight)
+            .preferredColorScheme(.dark)
+        } else {
+            HStack(spacing: 10) {
+                Image(systemName: "square.and.pencil")
+                    .font(.system(size: 14, weight: .medium))
+                    .foregroundStyle(AgentStyle.secondaryText)
+                    .accessibilityHidden(true)
+                QuickNoteTextField(controller: controller)
+                preview
+            }
+            .padding(.horizontal, 16)
+            .frame(maxWidth: .infinity)
+            .frame(height: NotchCard.contentHeight - 8)
+            .padding(.bottom, 8)
+            .notchEntrance()
+            .preferredColorScheme(.dark)
         }
-        .padding(.horizontal, 16)
-        .frame(maxWidth: .infinity)
-        .frame(height: NotchCard.contentHeight - 8)
-        .padding(.bottom, 8)
-        .notchEntrance()
-        .preferredColorScheme(.dark)
     }
 
     /// What Return is going to do.
@@ -52,7 +65,7 @@ struct QuickNoteField: View {
                         .font(.system(size: 10, weight: .semibold))
                         .opacity(0.7)
                 }
-                .foregroundStyle(preview.isCountdown ? Countdown.tint : AgentStyle.secondaryText)
+                .foregroundStyle(preview.isCountdown ? .white : AgentStyle.secondaryText)
                 .fixedSize()
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("Return saves: \(preview.text)")
@@ -80,7 +93,7 @@ struct QuickNoteTextField: NSViewRepresentable {
         field.cell?.isScrollable = true
         field.cell?.wraps = false
         field.placeholderAttributedString = NSAttributedString(
-            string: String(localized: "A note, or “alarm at 3 pm”"),
+            string: NotesTabView.placeholder,
             attributes: [.foregroundColor: NSColor.white.withAlphaComponent(0.5), .font: NSFont.systemFont(ofSize: 14)]
         )
         field.setAccessibilityLabel(String(localized: "Quick note"))
@@ -139,70 +152,105 @@ struct QuickEntryPreview: Equatable {
     }
 }
 
-// MARK: - Tab
+// MARK: - Section
 
+/// First the field, then the timers that run and the notes.
 struct NotesTabView: View {
-    static let titleHeight: CGFloat = 21
+    static let fieldHeight: CGFloat = 36
+    static let fieldMargin: CGFloat = 5
+
+    static var placeholder: String {
+        Defaults[.timersEnabled] ? String(localized: "Write a note or “alarm at 3 pm”…") : String(localized: "Write a note…")
+    }
 
     @EnvironmentObject private var vm: BoringViewModel
     @ObservedObject private var store = NotesStore.shared
     @ObservedObject private var coordinator = BoringViewCoordinator.shared
     @ObservedObject private var clipboard = ClipboardManager.shared
+    @ObservedObject private var countdowns = CountdownCenter.shared
+    @ObservedObject private var quickNote = QuickNoteController.shared
     @Default(.clipboardEnabled) private var hasClipboard
+    @Default(.timersEnabled) private var hasTimers
 
-    private var showsClipboard: Bool { hasClipboard && clipboard.isShown }
+    private var isWriting: Bool { quickNote.session?.isInline == true && quickNote.session?.screenUUID == vm.screenUUID }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 10) {
-                if hasClipboard {
-                    section("Notes", isClipboard: false)
-                    section("Clipboard", isClipboard: true)
-                } else {
-                    Text("Notes")
-                        .foregroundStyle(AgentStyle.secondaryText)
-                        .accessibilityAddTraits(.isHeader)
-                }
-                Spacer(minLength: 8)
-                if showsClipboard {
-                    if !clipboard.items.isEmpty, !coordinator.isScreenLocked {
-                        titleButton("Erase All", symbol: "trash") { withAnimation(NotchMotion.quick) { clipboard.clear() } }
-                    }
-                } else {
-                    if store.deleted != nil {
-                        Text("Note deleted")
-                            .foregroundStyle(AgentStyle.secondaryText)
-                        titleButton("Undo", symbol: "arrow.uturn.backward") { store.undoDelete() }
-                    }
-                    titleButton("New note", symbol: "plus") { QuickNoteController.shared.open(on: vm) }
-                }
-            }
-            .font(.system(size: 11, weight: .medium))
-            .lineLimit(1)
-            .frame(height: 15)
-            .frame(height: Self.titleHeight, alignment: .top)
-            .notchEntrance()
-
+        Group {
             if coordinator.isScreenLocked {
                 NotesEmptyState(title: "Hidden while the Mac is locked")
-            } else if showsClipboard {
+            } else if hasClipboard, clipboard.isShown {
                 ClipboardView()
-            } else if store.notes.isEmpty {
-                NotesEmptyState(title: "No notes yet", detail: shortcutHint)
+                    .padding(.top, Self.fieldMargin)
             } else {
-                ScrollView {
-                    LazyVStack(spacing: 0) {
-                        ForEach(store.notes) { note in
-                            NoteRow(note: note) { QuickNoteController.shared.open(on: vm, editing: note) }
-                        }
-                    }
+                VStack(spacing: 0) {
+                    field
+                        .padding(.vertical, Self.fieldMargin)
+                        .notchEntrance()
+                    list
                 }
-                .scrollIndicators(.never)
-                .notchEntrance(step: 1)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .animation(NotchMotion.quick, value: store.deleted)
+        // Scrolling the list must not count as the gesture that closes the notch.
+        .onHover { vm.isHoveringCalendar = $0 }
+        .onChange(of: isWriting) { _, isWriting in vm.isPopoverActive = isWriting }
+        .onDisappear {
+            vm.isHoveringCalendar = false
+            guard isWriting else { return }
+            quickNote.cancelInline()
+            vm.isPopoverActive = false
+        }
+    }
+
+    /// Looks like the field, which comes on top of it in a panel that can have the keyboard.
+    private var field: some View {
+        HStack(spacing: 8) {
+            Text(verbatim: Self.placeholder)
+                .font(.system(size: 14))
+                .foregroundStyle(AgentStyle.secondaryText)
+                .lineLimit(1)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+                .onTapGesture { quickNote.open(on: vm) }
+                .accessibilityAddTraits(.isButton)
+                .accessibilityLabel("New note")
+                .accessibilityAction(.default) { quickNote.open(on: vm) }
+            if hasTimers {
+                Button { withAnimation(NotchMotion.change) { coordinator.currentView = .timer } } label: {
+                    Image(systemName: "timer")
+                        .font(.system(size: 14, weight: .medium))
+                        .foregroundStyle(AgentStyle.secondaryText)
+                        .frame(width: 24, height: 24)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .help("Timers and alarms")
+                .accessibilityLabel("Timers and alarms")
+            }
+        }
+        .opacity(isWriting ? 0 : 1)
+        .padding(.leading, 13)
+        .padding(.trailing, 7)
+        .frame(height: Self.fieldHeight)
+        .background(.white.opacity(isWriting ? 0.13 : 0.08), in: RoundedRectangle(cornerRadius: 12))
+    }
+
+    @ViewBuilder
+    private var list: some View {
+        if store.notes.isEmpty, countdowns.countdowns.isEmpty {
+            NotesEmptyState(title: "No notes yet", detail: shortcutHint)
+        } else {
+            ScrollView {
+                LazyVStack(spacing: 0) {
+                    ForEach(countdowns.countdowns) { CountdownRow(countdown: $0) }
+                    ForEach(store.notes) { note in
+                        NoteRow(note: note) { quickNote.open(on: vm, editing: note) }
+                    }
+                }
+            }
+            .scrollIndicators(.never)
+            .notchEntrance(step: 1)
+        }
     }
 
     private var shortcutHint: LocalizedStringKey {
@@ -210,27 +258,6 @@ struct NotesTabView: View {
             return "Press \(shortcut.description) in any app to write one"
         }
         return "Set a shortcut in Settings to write one from any app"
-    }
-
-    private func section(_ title: LocalizedStringKey, isClipboard: Bool) -> some View {
-        let isSelected = clipboard.isShown == isClipboard
-        return Button { withAnimation(NotchMotion.quick) { clipboard.isShown = isClipboard } } label: {
-            Text(title)
-                .foregroundStyle(isSelected ? .white : AgentStyle.secondaryText)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(isSelected ? [.isHeader, .isSelected] : [])
-    }
-
-    private func titleButton(_ title: LocalizedStringKey, symbol: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Label(title, systemImage: symbol)
-                .labelStyle(.titleAndIcon)
-                .foregroundStyle(.white)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
     }
 }
 
@@ -246,10 +273,11 @@ struct NotesEmptyState: View {
                 .foregroundStyle(.white.opacity(0.85))
             if let detail {
                 Text(detail)
-                    .font(.system(size: 11))
+                    .font(.system(size: 12))
                     .foregroundStyle(AgentStyle.secondaryText)
             }
         }
+        .multilineTextAlignment(.center)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .accessibilityElement(children: .combine)
         .notchEntrance(step: 1)
@@ -257,7 +285,7 @@ struct NotesEmptyState: View {
 }
 
 struct NoteRow: View {
-    static let height: CGFloat = 27
+    static let height: CGFloat = 32
 
     let note: QuickNote
     let edit: () -> Void
@@ -270,7 +298,7 @@ struct NoteRow: View {
     var body: some View {
         HStack(spacing: 6) {
             Text(verbatim: line)
-                .font(.system(size: 13))
+                .font(.system(size: 14, weight: .medium))
                 .foregroundStyle(.white)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
@@ -282,15 +310,14 @@ struct NoteRow: View {
                 NotchIconButton(symbol: "trash", label: "Delete", action: delete)
             } else {
                 Text(verbatim: AgentStyle.age(since: note.edited, now: .now))
-                    .font(.system(size: 11).monospacedDigit())
+                    .font(.system(size: 13).monospacedDigit())
                     .foregroundStyle(AgentStyle.secondaryText)
             }
         }
         .lineLimit(1)
-        .padding(.horizontal, 6)
+        .padding(.horizontal, 13)
         .frame(height: Self.height)
-        .background(.white.opacity(isHovering ? 0.08 : 0), in: RoundedRectangle(cornerRadius: 7))
-        .padding(.horizontal, -6)
+        .background(.white.opacity(isHovering ? 0.08 : 0), in: RoundedRectangle(cornerRadius: 9))
         .onHover { isHovering = $0 }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: note.text))

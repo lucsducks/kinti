@@ -4,15 +4,15 @@
 //
 //  SPDX-License-Identifier: GPL-3.0-only
 //
-//  The agent feed in the open notch: the zone in the Home tab, the Agents
-//  tab, and the card for a permission request.
+//  The agent feed in the open notch: the Agents section and what takes its
+//  place while one asks for permission.
 //
 
 import Defaults
 import SwiftUI
 
 /// Redraws ages like "5 min" now and then. Only runs while it is on screen.
-private struct AgentClock<Content: View>: View {
+struct AgentClock<Content: View>: View {
     @ViewBuilder let content: (Date) -> Content
 
     var body: some View {
@@ -22,340 +22,277 @@ private struct AgentClock<Content: View>: View {
     }
 }
 
-private struct AgentPanelTitle: View {
-    let title: LocalizedStringKey
-
-    var body: some View {
-        Text(title)
-            .font(.system(size: 11, weight: .medium))
-            .foregroundStyle(AgentStyle.secondaryText)
-            .accessibilityAddTraits(.isHeader)
-    }
-}
-
-private struct AgentStateDot: View {
+struct AgentStateDot: View {
     let state: AgentActivityState
 
     var body: some View {
         Circle()
-            .fill(AgentTint(state).color)
+            .fill(state == .waiting || state == .error ? AgentTint(state).color : .white.opacity(0.28))
             .frame(width: 7, height: 7)
     }
 }
 
-// MARK: - Home
-
-/// Up to three agents, the waiting ones first, and the highest limit. Leads to
-/// the Agents tab, which has the rest.
-struct AgentHomeZone: View {
+/// What fits in the section before "See all" is clicked.
+enum AgentShortList {
     static let maximumRows = 3
+    static let maximumLimits = 2
 
+    /// The feed has the waiting ones first already.
+    static func rows(_ activities: [AgentActivity]) -> [AgentActivity] {
+        Array(activities.prefix(maximumRows))
+    }
+
+    /// The tightest limit of each provider, and of those the two closest to
+    /// running out. The one chosen for Home is always among them.
+    static func limits(_ quotas: [QuotaReading], chosen: QuotaReading?, now: Date) -> [QuotaReading] {
+        let tightest = AgentLimitsList.groups(quotas, []).compactMap { group in
+            group.quotas.first { $0.id == chosen?.id } ?? group.tightest(now: now)
+        }
+        let first = tightest.sorted {
+            if ($0.id == chosen?.id) != ($1.id == chosen?.id) { return $0.id == chosen?.id }
+            return $0.usedPercent > $1.usedPercent
+        }
+        .prefix(maximumLimits).map(\.id)
+        return tightest.filter { first.contains($0.id) }
+    }
+
+    static func hidesSomething(activities: Int, limits: Int, balances: Int) -> Bool {
+        activities > maximumRows || limits > maximumLimits || balances > 0
+    }
+}
+
+// MARK: - Section
+
+struct AgentsTabView: View {
+    static let rowHeight: CGFloat = 34
+    private static let footerHeight: CGFloat = 35
+
+    @EnvironmentObject private var vm: BoringViewModel
+    @ObservedObject private var coordinator = BoringViewCoordinator.shared
     @ObservedObject private var monitor = AgentActivityFeedMonitor.shared
     @ObservedObject private var board = AgentActivityFeedMonitor.shared.board
-    @State private var isHovering = false
+    @ObservedObject private var jump = AgentJump.shared
+    @Default(.agentLimitsVisible) private var showsLimits
+    /// What there is room for.
+    let height: CGFloat
 
-    private var waitingCount: Int { board.activities.count { $0.state == .waiting } }
-    private var hiddenCount: Int { max(0, board.activities.count - Self.maximumRows) }
+    private var quotas: [QuotaReading] { showsLimits ? monitor.quotas : [] }
+    private var balances: [BalanceReading] { showsLimits ? monitor.balances : [] }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            // A click anywhere but on an agent shows them all.
-            header
-                .accessibilityElement(children: .combine)
-                .accessibilityHint("Show all agents")
-                .accessibilityAddTraits(.isButton)
-                .accessibilityAction(.default, showAll)
-                .padding(.bottom, 5)
-            if board.activities.isEmpty {
-                Text("No agents at work")
-                    .font(.system(size: 12))
-                    .foregroundStyle(AgentStyle.secondaryText)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+        AgentClock { now in
+            if coordinator.showsWholeSection {
+                everything(now: now)
             } else {
-                AgentClock { now in
-                    VStack(spacing: 0) {
-                        ForEach(board.activities.prefix(Self.maximumRows)) { activity in
-                            AgentJumpButton(activity: activity, now: now) { row(activity, now: now) }
-                        }
-                    }
-                }
-                Spacer(minLength: 0)
-            }
-            if let quota = monitor.homeQuota {
-                limit(quota)
+                short(now: now)
             }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .contentShape(Rectangle())
-        .onTapGesture(perform: showAll)
-        .onHover { isHovering = $0 }
-        .help("Show all agents")
-        .accessibilityElement(children: .contain)
+        // Scrolling the list must not count as the gesture that closes the notch.
+        .onHover { vm.isHoveringCalendar = $0 && coordinator.showsWholeSection }
+        .onDisappear { vm.isHoveringCalendar = false }
     }
 
-    private func showAll() {
-        withAnimation(NotchMotion.change) { BoringViewCoordinator.shared.currentView = .agents }
+    private func short(now: Date) -> some View {
+        let limits = AgentShortList.limits(quotas, chosen: monitor.homeQuota, now: now)
+        let hasFooter = !limits.isEmpty || jump.message != nil
+        let rowHeight = min(Self.rowHeight, (height - (hasFooter ? Self.footerHeight : 0)) / CGFloat(AgentShortList.maximumRows))
+        return VStack(spacing: 0) {
+            if board.activities.isEmpty {
+                VStack(spacing: 3) {
+                    Text("No agents at work")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(.white)
+                    Text("They show up here when they start.")
+                        .font(.system(size: 12))
+                        .foregroundStyle(AgentStyle.secondaryText)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .accessibilityElement(children: .combine)
+                .notchEntrance()
+            } else {
+                rows(AgentShortList.rows(board.activities), height: rowHeight, now: now)
+                Spacer(minLength: 0)
+            }
+            if hasFooter {
+                SectionFooter {
+                    if jump.message != nil {
+                        AgentJumpMessage()
+                    } else {
+                        ForEach(limits) { limit($0) }
+                    }
+                }
+                .notchEntrance(step: 3)
+            }
+        }
     }
 
-    private var header: some View {
-        HStack(spacing: 3) {
-            AgentPanelTitle(title: "Agents")
-            AgentWakeBadge()
-            Image(systemName: "chevron.right")
-                .font(.system(size: 8, weight: .bold))
-                .foregroundStyle(isHovering ? .white : AgentStyle.secondaryText)
-                .accessibilityHidden(true)
-            Spacer(minLength: 4)
-            Group {
-                if waitingCount > 0 {
-                    Text("\(waitingCount) waiting for you")
-                        .foregroundStyle(AgentTint.waiting.color)
-                } else if hiddenCount > 0 {
-                    Text("\(hiddenCount) more")
+    private func everything(now: Date) -> some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                AgentJumpMessage()
+                rows(board.activities, height: 30, namesProviders: true, now: now)
+                if !quotas.isEmpty || !balances.isEmpty {
+                    Text("Plan limits")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(AgentStyle.secondaryText)
+                        .accessibilityAddTraits(.isHeader)
+                        .padding(.top, 10)
+                        .padding(.bottom, 8)
+                    AgentLimitsList(quotas: quotas, balances: balances, now: now)
+                        .padding(.bottom, 8)
+                }
+            }
+        }
+        .scrollIndicators(.automatic)
+        .notchEntrance()
+    }
+
+    private func rows(_ activities: [AgentActivity], height: CGFloat, namesProviders: Bool = false, now: Date) -> some View {
+        // Two agents in the same project are told apart by who they are.
+        let repeated = Dictionary(grouping: activities, by: \.project).filter { $0.value.count > 1 }
+        return LazyVStack(spacing: 0) {
+            ForEach(Array(activities.enumerated()), id: \.element.id) { index, activity in
+                AgentJumpButton(activity: activity, now: now) {
+                    row(activity, height: height, showsProvider: namesProviders || repeated[activity.project] != nil, now: now)
+                }
+                .notchEntrance(step: index)
+            }
+        }
+    }
+
+    private func row(_ activity: AgentActivity, height: CGFloat, showsProvider: Bool, now: Date) -> some View {
+        HStack(spacing: 10) {
+            AgentStateDot(state: activity.state)
+            HStack(alignment: .firstTextBaseline, spacing: 7) {
+                Text(verbatim: activity.project)
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .truncationMode(.middle)
+                if showsProvider {
+                    Text(verbatim: activity.sourceDisplayName)
+                        .font(.system(size: 12))
                         .foregroundStyle(AgentStyle.secondaryText)
                 }
             }
-            .font(.system(size: 11, weight: .medium))
-            .lineLimit(1)
-        }
-    }
-
-    private func row(_ activity: AgentActivity, now: Date) -> some View {
-        HStack(spacing: 7) {
-            AgentStateDot(state: activity.state)
-            Text(activity.project)
-                .font(.system(size: 12, weight: .medium))
-                .foregroundStyle(.white)
-                .truncationMode(.middle)
-            Spacer(minLength: 4)
-            Text(verbatim: "\(AgentStyle.shortState(activity.state)) · \(AgentStyle.age(since: activity.updatedAt, now: now))")
-                .font(.system(size: 11).monospacedDigit())
-                .foregroundStyle(AgentStyle.secondaryText)
+            Spacer(minLength: 8)
+            Text(verbatim: AgentStyle.stateWithAge(activity, now: now))
+                .font(.system(size: 13, weight: activity.state == .waiting ? .semibold : .regular).monospacedDigit())
+                .foregroundStyle(activity.state == .waiting || activity.state == .error
+                    ? AgentTint(activity.state).color : AgentStyle.secondaryText)
                 .layoutPriority(1)
         }
         .lineLimit(1)
-        .frame(height: 23)
+        .frame(height: height)
     }
 
     private func limit(_ quota: QuotaReading) -> some View {
-        HStack(spacing: 7) {
-            Text(verbatim: "\(AgentActivity.displayName(for: quota.source)) · \(AgentStyle.localizedLabel(quota.label))")
+        HStack(spacing: 9) {
+            Text(verbatim: AgentActivity.displayName(for: quota.source))
                 .fixedSize()
-            AgentQuotaBar(usedPercent: quota.usedPercent)
+            AgentQuotaBar(usedPercent: quota.usedPercent, isStale: AgentActivityFeed.isStale(quota, now: .now))
             Text(AgentStyle.percent(quota.usedPercent))
                 .monospacedDigit()
                 .fixedSize()
         }
-        .font(.system(size: 11))
-        .foregroundStyle(AgentStyle.secondaryText)
-        .frame(height: 20)
+        .help(AgentStyle.sentence(for: quota))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(AgentStyle.sentence(for: quota))
     }
 }
 
-// MARK: - Tab
-
-struct AgentsTabView: View {
-    @EnvironmentObject private var vm: BoringViewModel
-    @ObservedObject private var monitor = AgentActivityFeedMonitor.shared
-    @ObservedObject private var board = AgentActivityFeedMonitor.shared.board
-    @Default(.agentLimitsVisible) private var showsLimits
+/// One quiet line at the end of a section.
+struct SectionFooter<Content: View>: View {
+    @ViewBuilder let content: Content
 
     var body: some View {
-        HStack(alignment: .top, spacing: 14) {
-            VStack(alignment: .leading, spacing: 5) {
-                HStack(spacing: 5) {
-                    AgentPanelTitle(title: "Right now")
-                    AgentWakeBadge()
-                    AgentJumpMessage()
-                }
-                if board.activities.isEmpty {
-                    empty("No agents at work", detail: "They show up here when they start.")
-                } else {
-                    AgentClock { now in
-                        ScrollView {
-                            LazyVStack(spacing: 0) {
-                                ForEach(board.activities) { activity in
-                                    AgentJumpButton(activity: activity, now: now) { row(activity, now: now) }
-                                }
-                            }
-                        }
-                        .scrollIndicators(.never)
-                    }
-                }
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .notchEntrance()
-
-            if showsLimits {
-            Rectangle().fill(AgentStyle.separator).frame(width: 1)
-
-            VStack(alignment: .leading, spacing: 5) {
-                HStack {
-                    AgentPanelTitle(title: "Plan limits")
-                    Spacer(minLength: 4)
-                    if !monitor.quotas.isEmpty {
-                        AgentPanelTitle(title: "resets in")
-                            .accessibilityHidden(true)
-                    }
-                }
-                if monitor.quotas.isEmpty && monitor.balances.isEmpty {
-                    empty("No limits reported", detail: "The limits module in Settings reads them.")
-                } else {
-                    AgentClock { now in
-                        ScrollView {
-                            AgentLimitsList(quotas: monitor.quotas, balances: monitor.balances, now: now)
-                        }
-                        .scrollIndicators(.never)
-                    }
-                }
-            }
-            .frame(width: 215)
-            .frame(maxHeight: .infinity, alignment: .topLeading)
-            .notchEntrance(step: 1)
-            }
+        HStack(spacing: 22) {
+            content.frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(.top, 2)
-        // Scrolling the lists must not count as the gesture that closes the notch.
-        .onHover { vm.isHoveringCalendar = $0 && (board.activities.count > 4 || monitor.quotas.count + monitor.balances.count > 3) }
-        .onDisappear { vm.isHoveringCalendar = false }
-    }
-
-    private func empty(_ title: LocalizedStringKey, detail: LocalizedStringKey) -> some View {
-        VStack(spacing: 2) {
-            Text(title)
-                .font(.system(size: 12, weight: .medium))
-                .foregroundStyle(.white)
-            Text(detail)
-                .font(.system(size: 11))
-                .foregroundStyle(AgentStyle.secondaryText)
-        }
-        .multilineTextAlignment(.center)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .accessibilityElement(children: .combine)
-    }
-
-    private func row(_ activity: AgentActivity, now: Date) -> some View {
-        HStack(spacing: 8) {
-            AgentStateDot(state: activity.state)
-            AgentProviderMark(source: activity.source)
-                .foregroundStyle(.white.opacity(0.9))
-            Text(activity.project)
-                .font(.system(size: 12, weight: .medium))
-                .foregroundStyle(.white)
-                .truncationMode(.middle)
-            Spacer(minLength: 6)
-            Text(AgentStyle.stateWithName(activity))
-                .font(.system(size: 11))
-                .foregroundStyle(activity.state == .waiting || activity.state == .error
-                    ? AgentTint(activity.state).color : AgentStyle.secondaryText)
-                .layoutPriority(1)
-            Text(AgentStyle.age(since: activity.updatedAt, now: now))
-                .font(.system(size: 11).monospacedDigit())
-                .foregroundStyle(AgentStyle.secondaryText)
-                .frame(width: 42, alignment: .trailing)
-        }
+        .font(.system(size: 12))
+        .foregroundStyle(AgentStyle.secondaryText)
         .lineLimit(1)
-        .frame(height: 22.5)
+        .frame(height: 16)
+        .padding(.top, 9)
+        .overlay(alignment: .top) { Rectangle().fill(.white.opacity(0.09)).frame(height: 1) }
+        .padding(.top, 8)
+    }
+}
+
+extension AgentStyle {
+    /// "waits for you", "working · 4 min".
+    static func stateWithAge(_ activity: AgentActivity, now: Date) -> String {
+        guard activity.state != .waiting else { return shortState(.waiting) }
+        return "\(shortState(activity.state)) · \(age(since: activity.updatedAt, now: now))"
     }
 }
 
 // MARK: - Permission
 
-/// Open-notch card with Allow / Deny. Deny is the safe default: nothing is
+/// Allow or Deny, the command first. Deny is the safe default: nothing is
 /// allowed unless the user clicks Allow before the request expires.
 struct ApprovalExpandedView: View {
-    static let width: CGFloat = commandWidth + 16 + ApprovalButtonStyle.width + 8
-    private static let commandWidth: CGFloat = 330
-
-    /// Lower for commands that fit in one line.
-    static func height(for request: ApprovalRequest, closedHeight: CGFloat) -> CGFloat {
-        closedHeight + openNotchContentPadding + (request.summary.count > 40 ? 94 : 74)
-    }
-
     @ObservedObject private var monitor = AgentActivityFeedMonitor.shared
     let request: ApprovalRequest
 
     var body: some View {
-        HStack(alignment: .center, spacing: 16) {
-            VStack(alignment: .leading, spacing: 7) {
-                HStack(spacing: 6) {
-                    AgentProviderMark(source: request.source)
+        VStack(alignment: .leading, spacing: 10) {
+            Text(request.summary)
+                .font(.system(size: 13, weight: .medium, design: .monospaced))
+                .foregroundStyle(.white)
+                .lineLimit(3)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                .padding(.horizontal, 13)
+                .padding(.vertical, 8)
+                .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 12))
+                .help(request.summary)
+                .notchEntrance()
+
+            HStack(spacing: 8) {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(verbatim: request.project)
+                        .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(.white)
-                    Text("\(AgentActivity.displayName(for: request.source)) asks for permission in \(request.project)")
-                        .foregroundStyle(.white.opacity(0.8))
                         .truncationMode(.middle)
-                    Spacer(minLength: 4)
-                    if monitor.pendingApprovals.count > 1 {
-                        Text("\(monitor.pendingApprovals.count - 1) more")
-                            .foregroundStyle(AgentTint.waiting.color)
-                            .fixedSize()
+                    HStack(spacing: 4) {
+                        Text(verbatim: AgentActivity.displayName(for: request.source))
+                        Text(verbatim: "·")
+                        Text(timerInterval: Date.now...max(.now, request.expiresAt), countsDown: true)
+                            .monospacedDigit()
+                            .help("Without an answer, the agent asks in its own window")
                     }
-                    Text(timerInterval: Date.now...max(.now, request.expiresAt), countsDown: true)
-                        .monospacedDigit()
-                        .foregroundStyle(AgentStyle.secondaryText)
-                        .fixedSize()
-                        .help("Without an answer, the agent asks in its own window")
+                    .font(.system(size: 12))
+                    .foregroundStyle(AgentStyle.secondaryText)
                 }
-                .font(.system(size: 12))
                 .lineLimit(1)
-
-                Text(request.summary)
-                    .font(.system(size: 12.5, weight: .medium, design: .monospaced))
-                    .foregroundStyle(.white)
-                    .lineLimit(3)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 11)
-                    .padding(.vertical, 9)
-                    .background(.white.opacity(0.11), in: RoundedRectangle(cornerRadius: 8))
-                    .help(request.summary)
+                .accessibilityElement(children: .combine)
+                Spacer(minLength: 8)
+                Button("Deny", role: .cancel) { monitor.answer(request, with: .deny) }
+                    .buttonStyle(NotchButtonStyle())
+                    .keyboardShortcut(.cancelAction)
+                Button("Allow") { monitor.answer(request, with: .allow) }
+                    .buttonStyle(NotchButtonStyle(isProminent: true))
             }
-            .frame(width: Self.commandWidth)
-
-            VStack(spacing: 7) {
-                Button("Allow") {
-                    monitor.answer(request, with: .allow)
-                }
-                .buttonStyle(ApprovalButtonStyle(fill: AgentTint.finished.color, text: .black))
-                Button("Deny", role: .cancel) {
-                    monitor.answer(request, with: .deny)
-                }
-                .buttonStyle(ApprovalButtonStyle(fill: .white.opacity(0.18), text: .white))
-                .keyboardShortcut(.cancelAction)
-            }
+            .notchEntrance(step: 1)
         }
-        .padding(.horizontal, 4)
+        .padding(.top, 6)
+        .padding(.bottom, 8)
         .frame(maxHeight: .infinity)
     }
 }
 
-private struct ApprovalButtonStyle: ButtonStyle {
-    static let width: CGFloat = 92
-
-    let fill: Color
-    let text: Color
-
-    func makeBody(configuration: Configuration) -> some View {
-        ApprovalButtonBody(configuration: configuration, fill: fill, text: text)
-    }
-}
-
-private struct ApprovalButtonBody: View {
-    let configuration: ButtonStyleConfiguration
-    let fill: Color
-    let text: Color
-    @State private var isHovering = false
+/// Beside the hardware's notch meanwhile.
+struct ApprovalHeader: View {
+    @ObservedObject private var monitor = AgentActivityFeedMonitor.shared
 
     var body: some View {
-        configuration.label
-            .font(.system(size: 12, weight: .semibold))
-            .foregroundStyle(text)
-            .frame(width: ApprovalButtonStyle.width, height: 28)
-            .background(fill, in: RoundedRectangle(cornerRadius: 8))
-            .contentShape(RoundedRectangle(cornerRadius: 8))
-            .brightness(isHovering ? 0.08 : 0)
-            .opacity(configuration.isPressed ? 0.7 : 1)
-            .onHover { isHovering = $0 }
+        HeaderStrip {
+            Text("Permission")
+                .foregroundStyle(AgentTint.waiting.color)
+                .accessibilityAddTraits(.isHeader)
+        } trailing: {
+            if monitor.pendingApprovals.count > 1 {
+                Text("\(monitor.pendingApprovals.count - 1) more")
+            }
+        }
     }
 }

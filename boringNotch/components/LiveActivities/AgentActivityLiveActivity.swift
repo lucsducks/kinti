@@ -4,9 +4,8 @@
 //
 //  SPDX-License-Identifier: GPL-3.0-only
 //
-//  Closed-notch pill for the agent activity feed: who on the left, in which
-//  state on the right. Activities, approvals and limits all draw the same
-//  pill and only differ in `AgentPillContent`.
+//  Closed-notch pill for the agent activity feed: who on the left, how
+//  many or for how long on the right.
 //
 
 import SwiftUI
@@ -14,7 +13,7 @@ import SwiftUI
 /// Sizes of the closed pill. ContentView sizes the chin from here too.
 struct AgentPillMetrics: Equatable {
     /// How far the pill reaches out beside the hardware's notch.
-    static let sideWidth: CGFloat = 36
+    static let sideWidth: CGFloat = 44.5
     /// `closedNotchSize` is this much wider than the hardware's notch.
     static let notchSlack: CGFloat = 4
     /// Padding ContentView adds on either side of closed content.
@@ -48,6 +47,8 @@ struct AgentPillMetrics: Equatable {
     static func iconSize(notchHeight: CGFloat) -> CGFloat {
         min(max(notchHeight * 0.42, 9), 15)
     }
+
+    static func textSize(notchHeight: CGFloat) -> CGFloat { min(iconSize(notchHeight: notchHeight), 11) }
 }
 
 private struct ClosedNotchMinimumWidthKey: EnvironmentKey {
@@ -65,39 +66,34 @@ extension EnvironmentValues {
 /// What a pill says.
 struct AgentPillContent: Equatable {
     enum Badge: Equatable {
-        case symbol(String, AgentTint)
-        /// Several are waiting.
+        /// How many are waiting.
         case count(Int)
-        case percent(Double)
+        /// At work since then.
+        case since(Date)
     }
 
-    let sourceSymbol: String
+    let symbol: String
     let badge: Badge
     let description: String
 
-    init(_ activity: AgentActivity) {
-        sourceSymbol = AgentStyle.symbol(for: activity.source)
-        badge = .symbol(AgentStyle.symbol(for: activity.state), AgentTint(activity.state))
-        description = AgentStyle.sentence(for: activity)
-    }
-
-    /// Several agents waiting for the user.
+    /// Agents waiting for the user.
     init(waiting activities: [AgentActivity]) {
-        sourceSymbol = AgentStyle.symbol(forAll: activities.map(\.source))
+        symbol = AgentStyle.symbol(forAll: activities.map(\.source))
         badge = .count(activities.count)
         description = activities.map(AgentStyle.sentence).joined(separator: ". ")
     }
 
     init(_ request: ApprovalRequest, pending: Int) {
-        sourceSymbol = AgentStyle.symbol(for: request.source)
-        badge = pending > 1 ? .count(pending) : .symbol("hand.raised.fill", .waiting)
+        symbol = "hand.raised.fill"
+        badge = .count(pending)
         description = String(localized: "Approval requested in \(request.project): \(request.summary)")
     }
 
-    init(_ quota: QuotaReading) {
-        sourceSymbol = AgentStyle.symbol(for: quota.source)
-        badge = .percent(quota.usedPercent)
-        description = AgentStyle.sentence(for: quota)
+    /// Agents at work. The time is of the one that started first.
+    init(working activities: [AgentActivity]) {
+        symbol = AgentStyle.symbol(forAll: activities.map(\.source))
+        badge = .since(activities.map(\.updatedAt).min() ?? .now)
+        description = activities.map(AgentStyle.sentence).joined(separator: ". ")
     }
 }
 
@@ -121,7 +117,9 @@ struct NotchPill<Left: View, Right: View>: View {
             right
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
-                .padding(.horizontal, 1)
+                // The light runs along the outer edge.
+                .padding(.leading, 1)
+                .padding(.trailing, 5)
                 .frame(width: metrics.visibleWidth)
                 .offset(x: metrics.outwardOffset)
                 .frame(width: metrics.slotWidth)
@@ -135,54 +133,75 @@ struct AgentLiveActivity: View {
     @Environment(\.closedNotchMinimumWidth) private var minimumWidth
     let content: AgentPillContent
 
-    private var iconSize: CGFloat { AgentPillMetrics.iconSize(notchHeight: vm.effectiveClosedNotchHeight) }
-
     var body: some View {
-        let metrics = AgentPillMetrics(closedNotchWidth: vm.closedNotchSize.width, minimumWidth: minimumWidth)
-        NotchPill(metrics: metrics, height: vm.effectiveClosedNotchHeight) {
-            Image(systemName: content.sourceSymbol)
-                .font(.system(size: iconSize, weight: .semibold))
-                .foregroundStyle(.white.opacity(0.92))
+        let height = vm.effectiveClosedNotchHeight
+        NotchPill(metrics: AgentPillMetrics(closedNotchWidth: vm.closedNotchSize.width, minimumWidth: minimumWidth), height: height) {
+            Image(systemName: content.symbol)
+                .font(.system(size: AgentPillMetrics.iconSize(notchHeight: height), weight: .semibold))
         } right: {
-            AgentPillBadge(badge: content.badge, iconSize: iconSize)
+            switch content.badge {
+            case .count(let count):
+                Text(verbatim: "\(count)")
+                    .font(.system(size: AgentPillMetrics.textSize(notchHeight: height) + 2, weight: .bold).monospacedDigit())
+            case .since(let date):
+                TimelineView(.periodic(from: date, by: 60)) { context in
+                    Text(verbatim: AgentStyle.age(since: date, now: max(context.date, .now)))
+                        .font(.system(size: AgentPillMetrics.textSize(notchHeight: height), weight: .medium).monospacedDigit())
+                        .foregroundStyle(.white.opacity(0.72))
+                }
+            }
         }
+        .foregroundStyle(isCalling ? AgentTint.waiting.bright : .white)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(content.description)
         .help(content.description)
     }
+
+    private var isCalling: Bool {
+        if case .count = content.badge { return true }
+        return false
+    }
 }
 
-/// What state it is in, at the right of the pill and in the bubble.
-struct AgentPillBadge: View {
-    let badge: AgentPillContent.Badge
-    let iconSize: CGFloat
-
-    private var textSize: CGFloat { min(iconSize, 12) }
+/// A meeting that is about to start.
+struct MeetingLiveActivity: View {
+    @EnvironmentObject private var vm: BoringViewModel
+    @Environment(\.closedNotchMinimumWidth) private var minimumWidth
+    @ObservedObject private var coordinator = BoringViewCoordinator.shared
+    let meeting: MeetingNotice
 
     var body: some View {
-        switch badge {
-        case .symbol(let name, let tint):
-            Image(systemName: name)
-                .font(.system(size: iconSize, weight: .semibold))
-                .foregroundStyle(tint.color)
-        case .count(let count):
-            HStack(spacing: 4) {
-                Circle().frame(width: 7, height: 7)
-                Text("\(count)")
-                    .font(.system(size: textSize, weight: .bold).monospacedDigit())
+        let height = vm.effectiveClosedNotchHeight
+        TimelineView(.periodic(from: meeting.start.addingTimeInterval(-3_600), by: 60)) { context in
+            let now = max(context.date, .now)
+            NotchPill(metrics: AgentPillMetrics(closedNotchWidth: vm.closedNotchSize.width, minimumWidth: minimumWidth), height: height) {
+                Image(systemName: "calendar")
+                    .font(.system(size: AgentPillMetrics.iconSize(notchHeight: height), weight: .semibold))
+            } right: {
+                Text(verbatim: Self.wait(until: meeting.start, now: now))
+                    .font(.system(size: AgentPillMetrics.textSize(notchHeight: height), weight: .semibold).monospacedDigit())
             }
-            .foregroundStyle(AgentTint.waiting.color)
-        case .percent(let percent):
-            Text(verbatim: "\(Int(percent.rounded()))%")
-                .font(.system(size: min(textSize, 10), weight: .bold).monospacedDigit())
-                .foregroundStyle(AgentTint(usedPercent: percent).color)
+            .foregroundStyle(.white)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(verbatim: "\(title), \(meeting.timing(now: now))"))
+            .help(Text(verbatim: title))
         }
+    }
+
+    private var title: String {
+        coordinator.isScreenLocked || meeting.title.isEmpty ? String(localized: "Meeting") : meeting.title
+    }
+
+    static func wait(until start: Date, now: Date) -> String {
+        let left = start.timeIntervalSince(now)
+        guard left > 0 else { return String(localized: "now", comment: "Something happened less than a minute ago") }
+        return String(localized: "\(Int((left / 60).rounded(.up))) min", comment: "A number of minutes")
     }
 }
 
 // MARK: - Style
 
-/// State colors, picked to read on black.
+/// Whites, orange for what needs the person and red for what went wrong.
 enum AgentTint: Equatable {
     case waiting, working, finished, failed
 
@@ -196,11 +215,7 @@ enum AgentTint: Equatable {
     }
 
     init(usedPercent: Double) {
-        switch usedPercent {
-        case ..<70: self = .finished
-        case ..<90: self = .waiting
-        default: self = .failed
-        }
+        self = usedPercent < 90 ? .finished : .waiting
     }
 
     init(_ kind: AgentEvent.Kind) {
@@ -214,11 +229,14 @@ enum AgentTint: Equatable {
     var color: Color {
         switch self {
         case .waiting: Color(red: 1, green: 0.62, blue: 0.04)
-        case .working: Color(red: 0.35, green: 0.78, blue: 0.98)
-        case .finished: Color(red: 0.19, green: 0.82, blue: 0.35)
+        case .working: .white
+        case .finished: .white.opacity(0.6)
         case .failed: Color(red: 1, green: 0.41, blue: 0.38)
         }
     }
+
+    /// For text and symbols beside the hardware's notch.
+    var bright: Color { self == .waiting ? Color(red: 1, green: 0.70, blue: 0.25) : color }
 }
 
 /// Symbols and wording shared by everything that shows the feed.

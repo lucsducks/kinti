@@ -89,7 +89,7 @@ final class CountdownCenter: ObservableObject {
 
     @discardableResult
     func add(_ kind: Countdown.Kind, title: String? = nil, end: Date) -> Countdown {
-        let countdown = Countdown(kind: kind, title: title, end: end)
+        let countdown = Countdown(kind: kind, title: title, end: end, now: now())
         countdowns.append(countdown)
         changed()
         return countdown
@@ -122,7 +122,10 @@ final class CountdownCenter: ObservableObject {
 
     /// Five more minutes from now.
     func snooze(_ id: UUID) {
-        update(id) { $0.state = .running(end: now().addingTimeInterval(Self.snooze)) }
+        update(id) {
+            $0.state = .running(end: now().addingTimeInterval(Self.snooze))
+            $0.total = Self.snooze
+        }
     }
 
     func cancelAll() {

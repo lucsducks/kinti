@@ -4,7 +4,7 @@
 //
 //  SPDX-License-Identifier: GPL-3.0-only
 //
-//  The time left, in the closed notch, in the bubble and in the open notch,
+//  The time left, in the closed notch and in the open one,
 //  and the card for when it is over.
 //
 
@@ -15,6 +15,7 @@ import SwiftUI
 /// Counts down once per second, on the second, and only while on screen.
 struct CountdownClock: View {
     let countdown: Countdown
+    var isShort = false
 
     var body: some View {
         if let end = countdown.end {
@@ -29,16 +30,15 @@ struct CountdownClock: View {
     }
 
     private func text(_ remaining: TimeInterval) -> some View {
-        Text(verbatim: Countdown.clock(remaining))
+        Text(verbatim: isShort ? Countdown.shortClock(remaining) : Countdown.clock(remaining))
             .monospacedDigit()
             .lineLimit(1)
     }
 }
 
 extension Countdown {
-    static let tint = AgentTint.waiting.color
-
-    var tint: Color { isPaused ? AgentStyle.secondaryText : Self.tint }
+    /// Orange only once it rings.
+    var tint: Color { isPaused ? AgentStyle.secondaryText : .white }
 
     /// For VoiceOver, which should not hear every second.
     var spokenState: String {
@@ -46,11 +46,12 @@ extension Countdown {
         return isPaused ? String(localized: "\(name), paused, \(left) left") : String(localized: "\(name), \(left) left")
     }
 
-    func hasHours(at now: Date = .now) -> Bool { remaining(at: now) >= 3_600 }
-
-    /// How far the pill reaches out beside the notch.
-    var pillSideWidth: CGFloat { hasHours() ? 62 : 50 }
-    var bubbleWidth: CGFloat { hasHours() ? 80 : 64 }
+    /// Beside the notch there is no room for seconds next to hours.
+    static func shortClock(_ remaining: TimeInterval) -> String {
+        guard remaining >= 3_600 else { return clock(remaining) }
+        let minutes = Int((remaining / 60).rounded(.up))
+        return String(localized: "\(String(format: "%d:%02d", minutes / 60, minutes % 60)) h", comment: "Hours and minutes left, like 1:24 h")
+    }
 }
 
 /// In the closed notch, when nothing else is there.
@@ -62,39 +63,18 @@ struct CountdownLiveActivity: View {
     var body: some View {
         let iconSize = AgentPillMetrics.iconSize(notchHeight: vm.effectiveClosedNotchHeight)
         NotchPill(
-            metrics: AgentPillMetrics(
-                closedNotchWidth: vm.closedNotchSize.width, minimumWidth: minimumWidth, sideWidth: countdown.pillSideWidth
-            ),
+            metrics: AgentPillMetrics(closedNotchWidth: vm.closedNotchSize.width, minimumWidth: minimumWidth),
             height: vm.effectiveClosedNotchHeight
         ) {
             Image(systemName: countdown.symbol)
                 .font(.system(size: iconSize, weight: .semibold))
         } right: {
-            CountdownClock(countdown: countdown)
-                .font(.system(size: min(iconSize, 12), weight: .semibold))
+            CountdownClock(countdown: countdown, isShort: true)
+                .font(.system(size: AgentPillMetrics.textSize(notchHeight: vm.effectiveClosedNotchHeight), weight: .semibold))
         }
         .foregroundStyle(countdown.tint)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(countdown.spokenState)
-        .help(countdown.name)
-    }
-}
-
-struct CountdownBubble: View {
-    let countdown: Countdown
-
-    var body: some View {
-        HStack(spacing: 4) {
-            Image(systemName: countdown.symbol)
-                .font(.system(size: 10.5, weight: .semibold))
-            CountdownClock(countdown: countdown)
-                .font(.system(size: 12, weight: .semibold))
-        }
-        .minimumScaleFactor(0.8)
-        .foregroundStyle(countdown.tint)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(countdown.spokenState)
-        .accessibilityAddTraits(.isButton)
         .help(countdown.name)
     }
 }
@@ -123,7 +103,7 @@ struct RingingCard: View {
 
     var body: some View {
         TimelineView(.periodic(from: ringing.end, by: 60)) { _ in
-            NotchCardRow(tint: Countdown.tint, title: title, detail: detail(now: .now)) {
+            NotchCardRow(tint: AgentTint.waiting.color, title: title, detail: detail(now: .now)) {
                 Button("+5 min") { CountdownCenter.shared.snooze(ringing.countdown.id) }
                     .buttonStyle(NotchButtonStyle())
                     .accessibilityLabel("Five more minutes")
@@ -141,60 +121,67 @@ struct RingingCard: View {
 /// Starts timers and lists those that run.
 struct TimerPanel: View {
     static let presets = [5, 15, 25]
-    static let visibleRows = 3
 
     @ObservedObject private var center = CountdownCenter.shared
     @Default(.customTimerMinutes) private var customMinutes
     @Default(.quickNotesEnabled) private var quickNotesEnabled
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack {
-                Text("New timer")
-                    .accessibilityAddTraits(.isHeader)
-                Spacer(minLength: 8)
-                if quickNotesEnabled, let shortcut = KeyboardShortcuts.getShortcut(for: .quickNote) {
-                    Text("Or press \(shortcut.description) and write “alarm at 3 pm”")
+        VStack(spacing: 10) {
+            HStack(spacing: 8) {
+                ForEach(Self.presets, id: \.self) { minutes in
+                    Button { center.startTimer(minutes: minutes) } label: {
+                        Text("\(minutes) min").frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(NotchButtonStyle())
+                    .accessibilityLabel("Start a timer of \(minutes) minutes")
                 }
             }
-            .font(.system(size: 11, weight: .medium))
-            .foregroundStyle(AgentStyle.secondaryText)
-            .lineLimit(1)
-            .frame(height: 15)
-            .padding(.bottom, 6)
+            .padding(.top, 5)
             .notchEntrance()
 
             HStack(spacing: 8) {
-                ForEach(Self.presets, id: \.self) { minutes in
-                    Button("\(minutes) min") { center.startTimer(minutes: minutes) }
-                        .buttonStyle(NotchButtonStyle())
-                        .accessibilityLabel("Start a timer of \(minutes) minutes")
-                }
-                Spacer(minLength: 8)
                 step("minus", by: -1, label: "Less time")
                 Text("\(customMinutes) min")
-                    .font(.system(size: 13, weight: .semibold).monospacedDigit())
+                    .font(.system(size: 15, weight: .semibold).monospacedDigit())
                     .foregroundStyle(.white)
-                    .frame(width: 58)
+                    .frame(maxWidth: .infinity)
                 step("plus", by: 1, label: "More time")
                 Button("Start") { center.startTimer(minutes: customMinutes) }
                     .buttonStyle(NotchButtonStyle(isProminent: true))
                     .accessibilityLabel("Start a timer of \(customMinutes) minutes")
+                    .padding(.leading, 8)
             }
             .notchEntrance(step: 1)
 
-            if !center.countdowns.isEmpty {
-                ScrollView {
-                    VStack(spacing: 0) {
-                        ForEach(center.countdowns) { CountdownRow(countdown: $0) }
+            Group {
+                if center.countdowns.isEmpty {
+                    Text(hint)
+                        .font(.system(size: 12))
+                        .foregroundStyle(AgentStyle.secondaryText)
+                        .lineLimit(2)
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else {
+                    ScrollView {
+                        VStack(spacing: 0) {
+                            ForEach(center.countdowns) { CountdownRow(countdown: $0) }
+                        }
                     }
+                    .scrollIndicators(.never)
                 }
-                .scrollIndicators(.never)
-                .padding(.top, 8)
-                .notchEntrance(step: 2)
             }
+            .notchEntrance(step: 2)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+    }
+
+    private var hint: LocalizedStringKey {
+        guard quickNotesEnabled else { return "Up to three hours" }
+        if let shortcut = KeyboardShortcuts.getShortcut(for: .quickNote) {
+            return "Or press \(shortcut.description) and write “alarm at 3 pm”"
+        }
+        return "In Notes you can also write “alarm at 3 pm”"
     }
 
     private func step(_ symbol: String, by direction: Int, label: LocalizedStringKey) -> some View {
@@ -228,37 +215,25 @@ struct TimerPanel: View {
 
 /// One running timer or alarm, with what can be done about it.
 struct CountdownRow: View {
-    static let height: CGFloat = 25
+    static let height: CGFloat = 32
 
     let countdown: Countdown
 
     var body: some View {
         HStack(spacing: 8) {
             Image(systemName: countdown.symbol)
-                .font(.system(size: 11, weight: .semibold))
+                .font(.system(size: 12, weight: .semibold))
                 .foregroundStyle(countdown.tint)
                 .frame(width: 16)
             Text(countdown.name)
-                .font(.system(size: 12, weight: .medium))
+                .font(.system(size: 14, weight: .medium))
                 .foregroundStyle(.white)
+                .help(endTime ?? countdown.name)
             Spacer(minLength: 6)
-            Group {
-                if let end = countdown.end {
-                    Text(verbatim: Countdown.time(end))
-                } else {
-                    Text("Paused")
-                }
-            }
-            .font(.system(size: 11).monospacedDigit())
-            .foregroundStyle(AgentStyle.secondaryText)
             CountdownClock(countdown: countdown)
-                .font(.system(size: 13, weight: .semibold))
+                .font(.system(size: 14, weight: .semibold))
                 .foregroundStyle(countdown.tint)
-                .frame(minWidth: 58, alignment: .trailing)
-            // Alarms leave the place empty, so that the times stay in line.
-            if countdown.kind != .timer {
-                Color.clear.frame(width: 22, height: 1)
-            } else {
+            if countdown.kind == .timer {
                 if countdown.isPaused {
                     NotchIconButton(symbol: "play.fill", label: "Resume") { CountdownCenter.shared.resume(countdown.id) }
                 } else {
@@ -268,9 +243,13 @@ struct CountdownRow: View {
             NotchIconButton(symbol: "xmark", label: "Cancel") { CountdownCenter.shared.cancel(countdown.id) }
         }
         .lineLimit(1)
+        .padding(.leading, 13)
+        .padding(.trailing, 7)
         .frame(height: Self.height)
         .accessibilityElement(children: .contain)
     }
+
+    private var endTime: String? { countdown.end.map { "\(countdown.name) · \(Countdown.time($0))" } }
 }
 
 /// A small round button in a row.

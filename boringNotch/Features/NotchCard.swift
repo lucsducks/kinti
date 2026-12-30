@@ -30,7 +30,7 @@ enum NotchCard: Equatable, Identifiable {
         let width: CGFloat = switch self {
         case .meeting: 372
         case .ringing: 400
-        case .quickNote: 460
+        case .quickNote: 420
         }
         return CGSize(width: width, height: closedHeight + Self.contentHeight)
     }
@@ -108,9 +108,9 @@ private struct NotchButtonBody: View {
             .foregroundStyle(isProminent ? .black : .white)
             .padding(.horizontal, 13)
             .frame(height: 28)
-            .background(isProminent ? AgentTint.finished.color : .white.opacity(0.16), in: RoundedRectangle(cornerRadius: 9))
-            .contentShape(RoundedRectangle(cornerRadius: 9))
-            .brightness(isHovering ? 0.08 : 0)
+            .background(isProminent ? .white : .white.opacity(0.16), in: Capsule())
+            .contentShape(Capsule())
+            .brightness(isHovering ? (isProminent ? -0.12 : 0.08) : 0)
             .opacity(configuration.isPressed ? 0.7 : 1)
             .onHover { isHovering = $0 }
     }
@@ -122,7 +122,7 @@ private struct MeetingCard: View {
     var body: some View {
         TimelineView(.periodic(from: .now, by: 10)) { context in
             NotchCardRow(
-                tint: AgentTint.working.color,
+                tint: .white,
                 title: notice.title.isEmpty ? String(localized: "Meeting") : notice.title,
                 detail: "\(notice.timing(now: max(context.date, .now))) · \(notice.link.provider.displayName)"
             ) {

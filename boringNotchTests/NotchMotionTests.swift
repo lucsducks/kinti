@@ -2,7 +2,7 @@
 //  NotchMotionTests.swift
 //  boringNotchTests
 //
-//  Sizes, the bubble, and what reacts to the pointer.
+//  Springs, and what reacts to the pointer with the bar and without.
 //
 
 import Defaults
@@ -28,7 +28,7 @@ final class NotchMotionTests: XCTestCase {
         // The bounce stays within the window.
         let way = openNotchSize.width - 185
         XCTAssertLessThan(way * overshoot(NotchMotion.opening) / 2, openNotchSideRoom)
-        XCTAssertLessThan(openNotchSize.height * (1 + overshoot(NotchMotion.opening)), windowSize.height)
+        XCTAssertLessThan(openNotchSize.height * (1 + overshoot(NotchMotion.opening)) + SectionBarMetrics.reach, windowSize.height)
     }
 
     func testContentLeavesBeforeOtherContentComes() {
@@ -53,111 +53,79 @@ final class NotchMotionTests: XCTestCase {
         XCTAssertNil(NotchMotion.shape(growing: true, reduceMotion: false))
     }
 
-    // MARK: - Heights
+    // MARK: - Pointer
 
-    func testEachSectionIsAsTallAsItNeeds() {
-        func height(_ section: NotchSizing.Section) -> CGFloat { NotchSizing.openHeight(section, closedHeight: 33) }
-        XCTAssertEqual(height(.home), openNotchSize.height)
-        XCTAssertLessThan(height(.shelf(isEmpty: true)), height(.shelf(isEmpty: false)))
-        XCTAssertLessThan(height(.agents(activities: 3, limits: 2)), height(.agents(activities: 4, limits: 2)))
-        XCTAssertEqual(height(.agents(activities: 0, limits: 0)), height(.agents(activities: 1, limits: 0)), accuracy: 1)
-        // Five rows of agents, four notes and three timers are there without scrolling.
-        XCTAssertLessThan(NotchSizing.contentHeight(.agents(activities: 5, limits: 0)), NotchSizing.maximumContentHeight)
-        XCTAssertLessThan(NotchSizing.contentHeight(.notes(count: 4)), NotchSizing.maximumContentHeight)
-        XCTAssertLessThan(NotchSizing.contentHeight(.timer(rows: 3)), NotchSizing.maximumContentHeight)
-        XCTAssertLessThan(height(.timer(rows: 0)), height(.timer(rows: 1)))
-        XCTAssertLessThan(height(.notes(count: 3)), height(.notes(count: 4)))
-        for closedHeight: CGFloat in [0, 15, 33, 38, 43] {
-            for section in [NotchSizing.Section.home, .stats, .shelf(isEmpty: true), .shelf(isEmpty: false),
-                            .agents(activities: 40, limits: 9), .notes(count: 0), .notes(count: 200), .timer(rows: 9)] {
-                let height = NotchSizing.openHeight(section, closedHeight: closedHeight)
-                XCTAssertLessThanOrEqual(height, openNotchSize.height, "\(section) at \(closedHeight)")
-                XCTAssertGreaterThan(height, 100)
-            }
-        }
-    }
+    private let bar = SectionBarMetrics.size(buttons: 6)
 
-    // MARK: - Bubble and pointer
-
-    private func outline(bubble: CGFloat = 0, width: CGFloat = 257, revealed: NotchSide? = nil) -> NotchOutline {
+    private func closed(width: CGFloat = 274, revealed: NotchSide? = nil) -> NotchOutline {
         NotchOutline(
-            metrics: NotchMetrics(width: width, height: 33, topRadius: 6, bottomRadius: 14, bubble: bubble),
-            bubble: NotchBubbleMetrics(notchHeight: 33), canvasWidth: windowSize.width,
+            metrics: NotchMetrics(width: width, height: 33, topRadius: 6, bottomRadius: 14), canvasWidth: windowSize.width,
             extents: NotchExtents(left: 92, right: 92), revealed: revealed
         )
     }
 
-    private func reacts(_ outline: NotchOutline, x: CGFloat, y: CGFloat = 16) -> Bool {
-        outline.sensitivePath.contains(CGPoint(x: windowSize.width / 2 + x, y: y))
+    private func open(progress: CGFloat = 1) -> NotchOutline {
+        NotchOutline(
+            metrics: NotchMetrics(width: 274 + 166 * progress, height: 33 + 145 * progress, topRadius: 10, bottomRadius: 26, bar: progress),
+            barSize: bar, canvasWidth: windowSize.width
+        )
     }
 
-    func testOnlyWhatIsVisibleReacts() {
-        let alone = outline()
-        XCTAssertTrue(reacts(alone, x: 0))
-        XCTAssertTrue(reacts(alone, x: 127))
-        XCTAssertFalse(reacts(alone, x: 130))
-        XCTAssertFalse(reacts(alone, x: 0, y: 34))
+    private func at(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: windowSize.width / 2 + x, y: y) }
 
-        let out = outline(bubble: 1)
-        XCTAssertFalse(reacts(out, x: 132), "the gap lets clicks through")
-        XCTAssertTrue(reacts(out, x: 168))
-        XCTAssertFalse(reacts(out, x: 168, y: 32))
-        XCTAssertFalse(reacts(out, x: 202))
-        XCTAssertFalse(reacts(out, x: -168), "there is none on the left")
+    func testOnlyWhatIsVisibleTakesClicks() {
+        let notch = closed()
+        XCTAssertTrue(notch.sensitivePath.contains(at(0, 16)))
+        XCTAssertTrue(notch.sensitivePath.contains(at(136, 16)))
+        XCTAssertFalse(notch.sensitivePath.contains(at(139, 16)))
+        XCTAssertFalse(notch.sensitivePath.contains(at(0, 34)))
+
+        let panel = open()
+        XCTAssertTrue(panel.sensitivePath.contains(at(0, 177)))
+        XCTAssertFalse(panel.sensitivePath.contains(at(0, 183)), "clicks between the panel and the bar go to the app behind")
+        XCTAssertTrue(panel.sensitivePath.contains(at(0, 206)))
+        XCTAssertFalse(panel.sensitivePath.contains(at(bar.width / 2 + 3, 206)))
+        XCTAssertFalse(panel.sensitivePath.contains(at(0, 178 + SectionBarMetrics.reach + 2)))
+    }
+
+    func testThePointerGetsFromThePanelToTheBar() {
+        let area = open().hoverArea
+        for y in stride(from: 0, through: 178 + SectionBarMetrics.reach - 1, by: 2) as StrideThrough<CGFloat> {
+            XCTAssertTrue(area.contains(at(0, y)), "\(y)")
+        }
+        XCTAssertFalse(area.contains(at(bar.width / 2 + 5, 190)), "only right below it")
+        XCTAssertFalse(area.contains(at(0, 178 + SectionBarMetrics.reach + 2)))
+    }
+
+    func testNothingReactsWhereTheBarWouldBe() {
+        for outline in [closed(), closed(width: 286)] {
+            XCTAssertNil(outline.barRect)
+            for y: CGFloat in [40, 60, 183, 206] {
+                XCTAssertFalse(outline.hoverArea.contains(at(0, y)))
+                XCTAssertFalse(outline.sensitivePath.contains(at(0, y)))
+            }
+            XCTAssertFalse(outline.hoverArea.contains(at(150, 10)))
+        }
+        // As soon as it is to close, `barSize` is zero whatever is still moving.
+        var closing = open(progress: 0.8)
+        closing.barSize = .zero
+        XCTAssertNil(closing.barRect)
+        XCTAssertNil(closing.hoverArea.bridge)
     }
 
     func testTheAreaFollowsTheShapeOnItsWay() {
-        for progress in stride(from: 0.0, through: 1, by: 0.1) {
-            let width = 257 + (640 - 257) * progress
-            let moving = outline(bubble: 1 - progress, width: width)
-            XCTAssertTrue(reacts(moving, x: width / 2 - 1))
-            if let bubble = moving.bubbleRect {
-                XCTAssertTrue(moving.sensitivePath.contains(CGPoint(x: bubble.midX, y: bubble.midY)))
-                XCTAssertFalse(moving.sensitivePath.contains(CGPoint(x: max(bubble.maxX, moving.notchRect.maxX) + 1, y: bubble.midY)))
-            } else {
-                XCTAssertFalse(reacts(moving, x: width / 2 + 1))
-            }
+        for progress in stride(from: 0.0, through: 1, by: 0.1) as StrideThrough<CGFloat> {
+            let moving = open(progress: progress)
+            let rect = moving.notchRect
+            XCTAssertTrue(moving.sensitivePath.contains(CGPoint(x: rect.maxX - 1, y: 16)))
+            XCTAssertFalse(moving.sensitivePath.contains(CGPoint(x: rect.maxX + 1, y: 16)))
+            if let bar = moving.barRect { XCTAssertEqual(bar.minY, rect.maxY + SectionBarMetrics.gap, accuracy: 0.01) }
         }
-        XCTAssertNil(outline(bubble: 0).bubbleRect, "nothing is left of it inside the notch")
-        XCTAssertLessThan(outline(bubble: 0.02).bubbleFrame.maxX, outline(bubble: 1).bubbleFrame.minX + 10)
     }
 
     func testASideDrawnBackDoesNotReact() {
-        let right = outline(revealed: .right)
-        XCTAssertFalse(reacts(right, x: 100))
-        XCTAssertTrue(reacts(right, x: -100))
+        let right = closed(revealed: .right)
+        XCTAssertFalse(right.sensitivePath.contains(at(100, 16)))
+        XCTAssertTrue(right.sensitivePath.contains(at(-100, 16)))
     }
-
-    func testTheBubbleStaysOffMenuBarItems() {
-        let bubble = NotchBubbleMetrics(notchHeight: 33)
-        let reach = NotchOutline.bubbleSpan(notchWidth: 257, bubble: bubble)
-        XCTAssertEqual(reach, 136.5...200.5)
-        func bar(items: [NotchSurroundings.Span], menus: [NotchSurroundings.Span] = []) -> NotchSurroundings {
-            NotchSurroundings(center: 756, notch: .init(minX: 664, maxX: 848), items: items, menus: menus)
-        }
-        let span = NotchSurroundings.Span(minX: 756 + reach.lowerBound, maxX: 756 + reach.upperBound)
-        XCTAssertTrue(NotchAvoidance.isFree(span, in: bar(items: [.init(minX: 1_000, maxX: 1_030)])))
-        XCTAssertFalse(NotchAvoidance.isFree(span, in: bar(items: [.init(minX: 940, maxX: 970)])))
-        XCTAssertFalse(NotchAvoidance.isFree(span, in: bar(items: [], menus: [.init(minX: 880, maxX: 900)])))
-        XCTAssertTrue(NotchAvoidanceController(source: EmptySource()).hasRoom(for: reach, screenUUID: "unknown"))
-    }
-
-    func testTheBubbleOnlyShowsWhatMatters() {
-        func agent(_ id: String, _ state: AgentActivityState) -> LiveActivityItem {
-            .agent(AgentActivity(id: id, source: "codex", project: id, state: state, updatedAt: .now))
-        }
-        let waiting = agent("a", .waiting), done = agent("b", .done)
-        XCTAssertNil(NotchBubble.second(in: [], selected: 0))
-        XCTAssertNil(NotchBubble.second(in: [waiting], selected: 0))
-        XCTAssertNil(NotchBubble.second(in: [waiting, .music], selected: 0), "music is no news")
-        XCTAssertNil(NotchBubble.second(in: [done, .music], selected: 1))
-        XCTAssertEqual(NotchBubble.second(in: [waiting, .music], selected: 1), waiting)
-        XCTAssertEqual(NotchBubble.second(in: [done, waiting, .music], selected: 2), waiting)
-    }
-}
-
-@MainActor
-private struct EmptySource: MenuBarSource {
-    func isAuthorized() async -> Bool { false }
-    func readSurroundings() async -> [String: NotchSurroundings] { [:] }
 }

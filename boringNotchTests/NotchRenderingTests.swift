@@ -56,6 +56,14 @@ final class NotchRenderingTests: XCTestCase {
         set(.enableShadow, false)
         // Drawing offscreen leaves the blur out, and with it the point of this.
         set(.lightingEffect, false)
+        set(.showBatteryIndicator, false)
+        set(.showMicrophoneButton, false)
+        set(.settingsIconInNotch, true)
+        set(.quickNotesEnabled, true)
+        set(.timersEnabled, true)
+        set(.calendarWeekView, false)
+        // Whatever this Mac's battery says.
+        MotionBudget.shared.replace(.init())
         AgentActivityFeedMonitor.shared.apply([])
     }
 
@@ -106,6 +114,7 @@ final class NotchRenderingTests: XCTestCase {
         music.playbackRate = 0
         music.usingAppIconForArtwork = true
         music.avgColor = .systemPink
+        music.replaceContourColors([NSColor(srgbRed: 1, green: 0.62, blue: 0.35, alpha: 1), NSColor(srgbRed: 0.72, green: 0.56, blue: 1, alpha: 1)])
         music.albumArt = NSImage(size: NSSize(width: 200, height: 200), flipped: false) { rect in
             NSGradient(colors: [.systemOrange, .systemPink, .systemIndigo])?.draw(in: rect, angle: -60)
             return true
@@ -121,14 +130,15 @@ final class NotchRenderingTests: XCTestCase {
 
     private var events: [EventModel] {
         let calendar = CalendarModel(id: "c", account: "a", title: "Trabajo", color: .systemTeal, isSubscribed: false, isReminder: false)
-        func event(_ title: String, in minutes: Double) -> EventModel {
+        let link = URL(string: "https://meet.google.com/abc-defg-hij").map { MeetingLink(url: $0, provider: .googleMeet) }
+        func event(_ title: String, in minutes: Double, link: MeetingLink? = nil) -> EventModel {
             EventModel(
                 id: title, start: Date(timeIntervalSinceNow: minutes * 60 + 5), end: Date(timeIntervalSinceNow: minutes * 60 + 3_605),
                 title: title, location: nil, notes: nil, url: nil, isAllDay: false, type: .event(.accepted), calendar: calendar,
-                participants: [], timeZone: nil, hasRecurrenceRules: false, priority: nil, meetingLink: nil
+                participants: [], timeZone: nil, hasRecurrenceRules: false, priority: nil, meetingLink: link
             )
         }
-        return [event("Reunión de equipo", in: 40), event("Revisar propuesta", in: 130)]
+        return [event("Reunión de equipo", in: 40, link: link), event("Revisar propuesta", in: 130)]
     }
 
     // MARK: - Drawing
@@ -149,7 +159,9 @@ final class NotchRenderingTests: XCTestCase {
     }
 
     @discardableResult
-    private func draw(_ name: String, open: Bool, events: [EventModel] = [], overlay: AnyView? = nil) async throws -> NSBitmapImageRep {
+    private func draw(_ name: String, open: Bool, events: [EventModel] = [], overlay: AnyView? = nil, prepare: (NSView) -> Void = { _ in }) async throws -> NSBitmapImageRep {
+        DayAgenda.shared.replace(next: DayAgenda.next(in: events, at: .now), events: events)
+        defer { DayAgenda.shared.replace(next: nil, events: nil) }
         let host = NSHostingView(rootView: ContentView().overlay(alignment: .top) { overlay }.environmentObject(makeModel(open: open)))
         // Never ordered in. Without a window, scroll views do not lay out.
         let window = NSWindow(contentRect: CGRect(origin: .zero, size: windowSize), styleMask: .borderless, backing: .buffered, defer: true)
@@ -160,12 +172,9 @@ final class NotchRenderingTests: XCTestCase {
         host.wantsLayer = true
         window.contentView = host
         await settle(host)
-        if open {
-            // The calendar reads the real, here empty one when it appears.
-            CalendarManager.shared.events = events
-            await settle(host)
-        }
+        if open { await settle(host) }
 
+        prepare(host)
         let rep = try await composite(host)
         try save(rep, as: name)
         window.contentView = nil
@@ -226,19 +235,24 @@ final class NotchRenderingTests: XCTestCase {
         guard ProcessInfo.processInfo.environment["KINTI_SNAPSHOTS"] != nil else { return }
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("kinti-snapshots", isDirectory: true)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        let picture = NSBitmapImageRep(
-            bitmapDataPlanes: nil, pixelsWide: rep.pixelsWide, pixelsHigh: rep.pixelsHigh, bitsPerSample: 8,
-            samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0
-        )
-        guard let picture, let context = NSGraphicsContext(bitmapImageRep: picture) else { return XCTFail("no picture") }
-        NSGraphicsContext.saveGraphicsState()
-        NSGraphicsContext.current = context
-        let bounds = NSRect(x: 0, y: 0, width: rep.pixelsWide, height: rep.pixelsHigh)
-        NSGradient(starting: NSColor(red: 0.49, green: 0.53, blue: 0.53, alpha: 1), ending: NSColor(red: 0.34, green: 0.44, blue: 0.6, alpha: 1))?
-            .draw(in: bounds, angle: 0)
-        rep.draw(in: bounds, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: false, hints: nil)
-        NSGraphicsContext.restoreGraphicsState()
-        try XCTUnwrap(picture.representation(using: .png, properties: [:])).write(to: folder.appendingPathComponent("\(name).png"))
+        let backdrops = [
+            ("claro", [NSColor(red: 0.93, green: 0.94, blue: 0.96, alpha: 1), NSColor(red: 0.80, green: 0.85, blue: 0.93, alpha: 1)]),
+            ("oscuro", [NSColor(red: 0.11, green: 0.13, blue: 0.19, alpha: 1), NSColor(red: 0.20, green: 0.17, blue: 0.28, alpha: 1)]),
+        ]
+        for (suffix, colors) in backdrops {
+            let picture = NSBitmapImageRep(
+                bitmapDataPlanes: nil, pixelsWide: rep.pixelsWide, pixelsHigh: rep.pixelsHigh, bitsPerSample: 8,
+                samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0
+            )
+            guard let picture, let context = NSGraphicsContext(bitmapImageRep: picture) else { return XCTFail("no picture") }
+            NSGraphicsContext.saveGraphicsState()
+            NSGraphicsContext.current = context
+            let bounds = NSRect(x: 0, y: 0, width: rep.pixelsWide, height: rep.pixelsHigh)
+            NSGradient(colors: colors)?.draw(in: bounds, angle: 0)
+            rep.draw(in: bounds, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: false, hints: nil)
+            NSGraphicsContext.restoreGraphicsState()
+            try XCTUnwrap(picture.representation(using: .png, properties: [:])).write(to: folder.appendingPathComponent("\(name)-\(suffix).png"))
+        }
     }
 
     /// Width of what is drawn in a row of pixels, in points.
@@ -260,20 +274,77 @@ final class NotchRenderingTests: XCTestCase {
     func testClosedPillIsAsWideAsPlanned() async throws {
         stopMusic()
         let monitor = AgentActivityFeedMonitor.shared
-        monitor.apply([activity("wt-registro", .done, minutes: 0)])
         monitor.dismissNotice()
-        let single = try await draw("cerrado", open: false)
-        XCTAssertEqual(shapeWidth(single), 257, accuracy: 2)
+        let nothing = try await draw("cerrado-nada", open: false)
+        XCTAssertLessThanOrEqual(drawnWidth(nothing, y: 30), notch.width + 2 * cornerRadiusInsets.closed.bottom, "only the notch")
+        XCTAssertEqual(light(in: nothing), 0)
 
-        monitor.apply([activity("tienda-web", .waiting, minutes: 1), activity("app-notas", .waiting, minutes: 3)])
-        monitor.dismissNotice()
-        let several = try await draw("varios", open: false)
-        XCTAssertEqual(shapeWidth(several), 257, accuracy: 2)
+        for (name, items) in [
+            ("cerrado-trabajando", [activity("app-notas", .running, minutes: 4)]),
+            ("cerrado-espera", [activity("tienda-web", .waiting, minutes: 1)]),
+            ("cerrado-varios", [activity("tienda-web", .waiting, minutes: 1), activity("app-notas", .waiting, minutes: 3), activity("x", .running, minutes: 3)]),
+        ] {
+            monitor.apply(items)
+            monitor.dismissNotice()
+            let rep = try await draw(name, open: false)
+            XCTAssertEqual(shapeWidth(rep), 274, accuracy: 2, name)
+            XCTAssertEqual(drawnWidth(rep, y: 2 * (33 + 2)), 0, name)
+            XCTAssertGreaterThan(light(in: rep), 20, name)
+        }
 
-        monitor.apply([quota("codex", "Weekly", 86, hours: 30)])
+        // As it is seen on a display: the light somewhere on its way, stopped by hand.
+        monitor.apply([activity("app-notas", .running, minutes: 4)])
         monitor.dismissNotice()
-        let limit = try await draw("limite", open: false)
-        XCTAssertEqual(shapeWidth(limit), 257, accuracy: 2)
+        let onItsWay = try await draw("cerrado-trabajando-luz", open: false) { host in
+            func contours(in view: NSView) -> [ContourView] { [view as? ContourView].compactMap(\.self) + view.subviews.flatMap(contours) }
+            contours(in: host).forEach { $0.pose(from: 0.42, to: 0.64) }
+        }
+        XCTAssertGreaterThan(light(in: onItsWay), 30)
+        XCTAssertLessThan(light(in: onItsWay), 120)
+
+        // Limits and what is over are told once and take no place.
+        monitor.apply([quota("codex", "Weekly", 86, hours: 30), activity("wt-registro", .done, minutes: 0)])
+        monitor.dismissNotice()
+        let limit = try await draw("cerrado-limite", open: false)
+        XCTAssertEqual(drawnWidth(limit, y: 30), drawnWidth(nothing, y: 30), accuracy: 1)
+    }
+
+    /// How much of the lower edge is lit, in points.
+    private func light(in rep: NSBitmapImageRep) -> CGFloat {
+        let y = Int(notch.height - 1) * 2
+        let lit = (0..<rep.pixelsWide).filter { (rep.colorAt(x: $0, y: y)?.brightnessComponent ?? 0) > 0.35 }
+        return CGFloat(lit.count) / 2
+    }
+
+    func testMusicDraws() async throws {
+        playMusic()
+        restore.append { [self] in stopMusic(); NoticeQueue.shared.remove(.song) }
+        let playing = try await draw("cerrado-musica", open: false)
+        XCTAssertEqual(shapeWidth(playing), 274, accuracy: 2)
+        // 80 of 212 seconds.
+        XCTAssertGreaterThan(light(in: playing), 40)
+        XCTAssertLessThan(light(in: playing), 160)
+
+        NoticeQueue.shared.add(.song, for: .seconds(30))
+        let song = try await draw("cerrado-cancion", open: false)
+        XCTAssertEqual(shapeWidth(song), SongNoticeMetrics.width, accuracy: 2)
+        XCTAssertGreaterThan(drawnWidth(song, y: 2 * 50), 250)
+        XCTAssertEqual(drawnWidth(song, y: 2 * (33 + 28 + 3)), 0)
+    }
+
+    func testMeetingThatIsCloseDraws() async throws {
+        stopMusic()
+        let event = try XCTUnwrap(events.first), link = try XCTUnwrap(event.meetingLink)
+        let soon = EventModel(
+            id: "pronto", start: Date(timeIntervalSinceNow: 5 * 60 - 2), end: Date(timeIntervalSinceNow: 3_600), title: event.title,
+            location: nil, notes: nil, url: nil, isAllDay: false, type: .event(.accepted), calendar: event.calendar,
+            participants: [], timeZone: nil, hasRecurrenceRules: false, priority: nil, meetingLink: link
+        )
+        MeetingNotifier.shared.presentUpcoming(MeetingNotice(soon, link: link))
+        restore.append { MeetingNotifier.shared.presentUpcoming(nil) }
+        let rep = try await draw("cerrado-reunion", open: false)
+        XCTAssertEqual(shapeWidth(rep), 274, accuracy: 2)
+        XCTAssertGreaterThan(light(in: rep), 40)
     }
 
     /// Displays without a notch, scaled ones, and menu bars of other heights.
@@ -289,11 +360,13 @@ final class NotchRenderingTests: XCTestCase {
             monitor.apply([activity(name, .done, minutes: 0)])
             let shown = try await shownNotice()
             let notice = try XCTUnwrap(shown)
-            let pillWidth = size.width + 68
+            let pillWidth = size.width + 85
             let withNotice = try await draw("pantalla-\(name)-aviso", open: false)
             XCTAssertEqual(
                 shapeWidth(withNotice), AgentNoticeMetrics.width(for: AgentNoticeText(notice), pillWidth: pillWidth), accuracy: 2, name
             )
+            // What is over takes no place, what is at work does.
+            monitor.apply([activity(name, .running, minutes: 1)])
             monitor.dismissNotice()
             let closed = try await draw("pantalla-\(name)", open: false)
             XCTAssertEqual(shapeWidth(closed), pillWidth, accuracy: 2, name)
@@ -308,7 +381,7 @@ final class NotchRenderingTests: XCTestCase {
         monitor.apply([activity("wt-registro", .done, minutes: 0)])
         let shown = try await shownNotice()
         let notice = try XCTUnwrap(shown)
-        let expected = AgentNoticeMetrics.width(for: AgentNoticeText(notice), pillWidth: 257)
+        let expected = AgentNoticeMetrics.width(for: AgentNoticeText(notice), pillWidth: 274)
         let rep = try await draw("aviso", open: false)
         XCTAssertEqual(shapeWidth(rep), expected, accuracy: 2)
         // The row is there, and nothing is drawn below it.
@@ -356,29 +429,29 @@ final class NotchRenderingTests: XCTestCase {
     func testCountdownDraws() async throws {
         stopMusic()
         set(.countdownSound, false)
-        set(.secondActivityBubble, true)
         let center = CountdownCenter.shared
         center.cancelAll()
         restore.append { center.cancelAll() }
 
         let timer = center.add(.timer, end: Date(timeIntervalSinceNow: 14 * 60 + 38))
-        let alone = try await draw("temporizador", open: false)
-        XCTAssertEqual(shapeWidth(alone), 189 - 4 + 2 * timer.pillSideWidth, accuracy: 2)
+        let alone = try await draw("cerrado-temporizador", open: false)
+        XCTAssertEqual(shapeWidth(alone), 274, accuracy: 2)
+        XCTAssertGreaterThan(light(in: alone), 40)
 
+        // Whoever waits goes first, and nothing is put beside it.
         AgentActivityFeedMonitor.shared.apply([activity("tienda-web", .waiting, minutes: 1)])
         AgentActivityFeedMonitor.shared.dismissNotice()
-        let bubble = try await draw("burbuja", open: false)
-        let gap = NotchBubbleMetrics.gap
-        XCTAssertEqual(rightEdge(bubble), (windowSize.width + 257) / 2 + gap + timer.bubbleWidth, accuracy: 2)
+        let waiting = try await draw("cerrado-espera-y-temporizador", open: false)
+        XCTAssertEqual(rightEdge(waiting), (windowSize.width + 274) / 2, accuracy: 7)
         AgentActivityFeedMonitor.shared.apply([])
-        playMusic()
-        try await draw("burbuja-musica", open: false)
-        stopMusic()
-
+        _ = timer
         BoringViewCoordinator.shared.currentView = .timer
         center.add(.alarm, title: nil, end: Date(timeIntervalSinceNow: 5_400))
         center.add(.reminder, title: "Llamar al contador", end: Date(timeIntervalSinceNow: 3_100))
         try await draw("temporizadores", open: true)
+        BoringViewCoordinator.shared.currentView = .notes
+        try await draw("notas-temporizadores", open: true)
+        BoringViewCoordinator.shared.currentView = .timer
         center.cancelAll()
         try await draw("temporizadores-vacio", open: true)
         BoringViewCoordinator.shared.currentView = .home
@@ -405,6 +478,7 @@ final class NotchRenderingTests: XCTestCase {
             XCTAssertTrue(store.add(text))
         }
         try await draw("notas", open: true)
+        try await drawInlineField()
         store.delete(store.notes[0].id)
         try await draw("notas-borrada", open: true)
         store.notes.forEach { store.delete($0.id) }
@@ -421,10 +495,29 @@ final class NotchRenderingTests: XCTestCase {
             let rep = try await draw(name, open: false, overlay: AnyView(
                 QuickNoteField(controller: controller).frame(width: field.width, height: field.height).padding(.top, notch.height)
             ))
-            XCTAssertEqual(drawnWidth(rep, y: 2 * 20) + 2 * NotchCard.radii.top, 460, accuracy: 2)
+            XCTAssertEqual(drawnWidth(rep, y: 2 * 20) + 2 * NotchCard.radii.top, 420, accuracy: 2)
             controller.text = ""
             controller.cancel()
         }
+    }
+
+    /// The panel to write in lies exactly on the field of the section.
+    private func drawInlineField() async throws {
+        let controller = QuickNoteController.shared
+        controller.begin(isInline: true)
+        controller.text = "alarma a las 3:30 pm"
+        let screen = CGRect(origin: .zero, size: windowSize)
+        let frame = QuickNoteController.inlineFrame(on: screen, closedHeight: notch.height, closedWidth: notch.width)
+        let rep = try await draw("notas-escribiendo", open: true, overlay: AnyView(
+            QuickNoteField(controller: controller, isInline: true).frame(width: frame.width, height: frame.height)
+                .padding(.top, screen.maxY - frame.maxY)
+        ))
+        // The field is lighter than the panel around it.
+        let inside = rep.colorAt(x: Int(frame.minX + 20) * 2, y: Int(screen.maxY - frame.maxY + 3) * 2)?.brightnessComponent ?? 0
+        let outside = rep.colorAt(x: Int(frame.minX + 20) * 2, y: Int(screen.maxY - frame.maxY - 3) * 2)?.brightnessComponent ?? 1
+        XCTAssertGreaterThan(inside, outside + 0.05)
+        controller.text = ""
+        controller.cancel()
     }
 
     func testClipboardDraws() async throws {
@@ -434,6 +527,7 @@ final class NotchRenderingTests: XCTestCase {
         clipboard.update(isOn: true, isLocked: false)
         restore.append { clipboard.update(isOn: false, isLocked: false); pasteboard.releaseGlobally() }
         clipboard.isShown = true
+        restore.append { clipboard.isShown = false }
         BoringViewCoordinator.shared.currentView = .notes
         try await draw("portapapeles-vacio", open: true)
         for text in ["Av. Los Pinos 245, piso 3", "npm run build -- --watch", "Hola, Ana:\nte paso el resumen de la reunión.\nSaludos",
@@ -496,47 +590,69 @@ final class NotchRenderingTests: XCTestCase {
 
     // MARK: - Open
 
-    func testOpenNotchDraws() async throws {
+    func testHomeDraws() async throws {
         let monitor = AgentActivityFeedMonitor.shared
+        BoringViewCoordinator.shared.currentView = .home
         monitor.apply(agents + quotas)
         playMusic()
-        BoringViewCoordinator.shared.currentView = .home
         let home = try await draw("inicio", open: true, events: events)
         XCTAssertEqual(shapeWidth(home, open: true), openNotchSize.width, accuracy: 2)
-
-        set(.showCalendar, false)
-        try await draw("inicio-sin-calendario", open: true)
-        set(.showCalendar, true)
+        checkBar(home)
 
         monitor.apply([])
-        try await draw("inicio-sin-agentes", open: true, events: events)
-        monitor.apply(quotas)
+        try await draw("inicio-sin-pendientes", open: true)
         stopMusic()
-        try await draw("inicio-sin-actividad", open: true)
-
-        monitor.apply(agents + quotas)
-        // The controller is gone, so the music app counts as closed.
-        set(.hidePlayerWhenAppClosed, true)
         try await draw("inicio-sin-musica", open: true, events: events)
+        try await draw("inicio-sin-nada", open: true)
+        monitor.apply(agents)
+        try await draw("inicio-sin-musica-con-agente", open: true, events: events)
         set(.showCalendar, false)
-        try await draw("inicio-solo-agentes", open: true)
+        monitor.apply([])
+        try await draw("inicio-sin-calendario", open: true)
 
-        BoringViewCoordinator.shared.currentView = .agents
-        try await draw("agentes", open: true)
+        playMusic()
+        set(.showBatteryIndicator, true)
+        try await draw("inicio-con-bateria", open: true)
+        set(.compactMode, true)
+        let compact = try await draw("compacto", open: true)
+        XCTAssertEqual(drawnWidth(compact, y: 2 * 206), 0, "no bar without sections")
+        // Nothing goes behind the hardware's notch.
+        let behind = (Int(windowSize.width - notch.width)..<Int(windowSize.width + notch.width)).filter {
+            (compact.colorAt(x: $0, y: Int(notch.height) * 2 - 4)?.brightnessComponent ?? 0) > 0.1
+        }
+        XCTAssertEqual(behind, [])
+        stopMusic()
+    }
+
+    func testSectionsDraw() async throws {
+        stopMusic()
+        let monitor = AgentActivityFeedMonitor.shared, coordinator = BoringViewCoordinator.shared
+        monitor.apply(agents + quotas)
+        for (view, name) in [(NotchViews.agents, "agentes"), (.today, "hoy"), (.shelf, "bandeja-vacia"), (.stats, "sistema")] {
+            coordinator.currentView = view
+            let rep = try await draw(name, open: true, events: events)
+            XCTAssertEqual(shapeWidth(rep, open: true), NotchSizing.openSize(view, closedNotchWidth: notch.width).width, accuracy: 2, name)
+            checkBar(rep)
+        }
+        coordinator.currentView = .agents
+        coordinator.showsWholeSection = true
+        try await draw("agentes-todos", open: true)
+        coordinator.showsWholeSection = false
         monitor.apply([])
         try await draw("agentes-vacio", open: true)
 
-        BoringViewCoordinator.shared.currentView = .shelf
-        try await draw("bandeja-vacia", open: true)
-        BoringViewCoordinator.shared.currentView = .stats
-        try await draw("sistema", open: true)
-        set(.systemStatsEnabled, false)
-        try await draw("sin-pestana-sistema", open: true)
-        BoringViewCoordinator.shared.currentView = .home
-        playMusic()
-        set(.hidePlayerWhenAppClosed, false)
-        set(.compactMode, true)
-        try await draw("compacto", open: true)
+        coordinator.currentView = .today
+        set(.calendarWeekView, true)
+        try await draw("hoy-semana", open: true, events: events)
+        set(.calendarWeekView, false)
+        try await draw("hoy-sin-acceso", open: true)
+    }
+
+    /// Always at the same place, with nothing between it and the panel.
+    private func checkBar(_ rep: NSBitmapImageRep, file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertGreaterThan(drawnWidth(rep, y: 2 * 176), 300, file: file, line: line)
+        XCTAssertEqual(drawnWidth(rep, y: 2 * 183), 0, file: file, line: line)
+        XCTAssertGreaterThan(drawnWidth(rep, y: 2 * 206), 150, file: file, line: line)
     }
 
     func testPermissionDraws() async throws {
@@ -554,6 +670,6 @@ final class NotchRenderingTests: XCTestCase {
         try await draw("permiso-largo", open: true)
         monitor.dismissNotice()
         let closed = try await draw("permiso-cerrado", open: false)
-        XCTAssertEqual(shapeWidth(closed), 257, accuracy: 2)
+        XCTAssertEqual(shapeWidth(closed), 274, accuracy: 2)
     }
 }

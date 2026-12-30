@@ -23,48 +23,27 @@ private struct NotificationSourceIcon: View {
     }
 }
 
+/// Who wrote, and how many there are when several came at once.
 struct NotificationLiveActivity: View {
     @EnvironmentObject private var vm: BoringViewModel
     let notification: SystemNotification
-
-    @State private var ringScale: CGFloat = 1
-    @State private var ringOpacity = 0.0
-
-    private var itemSize: CGFloat {
-        max(0, vm.effectiveClosedNotchHeight - 12)
-    }
+    var count = 1
 
     var body: some View {
-        HStack {
-            NotificationSourceIcon(bundleID: notification.bundleID, size: itemSize)
-
-            Rectangle()
-                .fill(.black)
-                .frame(width: vm.closedNotchSize.width - cornerRadiusInsets.closed.top)
-
-            ZStack {
-                Circle()
-                    .stroke(Color.effectiveAccent, lineWidth: 1.5)
-                    .scaleEffect(ringScale)
-                    .opacity(ringOpacity)
-                Circle()
-                    .fill(Color.effectiveAccent)
-                    .frame(width: 7, height: 7)
+        let height = vm.effectiveClosedNotchHeight
+        NotchPill(metrics: AgentPillMetrics(closedNotchWidth: vm.closedNotchSize.width), height: height) {
+            NotificationSourceIcon(bundleID: notification.bundleID, size: max(0, height - 12))
+        } right: {
+            if count > 1 {
+                Text(verbatim: "\(count)")
+                    .font(.system(size: AgentPillMetrics.textSize(notchHeight: height) + 1, weight: .bold).monospacedDigit())
+            } else {
+                Circle().frame(width: 7, height: 7)
             }
-            .frame(width: itemSize, height: itemSize)
         }
-        .frame(height: vm.effectiveClosedNotchHeight)
-        .onAppear { pulse() }
-        .onChange(of: notification.id) { _, _ in pulse() }
-    }
-
-    private func pulse() {
-        ringScale = 1
-        ringOpacity = 0.8
-        withAnimation(.easeOut(duration: 0.6)) {
-            ringScale = 1.8
-            ringOpacity = 0
-        }
+        .foregroundStyle(.white)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(notification.appName ?? "App") notification")
     }
 }
 

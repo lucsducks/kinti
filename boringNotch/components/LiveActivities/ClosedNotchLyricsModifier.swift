@@ -83,7 +83,7 @@ private struct ClosedNotchLyricsModifier: ViewModifier {
 
     /// Sneak peeks and notices need the same place for a moment.
     private var visibleLine: Line? {
-        guard isEnabled, !isHidden, !coordinator.expandingView.show, !coordinator.shouldShowSneakPeek(on: vm.screenUUID)
+        guard isEnabled, !isHidden, !coordinator.shouldShowSneakPeek(on: vm.screenUUID)
         else { return nil }
         return line
     }

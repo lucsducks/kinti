@@ -21,10 +21,11 @@ enum NotchState {
 enum NotchViews {
     case home
     case agents
+    case today
     case shelf
     case notes
     case stats
-    /// Not a tab: reached from the header and from a running timer.
+    /// Reached from the notes. In the bar only when those are off.
     case timer
 }
 

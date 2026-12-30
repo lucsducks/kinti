@@ -93,11 +93,18 @@ final class NotchHoverTests: XCTestCase {
         host.mouseMoved(with: event)
     }
 
+    /// The real pointer is elsewhere, and whenever the system notices that SwiftUI
+    /// takes it for gone. So it comes in again before every place.
+    private func movePointerIn(_ x: CGFloat, _ y: CGFloat) throws {
+        try enter()
+        try movePointer(x, y)
+    }
+
     private func movePointerAway() throws { try movePointer(0, windowSize.height - 1) }
 
     /// Whether resting there opens the notch. Leaves it closed.
     private func opens(_ x: CGFloat, _ y: CGFloat, settled: Bool = true) async throws -> Bool {
-        try movePointer(x, y)
+        try movePointerIn(x, y)
         for _ in 0..<8 where model.notchState == .closed { try await wait(25) }
         let isOpen = model.notchState == .open
         try movePointerAway()
@@ -156,28 +163,48 @@ final class NotchHoverTests: XCTestCase {
         XCTAssertEqual(open, [])
     }
 
-    func testBubbleDoesNotOpenAndItsPlaceIsFreeAfterwards() async throws {
-        set(.secondActivityBubble, true)
+    func testWithATimerItOnlyOpensOnTheShape() async throws {
         set(.countdownSound, false)
+        AgentActivityFeedMonitor.shared.apply([])
         let center = CountdownCenter.shared
         center.cancelAll()
         restore.append { center.cancelAll() }
-        let timer = center.add(.timer, end: .now + 600)
+        center.add(.timer, end: .now + 600)
         try await wait(700)
         let edge = AgentPillMetrics(closedNotchWidth: model.closedNotchSize.width).totalWidth / 2
-        let gap = edge + NotchBubbleMetrics.gap / 2
-        let bubble = edge + NotchBubbleMetrics.gap + timer.bubbleWidth / 2
-        let beyond = edge + NotchBubbleMetrics.gap + timer.bubbleWidth + 12
-        for x in [gap, bubble, beyond] {
+        for x in [edge + 14, edge + 40, -edge - 14] {
             let isOpen = try await opens(x, 14)
             XCTAssertFalse(isOpen, "\(x)")
         }
         let isOpen = try await opens(0, 14)
         XCTAssertTrue(isOpen)
-        center.cancel(timer.id)
+    }
+
+    /// From the panel over the gap to the bar, and away.
+    func testThePointerGoesToTheBarWithoutClosing() async throws {
+        let bar = openNotchSize.height + SectionBarMetrics.gap + SectionBarMetrics.height / 2
+        let isOpenThere = try await opens(0, bar)
+        XCTAssertFalse(isOpenThere, "there is no bar while it is closed")
+        // SwiftUI now and then misses the first of these.
+        for _ in 0..<4 where model.notchState == .closed {
+            try movePointerIn(0, 10)
+            for _ in 0..<20 where model.notchState == .closed { try await wait(25) }
+            if model.notchState == .closed { try movePointerAway(); try await wait(100) }
+        }
+        XCTAssertEqual(model.notchState, .open)
         try await wait(600)
-        let isStillThere = try await opens(bubble, 14)
-        XCTAssertFalse(isStillThere)
+        for y in [100, 176, openNotchSize.height + SectionBarMetrics.gap / 2, bar] as [CGFloat] {
+            try movePointerIn(0, y)
+            // Longer than it waits before it closes.
+            try await wait(600)
+            XCTAssertEqual(model.notchState, .open, "\(y)")
+        }
+        try movePointer(SectionBarMetrics.size(buttons: 9).width / 2 + 30, bar)
+        for _ in 0..<40 where model.notchState == .open { try await wait(50) }
+        XCTAssertEqual(model.notchState, .closed, "beside the bar is outside")
+        try await wait(700)
+        let opensAgain = try await opens(0, bar)
+        XCTAssertFalse(opensAgain)
     }
 
     /// While it opens and folds, what reacts is what is drawn.

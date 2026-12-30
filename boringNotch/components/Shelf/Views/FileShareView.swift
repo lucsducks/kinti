@@ -18,6 +18,7 @@ struct FileShareView: View {
     @State private var hostView: NSView?
     @State private var interactionNonce: UUID = .init()
     @State private var isProcessing = false
+    @State private var isHovering = false
 
     private var selectedProvider: QuickShareProvider {
         quickShare.availableProviders.first(where: { $0.id == quickShareProvider }) ?? .systemShareMenu
@@ -42,67 +43,36 @@ struct FileShareView: View {
     }
 
     private var dropArea: some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: 12)
-                .fill(
-                    LinearGradient(colors: [Color.black.opacity(0.35), Color.black.opacity(0.20)], startPoint: .topLeading, endPoint: .bottomTrailing)
-                )
-                .overlay(
-                    RoundedRectangle(cornerRadius: 12)
-                        .stroke(
-                            dropInteraction.dropZoneTargeting
-                                ? Color.accentColor.opacity(0.9)
-                                : Color.white.opacity(0.1),
-                            style: StrokeStyle(lineWidth: 3, lineCap: .round, dash: [10])
-                        )
-                )
-                .shadow(color: Color.black.opacity(0.6), radius: 6, x: 0, y: 2)
-
-            // Content
-            VStack(spacing: 5) {
-                ZStack {
-                    Circle()
-                        .fill(Color.white.opacity(
-                            dropInteraction.dropZoneTargeting ? 0.11 : 0.09
-                        ))
-                        .frame(width: 46, height: 46)
-                    Group {
-                        if let icon = quickShare.icon(for: selectedProvider.id, size: 28) {
-                            Image(nsImage: icon)
-                                .resizable().scaledToFit()
-                        } else {
-                            Image(systemName: "square.and.arrow.up")
-                        }
-                    }
-                    .frame(width: 28, height: 28)
-                        .foregroundStyle(
-                            dropInteraction.dropZoneTargeting ? Color.accentColor : Color.gray
-                        )
-                        .scaleEffect(
-                            dropInteraction.dropZoneTargeting ? 1.06 : 1.0
-                        )
-                        .animation(NotchMotion.interactive, value: dropInteraction.dropZoneTargeting)
+        VStack(spacing: 6) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 10)
+                    .fill(.white.opacity(dropInteraction.dropZoneTargeting ? 0.2 : isHovering ? 0.12 : 0.08))
+                if dropInteraction.dropZoneTargeting {
+                    RoundedRectangle(cornerRadius: 10)
+                        .strokeBorder(.white.opacity(0.8), style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [7, 6]))
                 }
-
-                Text(selectedProvider.id)
-                    .font(.system(.headline, design: .rounded))
-                    .foregroundColor(.white.opacity(0.8))
-                    .multilineTextAlignment(.center)
+                if isProcessing || quickShare.isPickerOpen {
+                    ProgressView()
+                        .progressViewStyle(CircularProgressViewStyle(tint: .white))
+                        .controlSize(.small)
+                } else {
+                    Image(systemName: "square.and.arrow.up")
+                        .font(.system(size: 21, weight: .regular))
+                        .foregroundStyle(.white.opacity(0.85))
+                }
             }
-            .padding(8)
-
-            // Loading overlay
-            if isProcessing || quickShare.isPickerOpen {
-                RoundedRectangle(cornerRadius: 12)
-                    .fill(.black.opacity(0.3))
-                    .overlay(
-                        ProgressView()
-                            .progressViewStyle(CircularProgressViewStyle(tint: .white))
-                            .scaleEffect(0.8)
-                    )
-            }
+            .frame(width: ShelfView.tileSize.width, height: ShelfView.tileSize.height)
+            Text(selectedProvider.id)
+                .font(.system(size: 12))
+                .foregroundStyle(AgentStyle.secondaryText)
+                .lineLimit(1)
         }
-        .contentShape(RoundedRectangle(cornerRadius: 12))
+        .frame(width: ShelfView.tileSize.width)
+        .contentShape(Rectangle())
+        .onHover { isHovering = $0 }
+        .animation(NotchMotion.quick, value: dropInteraction.dropZoneTargeting)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
     }
 
     // MARK: - Actions

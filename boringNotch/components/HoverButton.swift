@@ -7,6 +7,18 @@
 
 import SwiftUI
 
+private struct HoverButtonIsSmallKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
+extension EnvironmentValues {
+    /// Where several share a row with something else.
+    var hoverButtonIsSmall: Bool {
+        get { self[HoverButtonIsSmallKey.self] }
+        set { self[HoverButtonIsSmallKey.self] = newValue }
+    }
+}
+
 struct HoverButton: View {
     var icon: String
     var iconColor: Color = .primary
@@ -15,9 +27,10 @@ struct HoverButton: View {
     var contentTransition: ContentTransition = .symbolEffect
 
     @State private var isHovering = false
+    @Environment(\.hoverButtonIsSmall) private var isSmall
 
     var body: some View {
-        let size = CGFloat(scale == .large ? 40 : 30)
+        let size = CGFloat(scale == .large ? (isSmall ? 32 : 40) : (isSmall ? 28 : 30))
 
         Button(action: action) {
             Rectangle()
@@ -32,7 +45,7 @@ struct HoverButton: View {
                             Image(systemName: icon)
                                 .foregroundColor(iconColor)
                                 .contentTransition(contentTransition)
-                                .font(scale == .large ? .largeTitle : .body)
+                                .font(isSmall ? .system(size: scale == .large ? 21 : 14) : scale == .large ? .largeTitle : .body)
                         }
                 }
         }

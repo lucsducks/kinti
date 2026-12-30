@@ -12,7 +12,7 @@ struct SystemStatsView: View {
     @ObservedObject private var stats = SystemStatsManager.shared
 
     var body: some View {
-        HStack(spacing: 24) {
+        HStack(spacing: 40) {
             StatGauge(
                 title: "CPU",
                 icon: "cpu",
@@ -34,12 +34,12 @@ struct SystemStatsView: View {
         .fixedSize()
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .contentShape(Rectangle())
-        .onTapGesture(perform: openActivityMonitor)
+        .onTapGesture(perform: Self.openActivityMonitor)
         .help("Open Activity Monitor")
         .task { await stats.observeWhileVisible() }
     }
 
-    private func openActivityMonitor() {
+    static func openActivityMonitor() {
         guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.ActivityMonitor") else { return }
         NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
     }
@@ -71,14 +71,14 @@ private struct StatGauge: View {
                 VStack(spacing: 2) {
                     Image(systemName: icon)
                         .font(.system(size: 12))
-                        .foregroundStyle(.gray)
+                        .foregroundStyle(AgentStyle.secondaryText)
                     Text(fraction.map { $0.formatted(.percent.precision(.fractionLength(0))) } ?? "–")
                         .font(.system(size: 15, weight: .semibold).monospacedDigit())
                         .contentTransition(.numericText())
                         .frame(width: 56)
                 }
             }
-            .frame(width: 72, height: 72)
+            .frame(width: 76, height: 76)
             .onChange(of: fraction ?? 0, initial: true) { _, new in
                 if abs(new - ringFraction) >= Self.animationThreshold {
                     withAnimation(NotchMotion.change) { ringFraction = new }
@@ -89,22 +89,17 @@ private struct StatGauge: View {
 
             VStack(spacing: 1) {
                 Text(title)
-                    .font(.system(size: 12, weight: .medium))
+                    .font(.system(size: 13, weight: .semibold))
                 Text(detail ?? " ")
-                    .font(.system(size: 10).monospacedDigit())
-                    .frame(width: 110)
-                    .foregroundStyle(.gray)
+                    .font(.system(size: 12).monospacedDigit())
+                    .frame(width: 130)
+                    .foregroundStyle(AgentStyle.secondaryText)
             }
         }
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
     }
 
-    private var tint: Color {
-        switch fraction ?? 0 {
-        case ..<0.6: .effectiveAccent
-        case ..<0.85: .orange
-        default: .red
-        }
-    }
+    /// Work for the Mac, not for the person: it needs no other color.
+    private var tint: Color { .white }
 }

@@ -321,27 +321,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         QuickNoteController.shared.followShortcut { [weak self] in self?.viewModelUnderPointer }
 
         KeyboardShortcuts.onKeyDown(for: .toggleSneakPeek) { [weak self] in
-            guard let self = self else { return }
-            if Defaults[.sneakPeekStyles] == .inline {
-                let newStatus = !self.coordinator.expandingView.show
-                self.coordinator.toggleExpandingView(status: newStatus, type: .music)
-            } else {
-                self.coordinator.toggleSneakPeek(
-                    status: !self.coordinator.isAnySneakPeekShowing,
-                    type: .music,
-                    duration: 3.0
-                )
-            }
-        }
-
-        // Registered once at launch: KeyboardShortcuts appends handlers, so registering
-        // inside the key-down handler would stack a new toggle on every keypress.
-        KeyboardShortcuts.onKeyUp(for: .toggleSneakPeek) { [weak self] in
-            guard let self = self, Defaults[.sneakPeekStyles] == .inline else { return }
-            self.coordinator.toggleSneakPeek(
-                status: !self.coordinator.isAnySneakPeekShowing,
-                type: .music
-            )
+            MainActor.assumeIsolated { self?.coordinator.toggleSong() }
         }
 
         MicrophoneMute.shared.start()

@@ -24,6 +24,8 @@ final class QuickNoteController: ObservableObject {
         /// nil for a new note.
         let noteID: UUID?
         let screenUUID: String?
+        /// In the Notes section, where the open notch has a place for it.
+        var isInline = false
     }
 
     /// What was typed is kept this long after it was put away.
@@ -86,6 +88,11 @@ final class QuickNoteController: ObservableObject {
 
     // MARK: Opening
 
+    /// Only what is written in the open notch, which is going away.
+    func cancelInline() {
+        if session?.isInline == true { cancel() }
+    }
+
     private func toggle(on viewModel: BoringViewModel) {
         if session != nil { cancel() } else { open(on: viewModel) }
     }
@@ -95,9 +102,13 @@ final class QuickNoteController: ObservableObject {
               let screen = viewModel.screenUUID.flatMap({ NSScreen.screen(withUUID: $0) }) ?? NSScreen.main
         else { return }
         cancel()
-        begin(editing: note, screenUUID: viewModel.screenUUID)
+        let isInline = viewModel.notchState == .open && !Defaults[.compactMode] && BoringViewCoordinator.shared.currentView == .notes
+        begin(editing: note, screenUUID: viewModel.screenUUID, isInline: isInline)
         let height = viewModel.effectiveClosedNotchHeight == 0 ? 10 : viewModel.effectiveClosedNotchHeight
-        let panel = QuickNotePanel(controller: self, frame: Self.panelFrame(on: screen.frame, closedHeight: height))
+        let frame = isInline
+            ? Self.inlineFrame(on: screen.frame, closedHeight: height, closedWidth: viewModel.closedNotchSize.width)
+            : Self.panelFrame(on: screen.frame, closedHeight: height)
+        let panel = QuickNotePanel(controller: self, frame: frame, isInline: isInline)
         self.panel = panel
         frontmostApplication = NSWorkspace.shared.frontmostApplication?.processIdentifier
         retakes = 0
@@ -116,11 +127,20 @@ final class QuickNoteController: ObservableObject {
         )
     }
 
-    func begin(editing note: QuickNote? = nil, screenUUID: String? = nil) {
+    /// Exactly on the field of the Notes section.
+    static func inlineFrame(on screen: CGRect, closedHeight: CGFloat, closedWidth: CGFloat) -> CGRect {
+        let width = NotchSizing.contentWidth(.notes, closedNotchWidth: closedWidth)
+        let top = NotchSizing.headerHeight(closedHeight: closedHeight) + NotesTabView.fieldMargin
+        return CGRect(
+            x: screen.midX - width / 2, y: screen.maxY - top - NotesTabView.fieldHeight, width: width, height: NotesTabView.fieldHeight
+        )
+    }
+
+    func begin(editing note: QuickNote? = nil, screenUUID: String? = nil, isInline: Bool = false) {
         let draft = drafts[note?.id].flatMap { now().timeIntervalSince($0.date) < Self.draftLifetime ? $0.text : nil }
         text = draft ?? note?.text ?? ""
         couldNotSave = false
-        session = Session(noteID: note?.id, screenUUID: screenUUID)
+        session = Session(noteID: note?.id, screenUUID: screenUUID, isInline: isInline)
     }
 
     // MARK: Closing
@@ -205,7 +225,7 @@ final class QuickNoteController: ObservableObject {
 final class QuickNotePanel: NSPanel {
     private weak var controller: QuickNoteController?
 
-    init(controller: QuickNoteController, frame: CGRect) {
+    init(controller: QuickNoteController, frame: CGRect, isInline: Bool = false) {
         self.controller = controller
         super.init(contentRect: frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         isFloatingPanel = true
@@ -220,7 +240,7 @@ final class QuickNotePanel: NSPanel {
         appearance = NSAppearance(named: .darkAqua)
         collectionBehavior = [.fullScreenAuxiliary, .stationary, .canJoinAllSpaces, .ignoresCycle]
         sharingType = Defaults[.hideFromScreenRecording] ? .none : .readWrite
-        contentView = NSHostingView(rootView: QuickNoteField(controller: controller))
+        contentView = NSHostingView(rootView: QuickNoteField(controller: controller, isInline: isInline))
     }
 
     /// Gives the keyboard to the field, with the cursor after what is there.

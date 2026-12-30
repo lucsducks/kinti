@@ -28,13 +28,20 @@ struct Countdown: Codable, Equatable, Identifiable {
     let kind: Kind
     let title: String?
     var state: State
+    /// How long a timer was set for. Not known of those from before 1.3.
+    var total: TimeInterval?
 
-    init(id: UUID = UUID(), kind: Kind, title: String? = nil, end: Date) {
+    init(id: UUID = UUID(), kind: Kind, title: String? = nil, end: Date, now: Date = .now) {
         self.id = id
         self.kind = kind
         self.title = title
         state = .running(end: end)
+        total = kind == .timer ? end.timeIntervalSince(now) : nil
     }
+
+    /// What the line along the notch is full with: the whole time of a timer,
+    /// the last hour before an alarm.
+    var length: TimeInterval { total ?? Self.announcedAhead }
 
     /// nil while paused.
     var end: Date? {

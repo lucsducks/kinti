@@ -17,24 +17,6 @@ struct ShelfItemView: View {
 
     private var isSelected: Bool { selectionState.isSelected }
 
-    private var highlight: HighlightPresentation {
-        if debouncedDropTarget {
-            HighlightPresentation(
-                fill: Color.accentColor.opacity(0.25),
-                stroke: Color.accentColor.opacity(0.9),
-                lineWidth: 3
-            )
-        } else if isSelected {
-            HighlightPresentation(
-                fill: Color.accentColor.opacity(0.15),
-                stroke: Color.accentColor.opacity(0.8),
-                lineWidth: 2
-            )
-        } else {
-            HighlightPresentation(fill: .clear, stroke: .clear, lineWidth: 1)
-        }
-    }
-
     init(
         item: ShelfItem,
         quickLookService: QuickLookService,
@@ -75,17 +57,19 @@ struct ShelfItemView: View {
     // MARK: - View Components
 
     private var itemContent: some View {
-        VStack(alignment: .center, spacing: 2) {
-            iconView
-            textView
+        VStack(spacing: 6) {
+            thumbnail
+            Text(item.displayName)
+                .font(.system(size: 12))
+                .foregroundStyle(isSelected ? .white : AgentStyle.secondaryText)
+                .lineLimit(1)
+                .truncationMode(.middle)
         }
-        .frame(width: 105)
-        .padding(.vertical, 10)
-        .padding(.horizontal, 5)
-        .background(backgroundView)
+        .frame(width: ShelfView.tileSize.width)
         .contentShape(Rectangle())
         .animation(.easeInOut(duration: 0.1), value: debouncedDropTarget)
         .animation(.easeInOut(duration: 0.1), value: isSelected)
+        .help(Text(verbatim: item.displayName))
         .overlay {
             ShelfItemInteractionView(
                 item: item,
@@ -102,39 +86,27 @@ struct ShelfItemView: View {
         }
     }
 
-    private var iconView: some View {
-        Image(nsImage: viewModel.thumbnail ?? item.icon)
-            .resizable().scaledToFit()
-            .frame(width: 56, height: 56)
-            .clipShape(RoundedRectangle(cornerRadius: 12))
-            .shadow(color: .black.opacity(0.15), radius: 3, x: 0, y: 2)
-    }
-
-    private var textView: some View {
-        Text(item.displayName)
-            .font(.system(size: 12, weight: .medium))
-            .foregroundStyle(.primary)
-            .lineLimit(2)
-            .truncationMode(.middle)
-            .multilineTextAlignment(.center)
-            .frame(height: 30, alignment: .top)
-    }
-
-    private var backgroundView: some View {
-        RoundedRectangle(cornerRadius: 12, style: .continuous)
-            .fill(highlight.fill)
-            .overlay(
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .strokeBorder(
-                        highlight.stroke,
-                        lineWidth: highlight.lineWidth
-                    )
-            )
-    }
-
-    private struct HighlightPresentation {
-        let fill: Color
-        let stroke: Color
-        let lineWidth: CGFloat
+    /// What is in the file, or its icon.
+    private var thumbnail: some View {
+        ZStack {
+            Color.white.opacity(debouncedDropTarget ? 0.2 : 0.08)
+            if let image = viewModel.thumbnail {
+                Image(nsImage: image)
+                    .resizable()
+                    .interpolation(.high)
+                    .aspectRatio(contentMode: .fill)
+                    .frame(width: ShelfView.tileSize.width, height: ShelfView.tileSize.height, alignment: .top)
+            } else {
+                Image(nsImage: item.icon)
+                    .resizable().scaledToFit()
+                    .frame(width: 44, height: 44)
+            }
+        }
+        .frame(width: ShelfView.tileSize.width, height: ShelfView.tileSize.height)
+        .clipShape(RoundedRectangle(cornerRadius: 10))
+        .overlay {
+            RoundedRectangle(cornerRadius: 10)
+                .strokeBorder(.white.opacity(isSelected || debouncedDropTarget ? 0.9 : 0), lineWidth: 2)
+        }
     }
 }

@@ -33,8 +33,8 @@ final class ShelfItemViewModel: ObservableObject {
 
     func loadThumbnail() async {
         guard let url = item.fileURL else { return }
-        if let image = await ThumbnailService.shared.thumbnail(for: url, size: CGSize(width: 56, height: 56)) {
-            self.thumbnail = NSImage(cgImage: image, size: CGSize(width: 56, height: 56))
+        if let image = await ThumbnailService.shared.thumbnail(for: url, size: ShelfView.tileSize) {
+            self.thumbnail = NSImage(cgImage: image, size: CGSize(width: image.width, height: image.height))
         }
     }
 

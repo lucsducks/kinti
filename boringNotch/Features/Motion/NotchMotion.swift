@@ -20,7 +20,7 @@ enum NotchMotion {
         let damping: Double
     }
 
-    static let opening = Spring(response: 0.38, damping: 0.8)
+    static let opening = Spring(response: 0.36, damping: 0.8)
     static let closing = Spring(response: 0.32, damping: 1)
 
     /// Content fades out this fast, before the shape could cut into it.

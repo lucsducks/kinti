@@ -17,12 +17,12 @@ struct OpenNotchOSD: View {
     @Default(.showOpenNotchOSDPercentage) var showPercentage
 
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 5) {
             // Icon
             OSDIconView(eventType: type, icon: icon, value: value, accent: accent)
-                .font(.system(size: 14, weight: .medium))
+                .font(.system(size: 12, weight: .medium))
                 .foregroundStyle(.white)
-                .frame(width: 20, alignment: .center)
+                .frame(width: 17, alignment: .center)
 
             // Slider or Status Text
             if type != .mic {
@@ -32,7 +32,7 @@ struct OpenNotchOSD: View {
                     .frame(maxWidth: .infinity)
             } else {
                 Text(value > 0 ? "Unmuted" : "Muted")
-                    .font(.system(size: 13, weight: .medium))
+                    .font(.system(size: 12, weight: .medium))
                     .foregroundStyle(.white)
                     .fixedSize()
             }
@@ -40,19 +40,12 @@ struct OpenNotchOSD: View {
             // Percentage Text
             if type != .mic && showPercentage {
                 Text(value, format: .percent.precision(.fractionLength(0)))
-                    .font(.system(size: 12, weight: .medium))
+                    .font(.system(size: 11, weight: .medium))
                     .foregroundStyle(.gray)
                     .monospacedDigit()
-                    .frame(width: 35, alignment: .trailing)
+                    .fixedSize()
             }
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 6)
-        .background(
-            Capsule()
-                .fill(Color.black)
-                .stroke(Color.white.opacity(0.1), lineWidth: 1)
-        )
     }
 
     func updateSystemValue(_ newVal: CGFloat) {

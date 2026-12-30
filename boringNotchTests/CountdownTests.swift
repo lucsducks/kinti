@@ -198,9 +198,9 @@ final class CountdownTests: XCTestCase {
         XCTAssertEqual(TimerPanel.step(180, by: 1), 180)
     }
 
-    func testBubblePrefersTheCountdown() {
-        let countdown = LiveActivityItem.countdown(Countdown(kind: .timer, end: .now + 60))
-        XCTAssertEqual(NotchBubble.second(in: [.music, countdown], selected: 0), countdown)
-        XCTAssertNil(NotchBubble.second(in: [countdown], selected: 0))
+    func testTheTimeBesideTheNotchIsShort() {
+        XCTAssertEqual(Countdown.shortClock(59 * 60), "59:00")
+        XCTAssertTrue(Countdown.shortClock(84 * 60).hasPrefix("1:24"))
+        XCTAssertTrue(Countdown.shortClock(3_600).hasPrefix("1:00"))
     }
 }

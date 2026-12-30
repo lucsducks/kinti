@@ -10,17 +10,18 @@ import Foundation
 import SwiftUI
 
 let shadowPadding: CGFloat = 20
-/// The largest the open notch gets. How tall it is depends on what it shows, see `NotchSizing`.
-let openNotchSize: CGSize = .init(width: 640, height: 190)
+/// The largest the open notch gets, the curves at its upper corners included.
+/// Every section is as tall; how wide depends on what it shows, see `NotchSizing`.
+let openNotchSize: CGSize = .init(width: 440, height: 178)
 /// Room on either side for the bounce when it opens.
 let openNotchSideRoom: CGFloat = 12
 /// The window never changes size. Where nothing is drawn, clicks go through it.
-let windowSize: CGSize = .init(width: openNotchSize.width + 2 * openNotchSideRoom, height: openNotchSize.height + shadowPadding)
-let cornerRadiusInsets: (opened: (top: CGFloat, bottom: CGFloat), closed: (top: CGFloat, bottom: CGFloat)) = (opened: (top: 19, bottom: 24), closed: (top: 6, bottom: 14))
+/// Wide enough for what comes up beside the widest notch, and tall enough for
+/// the bar below the panel.
+let windowSize: CGSize = .init(width: 600, height: openNotchSize.height + SectionBarMetrics.reach + shadowPadding)
+let cornerRadiusInsets: (opened: (top: CGFloat, bottom: CGFloat), closed: (top: CGFloat, bottom: CGFloat)) = (opened: (top: 10, bottom: 26), closed: (top: 6, bottom: 14))
 
-/// What the standard open layout leaves for its content between the paddings
-/// ContentView adds on either side.
-let openNotchContentWidth: CGFloat = openNotchSize.width - 2 * (cornerRadiusInsets.opened.top + openNotchContentPadding)
+/// Of the compact layout, which has no sections.
 let openNotchContentPadding: CGFloat = 12
 
 /// Compact mode uses a much rounder opened shape than the standard layout
