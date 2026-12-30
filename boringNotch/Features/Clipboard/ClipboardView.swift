@@ -35,7 +35,7 @@ struct ClipboardView: View {
                         .buttonStyle(.plain)
                         .font(.system(size: 13, weight: .medium))
                         .foregroundStyle(AgentStyle.secondaryText)
-                        .frame(height: NoteRow.height)
+                        .frame(height: ClipboardRow.height)
                 }
             }
             .scrollIndicators(.never)
@@ -45,6 +45,8 @@ struct ClipboardView: View {
 }
 
 struct ClipboardRow: View {
+    static let height: CGFloat = 32
+
     let item: ClipboardItem
     let clipboard: ClipboardManager
 
@@ -75,7 +77,7 @@ struct ClipboardRow: View {
         }
         .lineLimit(1)
         .padding(.horizontal, 13)
-        .frame(height: NoteRow.height)
+        .frame(height: ClipboardRow.height)
         .background(.white.opacity(isHovering ? 0.08 : 0), in: RoundedRectangle(cornerRadius: 9))
         .onHover { isHovering = $0 }
         .accessibilityElement(children: .ignore)

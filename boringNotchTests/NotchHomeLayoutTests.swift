@@ -27,6 +27,13 @@ final class NotchHomeLayoutTests: XCTestCase {
         XCTAssertEqual(NotchSizing.visibleWidth(.today, closedNotchWidth: 189), 380, accuracy: 1)
     }
 
+    func testThreeNotesFitBelowTheFieldWithRoomToSpare() {
+        let used = NotesTabView.fieldHeight + 2 * NotesTabView.fieldMargin + 3 * NoteRow.height
+        let left = NotchSizing.contentHeight(closedHeight: 33) + NotchSizing.bottomPadding - used
+        XCTAssertTrue((12..<20).contains(left), "\(left)")
+        XCTAssertEqual(CountdownRow.height, NoteRow.height)
+    }
+
     func testTheNameAndTheActionFitBesideEveryNotch() {
         for notch in Self.notches {
             for section in Self.sections {

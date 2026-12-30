@@ -215,7 +215,7 @@ struct TimerPanel: View {
 
 /// One running timer or alarm, with what can be done about it.
 struct CountdownRow: View {
-    static let height: CGFloat = 32
+    static let height = NoteRow.height
 
     let countdown: Countdown
 

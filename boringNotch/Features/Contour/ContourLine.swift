@@ -56,10 +56,11 @@ final class ContourView: NSView {
     private static let tail = 0.22
     private static let lap = 2.2
     private static let breath = 1.5
+    /// Of the shadow, which fades to nothing.
+    private static let glow: CGFloat = 2.5
+    private static let glowOpacity: Float = 0.8
 
     private let line = CAShapeLayer()
-    /// Wider and faint. Cheaper than a blur, which would be made again for every frame.
-    private let glow = CAShapeLayer()
     /// Under the running light, so that the edge is there while the light is elsewhere.
     private let rest = CAShapeLayer()
     private let strokes = CALayer()
@@ -78,12 +79,15 @@ final class ContourView: NSView {
     override init(frame: NSRect) {
         super.init(frame: frame)
         wantsLayer = true
-        for shape in [rest, glow, line] {
+        for shape in [rest, line] {
             shape.fillColor = nil
             shape.lineCap = .round
             shape.lineJoin = .round
             strokes.addSublayer(shape)
         }
+        // Kept as a picture with its shadow, so that breathing does not make either again.
+        line.shadowOffset = .zero
+        line.shadowRadius = Self.glow
         gradient.startPoint = CGPoint(x: 0, y: 0.5)
         gradient.endPoint = CGPoint(x: 1, y: 0.5)
         layer?.addSublayer(strokes)
@@ -107,7 +111,8 @@ final class ContourView: NSView {
             return
         }
         let scale = window.backingScaleFactor
-        [line, glow, rest].forEach { $0.contentsScale = scale }
+        [line, rest].forEach { $0.contentsScale = scale }
+        line.rasterizationScale = scale
         occlusion = NotificationCenter.default.addObserver(
             forName: NSWindow.didChangeOcclusionStateNotification, object: window, queue: .main
         ) { [weak self] _ in
@@ -131,12 +136,11 @@ final class ContourView: NSView {
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         let width = isThick ? Self.thickWidth : Self.width
-        for shape in [rest, glow, line] { shape.path = path }
+        for shape in [rest, line] { shape.path = path }
         line.lineWidth = width
         rest.lineWidth = width
-        glow.lineWidth = width + 3.4
         self.length = length
-        let box = path.boundingBoxOfPath.insetBy(dx: -4, dy: -4)
+        let box = path.boundingBoxOfPath.insetBy(dx: -3 * Self.glow - 2, dy: -3 * Self.glow - 2)
         if style.colors.count > 1, !box.isEmpty {
             gradient.frame = box
             strokes.frame = CGRect(origin: CGPoint(x: -box.minX, y: -box.minY), size: bounds.size)
@@ -156,7 +160,7 @@ final class ContourView: NSView {
         let isGradient = style.colors.count > 1
         let color = isGradient ? NSColor.white : style.colors.first ?? .white
         line.strokeColor = color.cgColor
-        glow.strokeColor = color.withAlphaComponent(0.28).cgColor
+        line.shadowColor = color.cgColor
         rest.strokeColor = color.withAlphaComponent(0.2).cgColor
         gradient.colors = style.colors.map(\.cgColor)
         if isGradient, gradient.mask == nil {
@@ -180,7 +184,7 @@ final class ContourView: NSView {
     private func stop() {
         timer?.invalidate()
         timer = nil
-        [line, glow].forEach { $0.removeAnimation(forKey: Self.runningKey) }
+        line.removeAnimation(forKey: Self.runningKey)
         strokes.removeAnimation(forKey: Self.callingKey)
     }
 
@@ -192,6 +196,10 @@ final class ContourView: NSView {
         CATransaction.setDisableActions(true)
         defer { CATransaction.commit() }
         rest.isHidden = style.light != .running
+        // The shadow of a line that runs would be made again for every frame, so it has none.
+        let isRunning = style.light == .running && level == .full
+        line.shouldRasterize = !isRunning
+        line.shadowOpacity = isRunning ? 0 : Self.glowOpacity
         strokes.opacity = 1
         switch style.light {
         case .progress(let progress):
@@ -229,7 +237,7 @@ final class ContourView: NSView {
             group.duration = Self.lap
             group.repeatCount = .infinity
             group.preferredFrameRateRange = CAFrameRateRange(minimum: 20, maximum: 30, preferred: 30)
-            [line, glow].forEach { $0.add(group, forKey: Self.runningKey) }
+            line.add(group, forKey: Self.runningKey)
         case .calling:
             set(1)
             guard level == .full else { return }
@@ -250,16 +258,15 @@ final class ContourView: NSView {
     func pose(from start: CGFloat, to end: CGFloat) {
         stop()
         strokes.opacity = 1
-        [line, glow].forEach { ($0.strokeStart, $0.strokeEnd) = (start, end) }
+        line.shadowOpacity = 0
+        (line.strokeStart, line.strokeEnd) = (start, end)
     }
     #endif
 
     private func set(_ share: Double) {
-        [line, glow].forEach {
-            $0.strokeStart = 0
-            $0.strokeEnd = share
-            // A round cap would leave a dot where nothing is.
-            $0.isHidden = share <= 0.001
-        }
+        line.strokeStart = 0
+        line.strokeEnd = share
+        // A round cap would leave a dot where nothing is.
+        line.isHidden = share <= 0.001
     }
 }

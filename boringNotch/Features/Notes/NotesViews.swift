@@ -285,7 +285,8 @@ struct NotesEmptyState: View {
 }
 
 struct NoteRow: View {
-    static let height: CGFloat = 32
+    /// Three of them fit below the field, with room to spare.
+    static let height: CGFloat = 28
 
     let note: QuickNote
     let edit: () -> Void
