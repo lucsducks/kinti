@@ -2,166 +2,104 @@
 //  ClipboardView.swift
 //  boringNotch
 //
-//  Clipboard history tab: click an item to copy it again.
+//  The clipboard history in the Notes tab: click an item to copy it again.
 //
 
 import SwiftUI
 
 struct ClipboardView: View {
-    @EnvironmentObject var vm: BoringViewModel
     @ObservedObject var clipboard = ClipboardManager.shared
-    @State private var copiedID: UUID?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                Text("Clipboard")
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(.gray)
-                Spacer()
-                if !clipboard.items.isEmpty {
-                    Button("Clear") { clipboard.clear() }
-                        .buttonStyle(.plain)
-                        .font(.system(size: 11))
-                        .foregroundStyle(.gray)
+        if clipboard.access != .allowed {
+            VStack(spacing: 5) {
+                NotesEmptyState(
+                    title: "macOS does not let Kinti see what you copy",
+                    detail: "Choose Allow for Kinti in Paste from Other Apps"
+                )
+                .frame(height: 34)
+                Button("Open System Settings") { ClipboardManager.openSystemSettings() }
+                    .buttonStyle(.plain)
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(.white)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .onAppear(perform: clipboard.refreshAccess)
+        } else if clipboard.items.isEmpty {
+            NotesEmptyState(title: "Nothing copied yet", detail: "Text you copy from now on shows up here")
+        } else {
+            ScrollView {
+                LazyVStack(spacing: 0) {
+                    ForEach(clipboard.items) { ClipboardRow(item: $0, clipboard: clipboard) }
                 }
             }
-
-            if clipboard.items.isEmpty {
-                Text("Copy something and it will show up here.\nClick an item to copy it again.")
-                    .font(.system(size: 12))
-                    .foregroundStyle(.gray)
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else {
-                ScrollView(.vertical, showsIndicators: false) {
-                    LazyVStack(spacing: 2) {
-                        ForEach(clipboard.items) { item in
-                            ClipboardRow(item: item, isCopied: copiedID == item.id) {
-                                guard copiedID == nil else { return }
-                                // Brief checkmark so you can see what was picked.
-                                withAnimation(.easeOut(duration: 0.15)) { copiedID = item.id }
-                                Task { @MainActor in
-                                    try? await Task.sleep(for: .milliseconds(220))
-                                    vm.close()
-                                    clipboard.copy(item)
-                                    copiedID = nil
-                                }
-                            } onDelete: {
-                                withAnimation(.smooth) { clipboard.remove(item) }
-                            }
-                        }
-                    }
-                }
-            }
+            .scrollIndicators(.never)
+            .notchEntrance(step: 1)
         }
-        .padding(.horizontal, 4)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     }
 }
 
-private struct ClipboardRow: View {
+struct ClipboardRow: View {
     let item: ClipboardItem
-    let isCopied: Bool
-    let onCopy: () -> Void
-    let onDelete: () -> Void
+    let clipboard: ClipboardManager
 
     @State private var isHovering = false
+    @State private var wasCopied = false
 
     var body: some View {
-        HStack(spacing: 8) {
-            preview
-            Spacer(minLength: 4)
-            if isCopied {
-                Image(systemName: "checkmark.circle.fill")
-                    .font(.system(size: 13))
-                    .foregroundStyle(.green)
-                    .transition(.scale.combined(with: .opacity))
+        HStack(spacing: 6) {
+            Text(verbatim: line)
+                .font(.system(size: 13))
+                .foregroundStyle(.white)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+                .onTapGesture(perform: copy)
+                .help("Click to copy it again")
+            if wasCopied {
+                Text("Copied")
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(AgentTint.finished.color)
+            } else if isHovering {
+                NotchIconButton(symbol: "doc.on.doc", label: "Copy", action: copy)
+                NotchIconButton(symbol: "trash", label: "Delete", action: delete)
             } else {
-                Text(item.date, format: .relative(presentation: .numeric, unitsStyle: .narrow))
-                    .font(.system(size: 10))
-                    .foregroundStyle(.gray.opacity(0.7))
-                    .lineLimit(1)
-                RemoveButton(rowHovered: isHovering, help: "Remove from history", action: onDelete)
+                Text(verbatim: AgentStyle.age(since: item.date, now: .now))
+                    .font(.system(size: 11).monospacedDigit())
+                    .foregroundStyle(AgentStyle.secondaryText)
             }
         }
-        .padding(.horizontal, 8)
-        .frame(height: 28)
-        .background(
-            RoundedRectangle(cornerRadius: 8)
-                .fill(isCopied ? Color.green.opacity(0.18)
-                      : isHovering ? Color.white.opacity(0.1) : Color.clear)
-        )
-        .contentShape(Rectangle())
+        .lineLimit(1)
+        .padding(.horizontal, 6)
+        .frame(height: NoteRow.height)
+        .background(.white.opacity(isHovering ? 0.08 : 0), in: RoundedRectangle(cornerRadius: 7))
+        .padding(.horizontal, -6)
         .onHover { isHovering = $0 }
-        .onTapGesture(perform: onCopy)
-        .help("Click to copy")
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: line))
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction(.default, copy)
+        .accessibilityAction(named: "Delete", delete)
     }
 
-    @ViewBuilder
-    private var preview: some View {
-        switch item.kind {
-        case .text:
-            HStack(spacing: 8) {
-                Image(systemName: "doc.text")
-                    .font(.system(size: 11))
-                    .foregroundStyle(.gray)
-                    .frame(width: 20)
-                Text(singleLine(item.text ?? ""))
-                    .font(.system(size: 12))
-                    .foregroundStyle(.white)
-                    .lineLimit(1)
-                    .truncationMode(.tail)
-            }
-        case .image:
-            HStack(spacing: 8) {
-                if let image = ClipboardManager.shared.image(for: item) {
-                    Image(nsImage: image)
-                        .resizable()
-                        .aspectRatio(contentMode: .fill)
-                        .frame(width: 20, height: 20)
-                        .clipShape(RoundedRectangle(cornerRadius: 4))
-                } else {
-                    Image(systemName: "photo")
-                        .foregroundStyle(.gray)
-                        .frame(width: 20)
-                }
-                Text("Image")
-                    .font(.system(size: 12))
-                    .foregroundStyle(.white)
-            }
-        }
-    }
-
-    private func singleLine(_ text: String) -> String {
-        text.split(whereSeparator: \.isNewline)
+    /// The beginning of it in one line.
+    private var line: String {
+        item.text.prefix(300).split(whereSeparator: \.isNewline)
             .map { $0.trimmingCharacters(in: .whitespaces) }
             .filter { !$0.isEmpty }
             .joined(separator: " ⏎ ")
     }
-}
 
-/// Small round ✕: faint until its row (or the button itself) is hovered.
-struct RemoveButton: View {
-    var rowHovered: Bool
-    var help: String
-    let action: () -> Void
-
-    @State private var selfHovered = false
-
-    var body: some View {
-        let active = rowHovered || selfHovered
-        Button(action: action) {
-            Image(systemName: "xmark")
-                .font(.system(size: 8, weight: .bold))
-                .foregroundStyle(.white.opacity(active ? 0.9 : 0.35))
-                .frame(width: 16, height: 16)
-                .background(Circle().fill(Color.white.opacity(selfHovered ? 0.28 : active ? 0.15 : 0.06)))
-                .contentShape(Circle())
+    private func copy() {
+        wasCopied = true
+        Task {
+            // Long enough to see which one it was, before it moves to the top.
+            try? await Task.sleep(for: .milliseconds(700))
+            wasCopied = false
         }
-        .buttonStyle(.plain)
-        .onHover { selfHovered = $0 }
-        .animation(.easeOut(duration: 0.12), value: active)
-        .help(help)
+        withAnimation(NotchMotion.quick) { clipboard.copy(item) }
+    }
+
+    private func delete() {
+        withAnimation(NotchMotion.quick) { clipboard.remove(item) }
     }
 }

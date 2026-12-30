@@ -93,6 +93,16 @@
         }
       }
     },
+    "%lld items" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld elementos"
+          }
+        }
+      }
+    },
     "'Now Playing' was the only option on previous versions and works with all media apps." : {
       "localizations" : {
         "cs" : {
@@ -604,6 +614,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld núcleos"
+          }
+        }
+      }
+    },
+    "1 day" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 día"
+          }
+        }
+      }
+    },
+    "1 hour" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 hora"
+          }
+        }
+      }
+    },
+    "7 days" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "7 días"
           }
         }
       }
@@ -1282,6 +1322,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Uygulama Ekle..."
+          }
+        }
+      }
+    },
+    "Add App…" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agregar app…"
           }
         }
       }
@@ -2399,6 +2449,16 @@
         }
       }
     },
+    "Asks once for the folder they are in" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pide una vez la carpeta donde están"
+          }
+        }
+      }
+    },
     "Audio is processed locally for the visualizer and never recorded, stored, or shared." : {
       "localizations" : {
         "es" : {
@@ -3464,6 +3524,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "電池資訊"
+          }
+        }
+      }
+    },
+    "Battery of headphones" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Batería de los audífonos"
           }
         }
       }
@@ -6284,6 +6354,16 @@
         }
       }
     },
+    "Choose Allow for Kinti in Paste from Other Apps" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige Permitir para Kinti en Pegar desde otras apps"
+          }
+        }
+      }
+    },
     "Choose an application to open the document \"%@\"." : {
       "localizations" : {
         "es" : {
@@ -7104,6 +7184,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "清空位置"
+          }
+        }
+      }
+    },
+    "Click to copy it again" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haz clic para copiarlo de nuevo"
+          }
+        }
+      }
+    },
+    "Clipboard" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Portapapeles"
+          }
+        }
+      }
+    },
+    "Clipboard history" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Historial del portapapeles"
           }
         }
       }
@@ -12081,6 +12191,16 @@
         }
       }
     },
+    "Erase All" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Borrar todo"
+          }
+        }
+      }
+    },
     "Events" : {
       "comment" : "A section in the calendar settings for toggling events.",
       "localizations" : {
@@ -12875,6 +12995,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Carpeta: %@"
+          }
+        }
+      }
+    },
+    "For a moment, when they connect" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un momento, al conectarlos"
+          }
+        }
+      }
+    },
+    "Forget them after" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Olvidarlos después de"
           }
         }
       }
@@ -15189,6 +15329,16 @@
         }
       }
     },
+    "History" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Historial"
+          }
+        }
+      }
+    },
     "Hover delay" : {
       "localizations" : {
         "de" : {
@@ -15694,12 +15844,12 @@
         }
       }
     },
-    "In the notch" : {
+    "In the Notes tab. Turning it off erases it" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "En el notch"
+            "value" : "En la pestaña Notas. Al apagarlo se borra"
           }
         }
       }
@@ -16284,6 +16434,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mantener la Mac despierta mientras trabajan los agentes"
+          }
+        }
+      }
+    },
+    "Keep up to" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guardar hasta"
           }
         }
       }
@@ -17252,6 +17412,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lunar yüklenmemiş ya da ona ulaşılamıyor"
+          }
+        }
+      }
+    },
+    "macOS does not let Kinti see what you copy" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS no deja que Kinti vea lo que copias"
           }
         }
       }
@@ -18823,6 +18993,16 @@
         }
       }
     },
+    "Meeting notice" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aviso de reunión"
+          }
+        }
+      }
+    },
     "Memory" : {
       "comment" : "System stats gauge title for memory usage",
       "localizations" : {
@@ -19080,6 +19260,16 @@
         }
       }
     },
+    "Minutes before it starts. Needs access to Calendar" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Minutos antes de que empiece. Necesita acceso al Calendario"
+          }
+        }
+      }
+    },
     "Mirror" : {
       "comment" : "Camera mirror placeholder title",
       "localizations" : {
@@ -19229,12 +19419,12 @@
         }
       }
     },
-    "Music in the closed notch" : {
+    "Music" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Música en el notch cerrado"
+            "value" : "Música"
           }
         }
       }
@@ -19844,6 +20034,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "永不隱藏"
+          }
+        }
+      }
+    },
+    "Never keep copies from" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No guardar lo copiado desde"
+          }
+        }
+      }
+    },
+    "New screenshots on the shelf" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Capturas nuevas en la Bandeja"
           }
         }
       }
@@ -21138,6 +21348,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "劉海屏劉海高度"
+          }
+        }
+      }
+    },
+    "Nothing copied yet" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aún no hay nada copiado"
           }
         }
       }
@@ -25333,6 +25553,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "移除"
+          }
+        }
+      }
+    },
+    "Remove %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quitar %@"
           }
         }
       }
@@ -31007,6 +31237,16 @@
         }
       }
     },
+    "Text you copy from now on shows up here" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El texto que copies desde ahora aparecerá aquí"
+          }
+        }
+      }
+    },
     "The background helper crashed or was closed by macOS. It restarts automatically on the next OSD event." : {
       "localizations" : {
         "es" : {
@@ -31129,6 +31369,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "El que elegiste (sin datos)"
+          }
+        }
+      }
+    },
+    "The text you copy shows up in the Notes tab. It stays on this Mac, and turning this off erases it. What apps mark as private or temporary is left out, and so is what comes from your other devices. A password copied from an app that does not mark it is kept: add that app here." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El texto que copias aparece en la pestaña Notas. Se queda en esta Mac y se borra al apagar esta opción. Se omite lo que las apps marcan como privado o temporal, y lo que llega de tus otros dispositivos. Una contraseña copiada desde una app que no la marca sí se guarda: agrega esa app aquí."
           }
         }
       }
@@ -31785,6 +32035,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Activar el micrófono"
+          }
+        }
+      }
+    },
+    "Turning them off cancels the ones that are running" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Al apagarlos se cancelan los que están en marcha"
           }
         }
       }
@@ -34288,6 +34548,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pencere"
+          }
+        }
+      }
+    },
+    "With the notch closed" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Con el notch cerrado"
+          }
+        }
+      }
+    },
+    "With the notch open" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Con el notch abierto"
           }
         }
       }

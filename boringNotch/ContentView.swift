@@ -39,6 +39,7 @@ struct ContentView: View {
     @ObservedObject private var meetings = MeetingNotifier.shared
     @ObservedObject private var countdowns = CountdownCenter.shared
     @ObservedObject private var notes = NotesStore.shared
+    @ObservedObject private var clipboard = ClipboardManager.shared
     @ObservedObject private var quickNote = QuickNoteController.shared
     @ObservedObject private var headphones = HeadphoneBattery.shared
     @State private var agentRowsVersion = 0
@@ -141,7 +142,7 @@ struct ContentView: View {
         case .home: .home
         case .agents: .agents(activities: agentFeed.board.activities.count, limits: agentFeed.quotas.count)
         case .shelf: .shelf(isEmpty: shelfState.isEmpty)
-        case .notes: .notes(count: coordinator.isScreenLocked ? 0 : notes.notes.count)
+        case .notes: .notes(count: coordinator.isScreenLocked ? 0 : clipboard.isShown ? clipboard.items.count : notes.notes.count)
         case .stats: .stats
         case .timer: .timer(rows: countdowns.countdowns.count)
         }

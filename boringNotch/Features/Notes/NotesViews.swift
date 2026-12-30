@@ -147,20 +147,35 @@ struct NotesTabView: View {
     @EnvironmentObject private var vm: BoringViewModel
     @ObservedObject private var store = NotesStore.shared
     @ObservedObject private var coordinator = BoringViewCoordinator.shared
+    @ObservedObject private var clipboard = ClipboardManager.shared
+    @Default(.clipboardEnabled) private var hasClipboard
+
+    private var showsClipboard: Bool { hasClipboard && clipboard.isShown }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 10) {
-                Text("Notes")
-                    .foregroundStyle(AgentStyle.secondaryText)
-                    .accessibilityAddTraits(.isHeader)
-                Spacer(minLength: 8)
-                if store.deleted != nil {
-                    Text("Note deleted")
+                if hasClipboard {
+                    section("Notes", isClipboard: false)
+                    section("Clipboard", isClipboard: true)
+                } else {
+                    Text("Notes")
                         .foregroundStyle(AgentStyle.secondaryText)
-                    titleButton("Undo", symbol: "arrow.uturn.backward") { store.undoDelete() }
+                        .accessibilityAddTraits(.isHeader)
                 }
-                titleButton("New note", symbol: "plus") { QuickNoteController.shared.open(on: vm) }
+                Spacer(minLength: 8)
+                if showsClipboard {
+                    if !clipboard.items.isEmpty, !coordinator.isScreenLocked {
+                        titleButton("Erase All", symbol: "trash") { withAnimation(NotchMotion.quick) { clipboard.clear() } }
+                    }
+                } else {
+                    if store.deleted != nil {
+                        Text("Note deleted")
+                            .foregroundStyle(AgentStyle.secondaryText)
+                        titleButton("Undo", symbol: "arrow.uturn.backward") { store.undoDelete() }
+                    }
+                    titleButton("New note", symbol: "plus") { QuickNoteController.shared.open(on: vm) }
+                }
             }
             .font(.system(size: 11, weight: .medium))
             .lineLimit(1)
@@ -169,9 +184,11 @@ struct NotesTabView: View {
             .notchEntrance()
 
             if coordinator.isScreenLocked {
-                empty("Hidden while the Mac is locked", detail: nil)
+                NotesEmptyState(title: "Hidden while the Mac is locked")
+            } else if showsClipboard {
+                ClipboardView()
             } else if store.notes.isEmpty {
-                empty("No notes yet", detail: shortcutHint)
+                NotesEmptyState(title: "No notes yet", detail: shortcutHint)
             } else {
                 ScrollView {
                     LazyVStack(spacing: 0) {
@@ -195,6 +212,17 @@ struct NotesTabView: View {
         return "Set a shortcut in Settings to write one from any app"
     }
 
+    private func section(_ title: LocalizedStringKey, isClipboard: Bool) -> some View {
+        let isSelected = clipboard.isShown == isClipboard
+        return Button { withAnimation(NotchMotion.quick) { clipboard.isShown = isClipboard } } label: {
+            Text(title)
+                .foregroundStyle(isSelected ? .white : AgentStyle.secondaryText)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isSelected ? [.isHeader, .isSelected] : [])
+    }
+
     private func titleButton(_ title: LocalizedStringKey, symbol: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Label(title, systemImage: symbol)
@@ -204,8 +232,14 @@ struct NotesTabView: View {
         }
         .buttonStyle(.plain)
     }
+}
 
-    private func empty(_ title: LocalizedStringKey, detail: LocalizedStringKey?) -> some View {
+/// What a list says when there is nothing in it.
+struct NotesEmptyState: View {
+    let title: LocalizedStringKey
+    var detail: LocalizedStringKey?
+
+    var body: some View {
         VStack(spacing: 3) {
             Text(title)
                 .font(.system(size: 13, weight: .medium))

@@ -28,6 +28,8 @@ struct NotesAndTimersSettingsView: View {
                 Text("Write from any app: Return saves, Escape puts it away. “Alarm at 3 pm”, “timer 10 min” or “remind me to call Ana in 1 hour” set one; everything else is kept as a note. Notes stay on this Mac.")
             }
 
+            ClipboardSettingsSection()
+
             Section {
                 Defaults.Toggle(key: .timersEnabled) {
                     Text("Timers and alarms")

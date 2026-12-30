@@ -214,6 +214,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             CountdownCenter.shared.stop()
             ScreenshotShelf.shared.stop()
             HeadphoneBattery.shared.stop()
+            ClipboardManager.shared.stop()
             windowManager.cleanup()
         }
         BetterDisplayManager.shared.stopObserving()
@@ -316,6 +317,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         CountdownCenter.shared.start()
         ScreenshotShelf.shared.followSettings()
         HeadphoneBattery.shared.followSetting()
+        ClipboardManager.shared.followSettings()
         QuickNoteController.shared.followShortcut { [weak self] in self?.viewModelUnderPointer }
 
         KeyboardShortcuts.onKeyDown(for: .toggleSneakPeek) { [weak self] in
