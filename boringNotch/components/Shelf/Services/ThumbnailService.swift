@@ -69,10 +69,10 @@ actor ThumbnailService {
                 scale: scale,
                 representationTypes: .all
             )
-            request.iconMode = true
 
             let representation = try? await thumbnailGenerator.generateBestRepresentation(for: request)
-            guard let rep = representation else { return nil }
+            // What only has an icon is shown as one, see `ShelfItemView`.
+            guard let rep = representation, rep.type != .icon else { return nil }
             return rep.cgImage
         }
     }

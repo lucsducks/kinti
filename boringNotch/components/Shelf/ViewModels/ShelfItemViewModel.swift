@@ -33,7 +33,9 @@ final class ShelfItemViewModel: ObservableObject {
 
     func loadThumbnail() async {
         guard let url = item.fileURL else { return }
-        if let image = await ThumbnailService.shared.thumbnail(for: url, size: ShelfView.tileSize) {
+        // It fills the tile, whatever its proportions are.
+        let side = ShelfView.tileSize.width * 1.5
+        if let image = await ThumbnailService.shared.thumbnail(for: url, size: CGSize(width: side, height: side)) {
             self.thumbnail = NSImage(cgImage: image, size: CGSize(width: image.width, height: image.height))
         }
     }
