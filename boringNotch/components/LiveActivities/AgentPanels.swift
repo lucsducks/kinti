@@ -186,7 +186,7 @@ struct AgentsTabView: View {
                 } else {
                     AgentClock { now in
                         ScrollView {
-                            VStack(spacing: 0) {
+                            LazyVStack(spacing: 0) {
                                 ForEach(board.activities) { row($0, now: now) }
                             }
                         }

@@ -149,6 +149,8 @@ struct NotchSurface<Bubble: View>: ViewModifier, Animatable {
     /// The pointer comes onto the notch or leaves it. The bubble does not count.
     let onHover: (Bool) -> Void
     @ViewBuilder let bubble: Bubble
+    /// Looked up once here instead of for every frame.
+    var change = NotchMotion.quick
     @State private var pointer = PointerOnNotch()
 
     var animatableData: AnimatablePair<AnimatablePair<CGFloat, CGFloat>, AnimatablePair<AnimatablePair<CGFloat, CGFloat>, CGFloat>> {
@@ -187,14 +189,17 @@ struct NotchSurface<Bubble: View>: ViewModifier, Animatable {
             }
             content
                 .frame(width: canvas.width, height: canvas.height, alignment: .top)
+                // As a group: otherwise every view inside gets a mask of its own,
+                // and all of them are made again for every frame.
+                .compositingGroup()
                 .clipShape(shape)
                 .background {
                     shape
                         .fill(.black)
                         .shadow(color: hasShadow ? .black.opacity(0.7) : .clear, radius: 6)
-                        .animation(NotchMotion.quick, value: hasShadow)
+                        .animation(change, value: hasShadow)
                 }
-                .animation(NotchMotion.quick, value: revealed)
+                .animation(change, value: revealed)
                 .opacity(isInvisible ? 0.01 : 1)
         }
         .frame(width: canvas.width, height: canvas.height, alignment: .topLeading)

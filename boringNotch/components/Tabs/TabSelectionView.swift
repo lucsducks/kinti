@@ -94,7 +94,17 @@ struct TabBarLayout: Equatable {
         isSelected ? selectedWidth ?? widths[index] : widths[index]
     }
 
-    static func labelWidth(_ label: String) -> CGFloat {
+    @MainActor private static var measured: [String: CGFloat] = [:]
+
+    /// Remembered, for the tabs ask every time they are drawn.
+    @MainActor static func labelWidth(_ label: String) -> CGFloat {
+        if let known = measured[label] { return known }
+        let width = measure(label)
+        measured[label] = width
+        return width
+    }
+
+    private static func measure(_ label: String) -> CGFloat {
         let text = Bundle.main.localizedString(forKey: label, value: label, table: nil)
         return (text as NSString).size(withAttributes: [.font: NSFont.systemFont(ofSize: fontSize, weight: .semibold)]).width
     }
@@ -126,6 +136,10 @@ struct TabSelectionView: View {
                 }
                 .frame(width: layout.width(at: index, isSelected: isSelected), height: 24)
                 .foregroundStyle(isSelected ? .white : Color(white: 0.65))
+                // Only the capsule moves. Blending the old label into the new one
+                // would draw every letter again for every frame.
+                .contentTransition(.identity)
+                .animation(nil, value: isSelected)
                 .background {
                     if isSelected {
                         Capsule()

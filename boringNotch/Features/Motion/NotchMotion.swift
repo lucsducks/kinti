@@ -35,11 +35,6 @@ enum NotchMotion {
     /// All that moves when the user asked for less motion.
     static let reducedFade = 0.15
 
-    /// How far content comes from.
-    static let entranceOffset: CGFloat = -5
-    static let entranceScale: CGFloat = 0.98
-    static let entranceBlur: CGFloat = 5
-
     static var speed: Double { max(Defaults[.animationSpeedMultiplier], 0.1) }
 
     static var reducesMotion: Bool { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
@@ -108,12 +103,10 @@ private struct NotchEntrance: ViewModifier {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func body(content: Content) -> some View {
-        let isStill = isShown || reduceMotion
+        // Nothing but opacity: blur, scale and even an offset make every view
+        // inside be drawn or placed again for every frame.
         content
             .opacity(isShown ? 1 : 0)
-            .blur(radius: isStill ? 0 : NotchMotion.entranceBlur)
-            .scaleEffect(isStill ? 1 : NotchMotion.entranceScale, anchor: .top)
-            .offset(y: isStill ? 0 : NotchMotion.entranceOffset)
             .onAppear {
                 withAnimation(NotchMotion.entrance(step: step, growing: isGrowing, reduceMotion: reduceMotion)) {
                     isShown = true
