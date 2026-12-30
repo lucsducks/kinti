@@ -42,7 +42,9 @@ final class AgentActivityFeedMonitor: ObservableObject {
     @Published private(set) var quotas: [QuotaReading] = []
     /// What is left on accounts that count credits or money.
     @Published private(set) var balances: [BalanceReading] = []
-    /// The limit the Home tab shows.
+    /// At work now, the ones that started first at the front.
+    @Published private(set) var workingActivities: [AgentActivity] = []
+    /// The first limit in the Agents section.
     @Published private(set) var homeQuota: QuotaReading?
     /// The limit the closed notch may warn about: never an outdated one.
     @Published private(set) var alertQuota: QuotaReading?
@@ -54,9 +56,6 @@ final class AgentActivityFeedMonitor: ObservableObject {
     @Published private(set) var folderUnavailable = false
 
     private var eventTracker = AgentEventTracker()
-    /// Events held back while something else uses the closed notch.
-    private var heldNotice: AgentNotice?
-    private var noticeTask: Task<Void, Never>?
 
     private var allItems: [FeedItem] = []
     /// The feed was already on when preferences per provider came to exist.
@@ -264,6 +263,7 @@ final class AgentActivityFeedMonitor: ObservableObject {
         folderURL = nil
         allItems = []
         attentionActivities = []
+        workingActivities = []
         quotas = []
         balances = []
         homeQuota = nil
@@ -318,11 +318,14 @@ final class AgentActivityFeedMonitor: ObservableObject {
         let shown = hidden.isEmpty ? activities : activities.filter { !hidden.contains($0.source) }
         let attention = AgentActivityFeed.attentionActivities(
             from: silent.isEmpty ? shown : shown.filter { !silent.contains($0.source) }, now: now
-        )
+        ).filter { $0.state == .waiting }
         if attention != attentionActivities { attentionActivities = attention }
 
         let listed = AgentActivityFeed.boardActivities(from: shown, now: now)
         if listed != board.activities { board.activities = listed }
+
+        let working = listed.filter { $0.state == .running && !silent.contains($0.source) }.sorted { $0.updatedAt < $1.updatedAt }
+        if working != workingActivities { workingActivities = working }
 
         let listedQuotas = visibility.sorted(
             AgentActivityFeed.listedQuotas(from: items, now: now).filter { visibility.showsLimit(of: $0.source) }, by: \.source
@@ -362,35 +365,17 @@ final class AgentActivityFeedMonitor: ObservableObject {
 
     // MARK: - Notices
 
-    /// Shows events for a few seconds. Those that arrive meanwhile join them.
+    /// Shows events for a few seconds, once it is their turn. Those that
+    /// arrive meanwhile join them.
     private func announce(_ events: [AgentEvent]) {
-        guard !events.isEmpty else { return }
-        let merged = (heldNotice ?? notice)?.adding(events) ?? AgentNotice(events: events)
-        if notice == nil { heldNotice = merged } else { notice = merged }
-
-        noticeTask?.cancel()
-        noticeTask = Task { [weak self] in
-            // A song change or the volume uses the same place for a moment.
-            var checks = 0
-            while BoringViewCoordinator.shared.isInterruptShowing, checks < 20 {
-                checks += 1
-                do { try await Task.sleep(for: .milliseconds(500)) } catch { return }
-            }
-            guard let self, !Task.isCancelled else { return }
-            if let held = self.heldNotice {
-                self.heldNotice = nil
-                self.notice = held
-            }
-            do { try await Task.sleep(for: AgentNotice.duration) } catch { return }
-            self.notice = nil
-        }
+        guard !events.isEmpty, let merged = notice?.adding(events) ?? AgentNotice(events: events) else { return }
+        notice = merged
+        NoticeQueue.shared.add(.agents, for: AgentNotice.duration) { [weak self] in self?.notice = nil }
     }
 
     /// Takes the notice away early: the notch was opened or the request answered.
     func dismissNotice() {
-        noticeTask?.cancel()
-        noticeTask = nil
-        heldNotice = nil
+        NoticeQueue.shared.remove(.agents)
         if notice != nil { notice = nil }
     }
 
@@ -431,7 +416,7 @@ final class AgentActivityFeedMonitor: ObservableObject {
             try Data(decision.rawValue.utf8).write(to: target, options: .atomic)
             answeredApprovalIDs.insert(request.id)
             pendingApprovals.removeAll { $0.id == request.id }
-            if (heldNotice ?? notice)?.events.contains(where: { $0.recordID == request.id }) == true {
+            if notice?.events.contains(where: { $0.recordID == request.id }) == true {
                 dismissNotice()
             }
             Log.general.notice("Answered \(request.source, privacy: .public) approval with \(decision.rawValue, privacy: .public)")

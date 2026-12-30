@@ -133,13 +133,14 @@ extension View {
 }
 
 private struct AgentNoticeModifier: ViewModifier {
+    @Environment(\.closedNotchMinimumWidth) private var minimumWidth
     let notice: AgentNotice?
     let width: CGFloat
 
     func body(content: Content) -> some View {
         let inset = AgentNoticeMetrics.horizontalPadding - AgentPillMetrics.edgePadding
         content
-            .environment(\.closedNotchMinimumWidth, notice == nil ? 0 : width)
+            .environment(\.closedNotchMinimumWidth, notice == nil ? minimumWidth : width)
             .frame(minWidth: notice == nil ? nil : width - 2 * AgentPillMetrics.edgePadding)
             .padding(.bottom, notice == nil ? 0 : AgentNoticeMetrics.rowHeight)
             .overlay(alignment: .bottom) {

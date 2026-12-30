@@ -23,13 +23,9 @@ final class HeadphoneBatteryTests: XCTestCase {
     private var date = Date(timeIntervalSince1970: 1_000)
     private var answers: [[String: Int]] = []
     private var asked = 0
-    private var isHiding = false
 
     private func make(_ devices: Devices) -> HeadphoneBattery {
-        HeadphoneBattery(devices: devices, now: { self.date }, sleep: { duration in
-            // The notice stays until the test lets it go.
-            while duration == HeadphoneBattery.duration, !self.isHiding, !Task.isCancelled { try? await Task.sleep(for: .milliseconds(5)) }
-        }, battery: { _ in
+        HeadphoneBattery(devices: devices, queue: NoticeQueue(gap: .milliseconds(20), look: .milliseconds(10)), duration: .milliseconds(380), now: { self.date }, sleep: { _ in }, battery: { _ in
             self.asked += 1
             return self.answers.isEmpty ? [:] : self.answers.removeFirst()
         })
@@ -56,7 +52,6 @@ final class HeadphoneBatteryTests: XCTestCase {
         XCTAssertEqual(asked, 2)
         XCTAssertEqual(battery.notice?.playing, 62)
         XCTAssertEqual(battery.notice?.chargingCase, 40)
-        isHiding = true
         await settle()
         XCTAssertNil(battery.notice, "nothing permanent")
 
@@ -75,8 +70,6 @@ final class HeadphoneBatteryTests: XCTestCase {
 
     func testStaysQuietWithoutAnAnswer() async {
         let devices = Devices(), battery = make(devices)
-        // The last attempt waits as long as a notice stays; here nothing has to wait.
-        isHiding = true
         battery.start()
         devices.list = [buds]
         devices.onChange?()

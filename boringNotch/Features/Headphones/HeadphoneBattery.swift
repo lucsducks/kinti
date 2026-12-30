@@ -58,7 +58,7 @@ protocol HeadphoneDevices: AnyObject {
 
 @MainActor
 final class HeadphoneBattery: ObservableObject {
-    static let shared = HeadphoneBattery(devices: CoreAudioHeadphones()) { device in
+    static let shared = HeadphoneBattery(devices: CoreAudioHeadphones(), queue: .shared) { device in
         await XPCHelperClient.shared.headphoneBattery(name: device.name, address: device.address).mapValues(\.intValue)
     }
 
@@ -73,22 +73,25 @@ final class HeadphoneBattery: ObservableObject {
     private let devices: any HeadphoneDevices
     private let battery: (HeadphoneDevice) async -> [String: Int]
     private let sleep: (Duration) async -> Void
+    private let queue: NoticeQueue
+    private let duration: Duration
     private let now: () -> Date
     private var known: Set<HeadphoneDevice> = []
     private var announced: [String: Date] = [:]
     private var tasks: [HeadphoneDevice: Task<Void, Never>] = [:]
-    private var hideTask: Task<Void, Never>?
     private var setting: AnyCancellable?
     private var isRunning = false
 
     init(
-        devices: any HeadphoneDevices, now: @escaping () -> Date = { .now },
+        devices: any HeadphoneDevices, queue: NoticeQueue, duration: Duration = HeadphoneBattery.duration, now: @escaping () -> Date = { .now },
         sleep: @escaping (Duration) async -> Void = { try? await Task.sleep(for: $0) },
         battery: @escaping (HeadphoneDevice) async -> [String: Int]
     ) {
         self.devices = devices
         self.battery = battery
         self.sleep = sleep
+        self.queue = queue
+        self.duration = duration
         self.now = now
     }
 
@@ -116,7 +119,7 @@ final class HeadphoneBattery: ObservableObject {
         devices.stop()
         tasks.values.forEach { $0.cancel() }
         tasks = [:]
-        hideTask?.cancel()
+        queue.remove(.headphones)
         notice = nil
     }
 
@@ -148,12 +151,7 @@ final class HeadphoneBattery: ObservableObject {
     func show(_ notice: HeadphoneNotice) {
         self.notice = notice
         NotchAnnouncement.post(HeadphoneNoticeView.description(of: notice), priority: .medium)
-        hideTask?.cancel()
-        hideTask = Task { [weak self, sleep] in
-            await sleep(Self.duration)
-            guard !Task.isCancelled else { return }
-            self?.notice = nil
-        }
+        queue.add(.headphones, for: duration) { [weak self] in self?.notice = nil }
     }
 }
 

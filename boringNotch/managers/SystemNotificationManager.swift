@@ -24,7 +24,9 @@ final class SystemNotificationManager: ObservableObject {
     @Published private(set) var queuedNotifications: [SystemNotification] = []
 
     private let queueLimit = 5
-    private let displayDuration: TimeInterval = 8
+    private static let displayDuration: Duration = .seconds(6)
+    /// How many came since the closed notch was last quiet. They share one notice.
+    @Published private(set) var burst = 0
     private var dismissTask: Task<Void, Never>?
     private var notificationObserver: NSObjectProtocol?
     private var isUserPresent = false
@@ -80,6 +82,8 @@ final class SystemNotificationManager: ObservableObject {
         dismissTask?.cancel()
         dismissTask = nil
         activeNotification = nil
+        burst = 0
+        NoticeQueue.shared.remove(.app)
         if isUserPresent {
             promoteNext()
         } else {
@@ -170,14 +174,11 @@ final class SystemNotificationManager: ObservableObject {
     private func show(_ notification: SystemNotification) {
         dismissTask?.cancel()
         activeNotification = notification
-        scheduleDismiss(for: notification.id)
-    }
-
-    private func scheduleDismiss(for token: String) {
-        dismissTask = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(self?.displayDuration ?? 8))
-            guard !Task.isCancelled else { return }
-            await self?.dismissActive(token: token)
+        burst += 1
+        // Its time starts when it is its turn.
+        NoticeQueue.shared.add(.app, for: Self.displayDuration) { [weak self] in
+            guard let self, !self.isUserPresent else { return }
+            self.dismissActive()
         }
     }
 

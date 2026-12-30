@@ -29,23 +29,15 @@ struct SneakPeekState {
     var targetScreenUUID: String?
 }
 
-enum BrowserType {
-    case chromium
-    case safari
-}
-
-struct ExpandedItem {
-    var show: Bool = false
-    var type: SneakContentType = .battery
-    var value: CGFloat = 0
-    var browser: BrowserType = .chromium
-}
-
 @MainActor
 final class BoringViewCoordinator: ObservableObject {
     static let shared = BoringViewCoordinator()
 
-    @Published var currentView: NotchViews = .home
+    @Published var currentView: NotchViews = .home {
+        didSet { if currentView != oldValue { showsWholeSection = false } }
+    }
+    /// The Agents section with everything, or the shelf asking whether to empty it.
+    @Published var showsWholeSection = false
     @Published var helloAnimationRunning: Bool = false
     /// Titles and notes are for the owner only.
     @Published var isScreenLocked: Bool = false
@@ -96,6 +88,7 @@ final class BoringViewCoordinator: ObservableObject {
     private var systemStatsCancellable: AnyCancellable?
     private var agentFeedCancellable: AnyCancellable?
     private var timersCancellable: AnyCancellable?
+    private var calendarCancellable: AnyCancellable?
     private var notesCancellable: AnyCancellable?
     private var osdSourceCancellables: [AnyCancellable] = []
     private var notificationLiveActivityCancellable: AnyCancellable?
@@ -154,12 +147,16 @@ final class BoringViewCoordinator: ObservableObject {
                 Task { @MainActor in
                     guard let self else { return }
                     switch event {
+                    case .sneakPeek(type: .music, _, _, _, _, _), .expandingView(type: .music):
+                        self.announceSong()
                     case .sneakPeek(let type, let value, let icon, let accent, let uuid, let duration):
                         self.toggleSneakPeek(
                             status: true, type: type, duration: duration, value: value,
                             icon: icon, accent: accent, targetScreenUUID: uuid)
-                    case .expandingView(let type):
-                        self.toggleExpandingView(status: true, type: type)
+                    case .expandingView(type: .battery):
+                        if Defaults[.showPowerStatusNotifications] { NoticeQueue.shared.add(.power, for: Self.powerDuration) }
+                    case .expandingView:
+                        break
                     }
                 }
             }
@@ -215,6 +212,14 @@ final class BoringViewCoordinator: ObservableObject {
                     if !change.newValue && self.currentView == .agents {
                         self.currentView = .home
                     }
+                }
+            }
+
+        calendarCancellable = Defaults.publisher(.showCalendar)
+            .sink { [weak self] change in
+                Task { @MainActor in
+                    guard let self, !change.newValue, self.currentView == .today else { return }
+                    self.currentView = .home
                 }
             }
 
@@ -381,7 +386,7 @@ final class BoringViewCoordinator: ObservableObject {
 
     /// Whether something else takes the closed notch over for a moment.
     var isInterruptShowing: Bool {
-        helloAnimationRunning || expandingView.show || isAnySneakPeekShowing
+        helloAnimationRunning || isAnySneakPeekShowing
     }
 
     // Helper to get state safely for binding/reading
@@ -426,39 +431,18 @@ final class BoringViewCoordinator: ObservableObject {
         }
     }
 
-    func toggleExpandingView(
-        status: Bool,
-        type: SneakContentType,
-        value: CGFloat = 0,
-        browser: BrowserType = .chromium
-    ) {
-        Task { @MainActor in
-            withAnimation(NotchMotion.change) {
-                self.expandingView.show = status
-                self.expandingView.type = type
-                self.expandingView.value = value
-                self.expandingView.browser = browser
-            }
-        }
+    // MARK: - Notices
+
+    private static let powerDuration: Duration = .seconds(3)
+    static let songDuration: Duration = .seconds(3)
+
+    /// The notch comes down with the title and the artist, and goes back.
+    func announceSong() {
+        NoticeQueue.shared.add(.song, for: Self.songDuration)
     }
 
-    private var expandingViewTask: Task<Void, Never>?
-
-    @Published var expandingView: ExpandedItem = .init() {
-        didSet {
-            if expandingView.show {
-                expandingViewTask?.cancel()
-                let duration: TimeInterval = (expandingView.type == .download ? 2 : 3)
-                let currentType = expandingView.type
-                expandingViewTask = Task { [weak self] in
-                    try? await Task.sleep(for: .seconds(duration))
-                    guard let self = self, !Task.isCancelled else { return }
-                    self.toggleExpandingView(status: false, type: currentType)
-                }
-            } else {
-                expandingViewTask?.cancel()
-            }
-        }
+    func toggleSong() {
+        if NoticeQueue.shared.current == .song { NoticeQueue.shared.remove(.song) } else { announceSong() }
     }
 
     func showEmpty() {

@@ -149,19 +149,19 @@ final class AgentNoticeTests: XCTestCase {
         XCTAssertEqual(listed.map(\.id), ["waiting", "working", "done"])
     }
 
-    func testSeveralWaitingAgentsShareOnePill() {
-        let one = activity("a", .waiting), two = activity("b", .waiting), done = activity("c", .done)
-        XCTAssertEqual(LiveActivityItem.agents([one, done]), [.agent(one), .agent(done)])
-        XCTAssertEqual(LiveActivityItem.agents([one, two, done]), [.waitingAgents([one, two]), .agent(done)])
-        XCTAssertEqual(LiveActivityItem.agents([one, two, done]).first?.agentPill?.badge, .count(2))
-        XCTAssertEqual(LiveActivityItem.agents((0..<9).map { activity("\($0)", .done) }).count, 3)
+    func testWaitingAgentsShareOnePill() {
+        let one = activity("a", .waiting, ago: 60), two = activity("b", .waiting)
+        XCTAssertEqual(AgentPillContent(waiting: [one]).badge, .count(1))
+        XCTAssertEqual(AgentPillContent(waiting: [one, two]).badge, .count(2))
+        let working = [activity("c", .running, ago: 60), activity("d", .running, ago: 240)]
+        XCTAssertEqual(AgentPillContent(working: working).badge, .since(now.addingTimeInterval(-240)), "since the first one")
     }
 
     // MARK: - Widths
 
     func testThePillReachesAsFarOnBothSides() {
         let metrics = AgentPillMetrics(closedNotchWidth: 189)
-        XCTAssertEqual(metrics.totalWidth, 257)
+        XCTAssertEqual(metrics.totalWidth, 274, "262 between its straight edges")
         XCTAssertEqual(metrics.gapWidth, 185, "nothing is drawn behind the hardware's notch")
         XCTAssertEqual(AgentPillMetrics(closedNotchWidth: 189, minimumWidth: 300).totalWidth, 300)
     }
@@ -171,7 +171,7 @@ final class AgentNoticeTests: XCTestCase {
         // the notch plus 4 points, wider on scaled displays.
         for width: CGFloat in [185, 189, 204, 224, 260] {
             let metrics = AgentPillMetrics(closedNotchWidth: width)
-            XCTAssertEqual(metrics.totalWidth, width - 4 + 72)
+            XCTAssertEqual(metrics.totalWidth, width - 4 + 89)
             XCTAssertEqual(metrics.gapWidth + 2 * metrics.slotWidth + 2 * AgentPillMetrics.edgePadding, metrics.totalWidth)
             XCTAssertLessThan(metrics.totalWidth, windowSize.width)
         }
@@ -184,7 +184,7 @@ final class AgentNoticeTests: XCTestCase {
     }
 
     func testANoticeIsNeverNarrowerThanThePillNorTooWide() throws {
-        func width(_ project: String, pill: CGFloat = 257) throws -> CGFloat {
+        func width(_ project: String, pill: CGFloat = 274) throws -> CGFloat {
             let event = AgentEvent(kind: .finished, recordID: "a", source: "claude", project: project)
             return AgentNoticeMetrics.width(for: AgentNoticeText(try XCTUnwrap(AgentNotice(events: [event]))), pillWidth: pill)
         }

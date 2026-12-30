@@ -49,7 +49,7 @@ struct HeadphoneNoticeView: View {
             }
             Text(AgentStyle.percent(Double(level)))
                 .font(.system(size: 12, weight: .semibold).monospacedDigit())
-                .foregroundStyle(level <= 10 ? AgentTint.failed.color : level <= 20 ? AgentTint.waiting.color : symbol == nil ? AgentTint.finished.color : .white)
+                .foregroundStyle(level <= 20 ? AgentTint.waiting.color : .white)
         }
         .fixedSize()
     }
