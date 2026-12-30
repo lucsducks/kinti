@@ -73,6 +73,16 @@
         }
       }
     },
+    "%@ is in front. It does not say which tab this is in." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ está al frente. No informa en qué pestaña está."
+          }
+        }
+      }
+    },
     "%@ · %@: %@ left" : {
       "localizations" : {
         "es" : {
@@ -13762,6 +13772,16 @@
         }
       }
     },
+    "Go to where it runs" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ir a donde está corriendo"
+          }
+        }
+      }
+    },
     "Gradient" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -15950,6 +15970,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "互動"
+          }
+        }
+      }
+    },
+    "Its app is not open or not known. This is its folder." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Su app no está abierta o no se conoce. Esta es su carpeta."
           }
         }
       }
@@ -31363,6 +31393,16 @@
         }
       }
     },
+    "To show the tab, allow Kinti to control %@ in System Settings, Privacy, Automation." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para mostrar la pestaña, permite que Kinti controle %@ en Ajustes del Sistema, Privacidad, Automatización."
+          }
+        }
+      }
+    },
     "Toggle Notch Open:" : {
       "localizations" : {
         "cs" : {
@@ -33959,6 +33999,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Qué mostrar"
+          }
+        }
+      }
+    },
+    "Where it runs is not known." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se sabe dónde está corriendo."
           }
         }
       }

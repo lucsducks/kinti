@@ -89,6 +89,17 @@ archivos de cada sesión; Kinti no hace eso.
 Mientras un agente trabaja, el módulo anota como máximo una vez por minuto que sigue vivo
 (`aliveAt`). Con eso Kinti sabe si de verdad está trabajando.
 
+### Volver al agente con un clic
+
+Cada registro anota también dónde corre la sesión (`origin`): la app, la pestaña si su app la nombra y la
+carpeta del proyecto. Todo queda en tu Mac. Al hacer clic en la fila o en el aviso, Kinti:
+
+- muestra la **pestaña exacta** en Terminal (macOS pide permiso la primera vez), iTerm2 3.5 o posterior y Orca;
+- en cualquier otra app (Ghostty, WezTerm, VS Code…) la trae al frente y dice que no sabe cuál es la pestaña;
+- si la app ya no está abierta, muestra la carpeta del proyecto en el Finder y lo dice.
+
+Dentro de `tmux` usa la ventana que lo está mostrando. Por SSH no se sabe, y Kinti no adivina.
+
 ### Límites del plan
 
 Los límites salen de [CodexBar](https://github.com/steipete/CodexBar), una app libre (MIT)

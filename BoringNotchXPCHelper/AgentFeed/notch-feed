@@ -5,8 +5,8 @@
 #
 # Each module writes small JSON records into a local folder that Boring Notch
 # watches (Settings → Notifications → Activity feed). Records only carry
-# state: tool, project folder name, status, percentages. Prompts, output and
-# file contents are never written.
+# state: tool, project folder, status, percentages, and which app and terminal
+# tab it runs in. Prompts, output and file contents are never written.
 #
 #   notch-feed install <module> [--yes]
 #   notch-feed uninstall <module> [--yes]
@@ -132,10 +132,59 @@ record_state() { # current "state" of a record, if any
 	plutil -extract state raw -o - "$FEED_DIR/$1.json" 2>/dev/null
 }
 
-project_from_payload() {
+folder_from_payload() { # sets cwd
 	cwd=$(first_field cwd workspace_roots.0 workspacePaths.0 workspaceRoot)
 	[ -n "$cwd" ] || cwd=${CLAUDE_PROJECT_DIR:-$PWD}
+}
+
+project_from_payload() {
+	folder_from_payload
 	clean_text "$(basename "$cwd")" 40
+}
+
+# Where the session runs, so that the notch can lead back to it: the apps this
+# hook runs under (the nearest first), the tab as its app names it, and the
+# project folder. Nothing is said about what is not known for sure.
+origin_fields() {
+	# Inside tmux the session belongs to its server, not to the window that
+	# shows it: start from the client on screen, if there is one.
+	pid=$$
+	mux=""
+	if [ -n "${TMUX:-}" ]; then
+		mux=1
+		pid=$(tmux display-message -p -t "${TMUX_PANE:-}" '#{client_pid}' 2>/dev/null | tr -cd '0-9')
+	fi
+	device=""
+	apps=""
+	steps=0
+	# One process at a time: listing all of them takes ten times as long.
+	while [ "${pid:-0}" -gt 1 ] && [ "$steps" -lt 30 ]; do
+		steps=$((steps + 1))
+		line=$(ps -o ppid=,tty=,comm= -p "$pid" 2>/dev/null) || break
+		read -r pid terminal program <<-EOF
+			$line
+		EOF
+		case $terminal in ttys[0-9]*) [ -n "$device" ] || device=$(safe_id "$terminal") ;; esac
+		case $program in
+		/*.app/*)
+			app="\"$(clean_text "${program%%.app/*}.app" 300)\""
+			case ",$apps," in *",$app,"*) ;; *) apps="$apps${apps:+,}$app" ;; esac
+			;;
+		esac
+	done
+	tab=""
+	if [ -z "$mux" ]; then
+		# macOS tells every process which app it was started from. Some apps
+		# keep their terminals in a separate process, which only this names.
+		app=$(safe_id "${__CFBundleIdentifier:-}")
+		[ -n "$app" ] && apps="$apps${apps:+,}\"$app\""
+		if [ -n "${ORCA_TERMINAL_HANDLE:-}" ]; then tab="orca:$(safe_id "$ORCA_TERMINAL_HANDLE")"
+		elif [ -n "${ITERM_SESSION_ID:-}" ]; then tab="iterm:$(printf '%s' "$ITERM_SESSION_ID" | tr -cd 'A-Za-z0-9:-' | cut -c1-80)"; fi
+	fi
+	[ -z "$tab" ] && [ -n "$device" ] && tab="tty:$device"
+	folder=""
+	case $cwd in /*) folder=$(clean_text "$cwd" 700) ;; esac
+	printf ',"origin":{"apps":[%s],"tab":"%s","folder":"%s"}' "$apps" "$tab" "$folder"
 }
 
 confirm() { # confirm <question>; honours --yes
@@ -205,7 +254,8 @@ cmd_event() {
 		;;
 	esac
 
-	project=$(project_from_payload)
+	folder_from_payload
+	project=$(clean_text "$(basename "$cwd")" 40)
 	session=$(first_field session_id sessionId thread-id conversation_id conversationId)
 	[ -n "$session" ] || session=$project
 	id=$(safe_id "$source_name-$session")
@@ -243,7 +293,7 @@ cmd_event() {
 		fi
 		state=running
 	fi
-	write_record "$id" "{\"v\":1,\"kind\":\"activity\",\"source\":\"$source_name\",\"project\":\"$project\",\"state\":\"$state\",\"updatedAt\":\"$started\"$alive}"
+	write_record "$id" "{\"v\":1,\"kind\":\"activity\",\"source\":\"$source_name\",\"project\":\"$project\",\"state\":\"$state\",\"updatedAt\":\"$started\"$alive$(origin_fields)}"
 }
 
 # ---------------------------------------------------------- hook: approve

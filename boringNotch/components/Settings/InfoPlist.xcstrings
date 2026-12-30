@@ -7,13 +7,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This app uses AppleEvents to control music"
+            "value" : "Kinti controls your music app and, when you click an agent, shows its Terminal tab."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Esta app usa AppleEvents para controlar la música."
+            "value" : "Kinti controla tu app de música y, cuando haces clic en un agente, muestra su pestaña de Terminal."
           }
         }
       }

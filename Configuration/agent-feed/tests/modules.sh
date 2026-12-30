@@ -86,6 +86,20 @@ play "claude, late subagent" "$C" claude-code-s1 PostToolUse "$P,\"agent_id\":\"
 play claude "$C" claude-code-s1 StopFailure "$P,\"error\":\"rate_limit\"}" error
 play claude "$C" claude-code-s1 SessionEnd "$P}" ""
 check "claude hooks print nothing" "" "$(cat "$T/hook.out")"
+
+# --- Where a session runs.
+origin() { # origin <environment> <key>
+	env -i PATH="$T/bin:/usr/bin:/bin" HOME="$T/home" $1 sh "$FEED/notch-feed" event codex running '{"session_id":"o1","cwd":"/x/my app"}' </dev/null
+	record codex-o1 "origin.$2"; rm -f "$RECORDS/codex-o1.json"
+}
+UUID=0F2C1A34-1111-2222-3333-444455556666
+check "origin: the whole folder" "/x/my app" "$(origin A=1 folder)"
+check "origin: the tab in iTerm2" "iterm:w0t1p0:$UUID" "$(origin ITERM_SESSION_ID=w0t1p0:$UUID tab)"
+check "origin: the tab in Orca" "orca:term_1" "$(origin ORCA_TERMINAL_HANDLE=term_1 tab)"
+check "origin: nothing that could end the text" "orca:ax" "$(origin 'ORCA_TERMINAL_HANDLE=a"\\x' tab)"
+printf '#!/bin/sh\n' >"$T/bin/tmux"; chmod +x "$T/bin/tmux"
+check "origin: a tmux nobody looks at has no app" 0 "$(origin 'TMUX=x __CFBundleIdentifier=com.example ITERM_SESSION_ID=w0t0p0:'$UUID apps)"
+rm "$T/bin/tmux"
 for a in "gemini $H/.gemini/settings.json BeforeAgent AfterTool Notification AfterAgent SessionEnd ToolPermission" \
 	"qwen $H/.qwen/settings.json UserPromptSubmit PostToolUse Notification Stop SessionEnd permission_prompt" \
 	"grok $H/.grok/hooks/kinti.json UserPromptSubmit PostToolUse Notification Stop SessionEnd permission_prompt" \

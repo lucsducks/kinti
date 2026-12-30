@@ -68,6 +68,14 @@ class BoringNotchXPCHelper: NSObject, BoringNotchXPCHelperProtocol {
         }
     }
 
+    @objc func showFolder(_ path: String, with reply: @escaping (Bool) -> Void) {
+        DispatchQueue.main.async { reply(AgentPlaces.showFolder(path)) }
+    }
+
+    @objc func showOrcaTerminal(_ handle: String, with reply: @escaping (Bool) -> Void) {
+        DispatchQueue.global(qos: .userInitiated).async { reply(AgentPlaces.showOrcaTerminal(handle)) }
+    }
+
     @objc func isAccessibilityAuthorized(with reply: @escaping (Bool) -> Void) {
         reply(AXIsProcessTrusted())
     }

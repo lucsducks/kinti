@@ -58,39 +58,40 @@ struct AgentHomeZone: View {
     private var hiddenCount: Int { max(0, board.activities.count - Self.maximumRows) }
 
     var body: some View {
-        Button {
-            withAnimation(NotchMotion.change) { BoringViewCoordinator.shared.currentView = .agents }
-        } label: {
-            VStack(alignment: .leading, spacing: 0) {
-                header
-                    .padding(.bottom, 5)
-                if board.activities.isEmpty {
-                    Text("No agents at work")
-                        .font(.system(size: 12))
-                        .foregroundStyle(AgentStyle.secondaryText)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                } else {
-                    AgentClock { now in
-                        VStack(spacing: 0) {
-                            ForEach(board.activities.prefix(Self.maximumRows)) { activity in
-                                row(activity, now: now)
-                            }
+        VStack(alignment: .leading, spacing: 0) {
+            Button(action: showAll) { header.contentShape(Rectangle()) }
+                .buttonStyle(.plain)
+                .accessibilityHint("Show all agents")
+                .padding(.bottom, 5)
+            if board.activities.isEmpty {
+                Text("No agents at work")
+                    .font(.system(size: 12))
+                    .foregroundStyle(AgentStyle.secondaryText)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                AgentClock { now in
+                    VStack(spacing: 0) {
+                        ForEach(board.activities.prefix(Self.maximumRows)) { activity in
+                            AgentJumpButton(activity: activity, now: now) { row(activity, now: now) }
                         }
                     }
-                    Spacer(minLength: 0)
                 }
-                if let quota = monitor.homeQuota {
-                    limit(quota)
-                }
+                Spacer(minLength: 0)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .contentShape(Rectangle())
+            if let quota = monitor.homeQuota {
+                limit(quota)
+            }
         }
-        .buttonStyle(.plain)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .contentShape(Rectangle())
+        .onTapGesture(perform: showAll)
         .onHover { isHovering = $0 }
         .help("Show all agents")
-        .accessibilityElement(children: .combine)
-        .accessibilityHint("Show all agents")
+        .accessibilityElement(children: .contain)
+    }
+
+    private func showAll() {
+        withAnimation(NotchMotion.change) { BoringViewCoordinator.shared.currentView = .agents }
     }
 
     private var header: some View {
@@ -131,8 +132,6 @@ struct AgentHomeZone: View {
         }
         .lineLimit(1)
         .frame(height: 23)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: "\(AgentStyle.sentence(for: activity)), \(AgentStyle.age(since: activity.updatedAt, now: now))"))
     }
 
     private func limit(_ quota: QuotaReading) -> some View {
@@ -166,6 +165,7 @@ struct AgentsTabView: View {
                 HStack(spacing: 5) {
                     AgentPanelTitle(title: "Right now")
                     AgentWakeBadge()
+                    AgentJumpMessage()
                 }
                 if board.activities.isEmpty {
                     empty("No agents at work", detail: "They show up here when they start.")
@@ -173,7 +173,9 @@ struct AgentsTabView: View {
                     AgentClock { now in
                         ScrollView {
                             LazyVStack(spacing: 0) {
-                                ForEach(board.activities) { row($0, now: now) }
+                                ForEach(board.activities) { activity in
+                                    AgentJumpButton(activity: activity, now: now) { row(activity, now: now) }
+                                }
                             }
                         }
                         .scrollIndicators(.never)
@@ -253,8 +255,6 @@ struct AgentsTabView: View {
         }
         .lineLimit(1)
         .frame(height: 22.5)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: "\(AgentStyle.sentence(for: activity)), \(AgentStyle.age(since: activity.updatedAt, now: now))"))
     }
 }
 

@@ -17,6 +17,8 @@
 //               "project":"my-app","state":"waiting","updatedAt":"…"}
 //               state: running | waiting | done | error
 //               optional "aliveAt": last sign of life while running
+//               optional "origin": {"apps":["/Applications/X.app","id"],
+//               "tab":"tty:ttys003","folder":"/…/my-app"}, to go back to it
 //    quota     {"v":1,"kind":"quota","source":"codex","label":"Weekly",
 //               "usedPercent":72,"resetsAt":"…","updatedAt":"…"}
 //    balance   {"v":1,"kind":"balance","source":"openrouter","label":"Credits",
@@ -52,6 +54,8 @@ struct AgentActivity: Identifiable, Equatable, Sendable {
     let updatedAt: Date
     /// Last sign of life of an agent that keeps working, if its module sends any.
     var aliveAt: Date?
+    /// Where it runs, if its module says so.
+    var origin: AgentOrigin?
 
     var lastSignOfLife: Date { max(updatedAt, aliveAt ?? .distantPast) }
 
@@ -132,6 +136,12 @@ enum AgentActivityFeed {
 
     // MARK: - Parsing
 
+    private struct Origin: Decodable {
+        let apps: [String]?
+        let tab: String?
+        let folder: String?
+    }
+
     private struct Record: Decodable {
         let v: Int?
         let kind: String?
@@ -146,6 +156,7 @@ enum AgentActivityFeed {
         let summary: String?
         let expiresAt: Date?
         let aliveAt: Date?
+        let origin: Origin?
         let updatedAt: Date?
     }
 
@@ -189,7 +200,10 @@ enum AgentActivityFeed {
             guard !project.isEmpty,
                   let rawState = record.state,
                   let state = AgentActivityState(rawValue: rawState) else { return nil }
-            return .activity(AgentActivity(id: id, source: source, project: project, state: state, updatedAt: updatedAt, aliveAt: record.aliveAt))
+            return .activity(AgentActivity(
+                id: id, source: source, project: project, state: state, updatedAt: updatedAt, aliveAt: record.aliveAt,
+                origin: record.origin.map { AgentOrigin(apps: $0.apps ?? [], tab: $0.tab.flatMap(AgentOrigin.Tab.init), folder: $0.folder) }
+            ))
 
         case "quota":
             guard let label = record.label.map({ sanitize($0, maximumLength: maximumLabelLength) }),

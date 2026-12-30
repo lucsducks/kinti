@@ -497,6 +497,31 @@ extension XPCHelperClient {
     }
 }
 
+extension XPCHelperClient {
+    func showFolder(_ path: String) async -> Bool {
+        await ask(orElse: false) { $0.showFolder(path, with: $1) }
+    }
+
+    func showOrcaTerminal(_ handle: String) async -> Bool {
+        await ask(orElse: false) { $0.showOrcaTerminal(handle, with: $1) }
+    }
+
+    /// One question to the helper, and what to go on with if it cannot be reached.
+    private func ask<Answer: Sendable>(
+        orElse fallback: Answer, _ question: @escaping (any BoringNotchXPCHelperProtocol, @escaping (Answer) -> Void) -> Void
+    ) async -> Answer {
+        do {
+            let service = ensureRemoteService()
+            return try await service.withContinuation { service, continuation in
+                question(service) { continuation.resume(returning: $0) }
+            }
+        } catch {
+            lastError = .transport(underlying: error)
+            return fallback
+        }
+    }
+}
+
 extension Notification.Name {
     static let systemNotificationDidAppear = Notification.Name("systemNotificationDidAppear")
 }

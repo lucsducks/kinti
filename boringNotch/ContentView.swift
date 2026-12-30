@@ -477,6 +477,10 @@ struct ContentView: View {
                         openNotch(on: .home)
                     }
                 } else if vm.notchState == .closed && !shouldDisplayNowPlayingFallbackNotice {
+                    if let activity = noticedActivity {
+                        goBack(to: activity)
+                        return
+                    }
                     // Whoever clicks a notice wants to see the agents.
                     let tab: NotchViews? = if visibleNotice != nil {
                         .agents
@@ -561,6 +565,20 @@ struct ContentView: View {
                 .onTapGesture {
                     if case .countdown = item { openNotch(on: .timer) } else { openNotch(on: .agents) }
                 }
+        }
+    }
+
+    /// The agent a notice is about, if it is about one and says where that runs.
+    private var noticedActivity: AgentActivity? {
+        guard let notice = visibleNotice, notice.events.count == 1 else { return nil }
+        return agentFeed.board.activities.first { $0.id == notice.events[0].recordID && $0.origin != nil }
+    }
+
+    private func goBack(to activity: AgentActivity) {
+        agentFeed.dismissNotice()
+        Task {
+            // The Agents tab says what could not be done.
+            if await AgentJump.shared.go(to: activity) != .tab { openNotch(on: .agents) }
         }
     }
 
