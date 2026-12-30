@@ -145,7 +145,7 @@ final class HeadphoneBattery: ObservableObject {
         }
     }
 
-    private func show(_ notice: HeadphoneNotice) {
+    func show(_ notice: HeadphoneNotice) {
         self.notice = notice
         NotchAnnouncement.post(HeadphoneNoticeView.description(of: notice), priority: .medium)
         hideTask?.cancel()

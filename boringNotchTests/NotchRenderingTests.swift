@@ -427,6 +427,67 @@ final class NotchRenderingTests: XCTestCase {
         }
     }
 
+    func testClipboardDraws() async throws {
+        stopMusic()
+        let clipboard = ClipboardManager.shared, pasteboard = NSPasteboard(name: .init("com.lucsducks.kinti.tests"))
+        set(.clipboardEnabled, true)
+        clipboard.update(isOn: true, isLocked: false)
+        restore.append { clipboard.update(isOn: false, isLocked: false); pasteboard.releaseGlobally() }
+        clipboard.isShown = true
+        BoringViewCoordinator.shared.currentView = .notes
+        try await draw("portapapeles-vacio", open: true)
+        for text in ["Av. Los Pinos 245, piso 3", "npm run build -- --watch", "Hola, Ana:\nte paso el resumen de la reunión.\nSaludos",
+                     "https://ejemplo.com/pedidos/1042", "Pedido 1042"] {
+            pasteboard.clearContents()
+            pasteboard.setString(text, forType: .string)
+            clipboard.check()
+        }
+        XCTAssertEqual(clipboard.items.count, 5)
+        try await draw("notas-portapapeles", open: true)
+    }
+
+    func testScreenshotOnTheShelfDraws() async throws {
+        stopMusic()
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let shelf = ShelfStateViewModel.shared, before = shelf.items
+        restore.append {
+            for item in shelf.items where !before.contains(item) { shelf.remove(item) }
+            try? FileManager.default.removeItem(at: folder)
+        }
+        for (index, color) in [NSColor.systemTeal, .systemIndigo].enumerated() {
+            let picture = NSImage(size: CGSize(width: 640, height: 400), flipped: false) { rect in
+                NSGradient(starting: color, ending: .white)?.draw(in: rect, angle: 60)
+                NSColor.white.setFill()
+                NSBezierPath(roundedRect: rect.insetBy(dx: 90, dy: 70), xRadius: 16, yRadius: 16).fill()
+                return true
+            }
+            let png = try XCTUnwrap(NSBitmapImageRep(data: XCTUnwrap(picture.tiffRepresentation))?.representation(using: .png, properties: [:]))
+            let url = folder.appendingPathComponent("Captura de pantalla \(index + 1).png")
+            try png.write(to: url)
+            shelf.add([ShelfItem(kind: .file(bookmark: try Bookmark(url: url).data))])
+        }
+        BoringViewCoordinator.shared.currentView = .shelf
+        try await draw("bandeja-captura", open: true)
+    }
+
+    func testHeadphonesDraw() async throws {
+        stopMusic()
+        let battery = HeadphoneBattery.shared
+        restore.append { battery.stop() }
+        for (name, device, levels) in [
+            ("audifonos", "AirPods Pro de Ana", ["Left": 82, "Right": 78, "Case": 54]), ("audifonos-poca", "Audífonos", ["Main": 9]),
+        ] {
+            battery.show(try XCTUnwrap(HeadphoneNotice(name: device, levels: levels)))
+            let rep = try await draw(name, open: false)
+            // As much on the left as on the right.
+            let row = (0..<rep.pixelsWide).filter { (rep.colorAt(x: $0, y: 30)?.alphaComponent ?? 0) > 0.5 }
+            let first = try XCTUnwrap(row.first), last = try XCTUnwrap(row.last)
+            XCTAssertEqual(first, rep.pixelsWide - 1 - last, accuracy: 4)
+            XCTAssertGreaterThan(CGFloat(last - first) / 2, notch.width + 2 * HeadphoneNoticeView.sideWidth - 2)
+        }
+    }
+
     /// In points from the left of the picture.
     private func rightEdge(_ rep: NSBitmapImageRep) -> CGFloat {
         let last = (0..<rep.pixelsWide).last { (rep.colorAt(x: $0, y: Int(notch.height))?.alphaComponent ?? 0) > 0.5 }

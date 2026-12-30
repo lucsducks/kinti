@@ -10,7 +10,7 @@ import SwiftUI
 /// Beside the closed notch: which headphones on one side, their battery on
 /// the other. Both sides are as wide, so the middle stays under the hardware.
 struct HeadphoneNoticeView: View {
-    static let sideWidth: CGFloat = 104
+    static let sideWidth: CGFloat = 126
 
     let notice: HeadphoneNotice
     let notchWidth: CGFloat
