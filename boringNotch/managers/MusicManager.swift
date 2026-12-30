@@ -64,6 +64,7 @@ final class MusicManager: ObservableObject {
 
     private var controllerCancellables = Set<AnyCancellable>()
     private var averageColorTask: Task<Void, Never>?
+    private var contourColorTask: Task<Void, Never>?
     private var debounceIdleTask: Task<Void, Never>?
     private var availabilityTask: Task<Void, Never>?
     private var runtimeFailureTask: Task<Void, Never>?
@@ -93,6 +94,8 @@ final class MusicManager: ObservableObject {
     @Published var album: String = ""
     @Published var isPlayerIdle: Bool = true
     @Published var avgColor: NSColor = .white
+    /// Of the two halves of the cover, for the light along the closed notch.
+    @Published private(set) var contourColors: [NSColor] = [.white]
     @Published var bundleIdentifier: String?
     @Published var audioCaptureBundleIdentifiers: [String] = []
     @Published var songDuration: TimeInterval = 0
@@ -412,6 +415,7 @@ final class MusicManager: ObservableObject {
         isPlaying = false
         isPlayerIdle = true
         avgColor = .white
+        contourColors = [.white]
         bundleIdentifier = nil
         audioCaptureBundleIdentifiers = []
         songDuration = 0
@@ -718,7 +722,28 @@ final class MusicManager: ObservableObject {
                 self.calculateAverageColor()
             }
         }
+        contourColorTask?.cancel()
+        contourColorTask = Task { [weak self] in
+            let colors = await newAlbumArt.contourColors()
+            guard !Task.isCancelled, let self, self.albumArt === newAlbumArt, colors != self.contourColors else { return }
+            self.contourColors = colors
+        }
     }
+
+    /// The light along the closed notch: how far the song is, in the colors of its cover.
+    var contour: ContourStyle {
+        ContourStyle(
+            light: .progress(.song(
+                elapsed: elapsedTime, duration: songDuration, at: timestampDate, rate: isPlaying ? playbackRate : 0
+            )),
+            colors: contourColors
+        )
+    }
+
+    #if DEBUG
+    /// For pictures of made-up songs.
+    func replaceContourColors(_ colors: [NSColor]) { contourColors = colors }
+    #endif
 
     // MARK: - Playback Position Estimation
     func estimatedPlaybackPosition(at date: Date = Date()) -> TimeInterval {
@@ -747,11 +772,7 @@ final class MusicManager: ObservableObject {
 
     private func updateSneakPeek() {
         guard isPlaying && Defaults[.enableSneakPeek] else { return }
-        if Defaults[.sneakPeekStyles] == .standard {
-            NotchUIEventBus.events.send(.sneakPeek(type: .music, value: 0))
-        } else {
-            NotchUIEventBus.events.send(.expandingView(type: .music))
-        }
+        NotchUIEventBus.events.send(.sneakPeek(type: .music, value: 0))
     }
 
     // MARK: - Public Methods for controlling playback
