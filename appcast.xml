@@ -3,6 +3,34 @@
     <channel>
         <title>Kinti</title>
         <item>
+            <title>1.2.0</title>
+            <pubDate>Wed, 30 Dec 2026 11:51:44 -0500</pubDate>
+            <link>https://github.com/lucsducks/kinti</link>
+            <sparkle:version>275</sparkle:version>
+            <sparkle:shortVersionString>1.2.0</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <description sparkle:format="markdown"><![CDATA[# Kinti 1.2.0
+
+Kinti se mueve mejor y suma tres funciones para el día a día. Cada una se puede apagar en Ajustes.
+
+## Nuevo
+- **Nota rápida:** pulsa ⌃⌥⌘N desde cualquier app, escribe y presiona Enter. Tus notas quedan en la pestaña Notas, solo en tu Mac.
+- **Temporizadores y alarmas:** desde el botón del reloj, o escribiendo «temporizador 10 min» o «alarma a las 3 pm» en la nota rápida. El tiempo restante se ve en una burbuja al lado del notch.
+- **Aviso de reunión:** poco antes de una reunión con enlace, aparece un botón para unirte. Necesita acceso a tu calendario.
+- **Movimiento nuevo:** el notch adapta su alto a cada sección y las pestañas se quedan en su sitio. Respeta la opción Reducir movimiento de macOS.
+
+## Corregido
+- El notch solo se abre cuando el puntero o el gesto están encima, no desde los costados.
+- Cambiar de pestaña y ver la lista de agentes gasta bastante menos procesador.
+- Si se abre una segunda copia de Kinti, ya no muestra nada y se cierra sola.
+
+## Ten en cuenta
+- Si la Mac está dormida a la hora de una alarma, Kinti avisa al despertar y dice a qué hora era.
+- En modo compacto las notas se guardan, pero la lista no se muestra.
+]]></description>
+            <enclosure url="https://github.com/lucsducks/kinti/releases/download/v1.2.0/Kinti-1.2.0.dmg" length="18067569" type="application/octet-stream" sparkle:edSignature="TAHETrb5sucPyuSMwaM4fglTKfllxhqmpHEOUe5CBljGrB8SIhriyJuGf7nY3MqSLvcZ0FZEefcmrnQ6dkgxDw=="/>
+        </item>
+        <item>
             <title>1.1.0</title>
             <pubDate>Tue, 29 Dec 2026 16:28:53 -0500</pubDate>
             <link>https://github.com/lucsducks/kinti</link>
