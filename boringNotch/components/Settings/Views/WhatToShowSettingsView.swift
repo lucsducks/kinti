@@ -21,31 +21,67 @@ struct NotchPart: Identifiable {
     let isOn: Binding<Bool>
     /// Part of another one, which has to be on.
     var isEnabled = true
+    var isIndented = false
 
     @MainActor
     static func all(coordinator: BoringViewCoordinator) -> [NotchPart] {
-        let agents = Defaults[.agentActivityFeedEnabled]
-        return [
+        closed(coordinator: coordinator) + open()
+    }
+
+    /// What comes by itself.
+    @MainActor
+    static func closed(coordinator: BoringViewCoordinator) -> [NotchPart] {
+        [
             NotchPart(
-                id: "music", title: "Music in the closed notch", symbol: "music.note",
+                id: "music", title: "Music", symbol: "music.note",
                 isOn: Binding(get: { coordinator.musicLiveActivityEnabled }, set: { coordinator.musicLiveActivityEnabled = $0 })
-            ),
-            NotchPart(id: "calendar", title: "Calendar", symbol: "calendar", isOn: .defaults(.showCalendar)),
-            NotchPart(id: "agents", title: "Coding agents", symbol: "sparkles", isOn: .defaults(.agentActivityFeedEnabled)),
-            NotchPart(
-                id: "limits", title: "Plan limits", symbol: "gauge.with.dots.needle.50percent",
-                isOn: .defaults(.agentLimitsVisible), isEnabled: agents
             ),
             NotchPart(
                 id: "agent-notices", title: "Agent notices", detail: "A line under the notch for a few seconds",
-                symbol: "text.bubble", isOn: .defaults(.agentNoticesEnabled), isEnabled: agents
+                symbol: "text.bubble", isOn: .defaults(.agentNoticesEnabled), isEnabled: Defaults[.agentActivityFeedEnabled]
+            ),
+            NotchPart(
+                id: "meetings", title: "Meeting notice", detail: "Minutes before it starts. Needs access to Calendar",
+                symbol: "video", isOn: .defaults(.meetingNotices)
             ),
             NotchPart(
                 id: "notifications", title: "Notifications from apps", detail: "Choose the apps in Notifications",
                 symbol: "bell.badge", isOn: .defaults(.notificationLiveActivity)
             ),
             NotchPart(id: "power", title: "Charging notices", symbol: "battery.100.bolt", isOn: .defaults(.showPowerStatusNotifications)),
+            NotchPart(
+                id: "headphones", title: "Battery of headphones", detail: "For a moment, when they connect",
+                symbol: "headphones", isOn: .defaults(.headphoneBatteryNotices)
+            ),
+        ]
+    }
+
+    /// What is there when it opens.
+    @MainActor
+    static func open() -> [NotchPart] {
+        let agents = Defaults[.agentActivityFeedEnabled], notes = Defaults[.quickNotesEnabled], shelf = Defaults[.boringShelf]
+        return [
+            NotchPart(id: "calendar", title: "Calendar", symbol: "calendar", isOn: .defaults(.showCalendar)),
+            NotchPart(id: "agents", title: "Coding agents", symbol: "sparkles", isOn: .defaults(.agentActivityFeedEnabled)),
+            NotchPart(
+                id: "limits", title: "Plan limits", symbol: "gauge.with.dots.needle.50percent",
+                isOn: .defaults(.agentLimitsVisible), isEnabled: agents, isIndented: true
+            ),
             NotchPart(id: "shelf", title: "Shelf", symbol: "tray", isOn: .defaults(.boringShelf)),
+            NotchPart(
+                id: "screenshots", title: "New screenshots on the shelf", detail: "Asks once for the folder they are in",
+                symbol: "camera.viewfinder",
+                isOn: Binding(get: { Defaults[.screenshotsOnShelf] }, set: { ScreenshotShelf.shared.setEnabled($0) }), isEnabled: shelf, isIndented: true
+            ),
+            NotchPart(id: "notes", title: "Quick notes", symbol: "note.text", isOn: .defaults(.quickNotesEnabled)),
+            NotchPart(
+                id: "clipboard", title: "Clipboard history", detail: "In the Notes tab. Turning it off erases it",
+                symbol: "doc.on.clipboard", isOn: .defaults(.clipboardEnabled), isEnabled: notes, isIndented: true
+            ),
+            NotchPart(
+                id: "timers", title: "Timers and alarms", detail: "Turning them off cancels the ones that are running",
+                symbol: "timer", isOn: .defaults(.timersEnabled)
+            ),
             NotchPart(id: "stats", title: "System Stats", symbol: "cpu", isOn: .defaults(.systemStatsEnabled)),
             NotchPart(
                 id: "microphone", title: "Microphone button", detail: "Mutes it for every app. Set a shortcut in Shortcuts",
@@ -76,6 +112,12 @@ struct WhatToShowSettingsView: View {
     @Default(.boringShelf) private var showsShelf
     @Default(.systemStatsEnabled) private var showsStats
     @Default(.showMicrophoneButton) private var showsMicrophone
+    @Default(.quickNotesEnabled) private var showsNotes
+    @Default(.clipboardEnabled) private var showsClipboard
+    @Default(.timersEnabled) private var showsTimers
+    @Default(.meetingNotices) private var meetingNotices
+    @Default(.headphoneBatteryNotices) private var headphoneNotices
+    @Default(.screenshotsOnShelf) private var showsScreenshots
     @Default(.agentProviderPreferences) private var preferences
     @Default(.agentProviderOrder) private var order
     @Default(.agentPinnedLimit) private var pinnedLimit
@@ -104,29 +146,15 @@ struct WhatToShowSettingsView: View {
             Section {
                 NotchPreview(
                     showsMusic: coordinator.musicLiveActivityEnabled, showsCalendar: showsCalendar, showsAgents: showsAgents,
-                    limit: showsAgents && showsLimits ? monitor.homeQuota : nil, showsShelf: showsShelf, showsStats: showsStats,
-                    showsMicrophone: showsMicrophone
+                    limit: showsAgents && showsLimits ? monitor.homeQuota : nil, showsShelf: showsShelf, showsNotes: showsNotes,
+                    showsStats: showsStats, showsTimers: showsTimers, showsMicrophone: showsMicrophone
                 )
             }
-            Section("In the notch") {
-                ForEach(NotchPart.all(coordinator: coordinator)) { part in
-                    Toggle(isOn: part.isOn) {
-                        Label {
-                            VStack(alignment: .leading, spacing: 1) {
-                                Text(part.title)
-                                if let detail = part.detail {
-                                    Text(detail).font(.caption).foregroundStyle(.secondary)
-                                }
-                            }
-                        } icon: {
-                            Image(systemName: part.symbol)
-                                .font(.system(size: 13))
-                                .foregroundStyle(.secondary)
-                                .frame(width: 22)
-                        }
-                    }
-                    .disabled(!part.isEnabled)
-                }
+            Section("With the notch closed") {
+                ForEach(NotchPart.closed(coordinator: coordinator), content: toggle)
+            }
+            Section("With the notch open") {
+                ForEach(NotchPart.open(), content: toggle)
             }
             providers
         }
@@ -139,6 +167,26 @@ struct WhatToShowSettingsView: View {
                 codexBar = CodexBarProvider.parse(result.output)
             }
         }
+    }
+
+    private func toggle(_ part: NotchPart) -> some View {
+        Toggle(isOn: part.isOn) {
+            Label {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(part.title)
+                    if let detail = part.detail {
+                        Text(detail).font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+            } icon: {
+                Image(systemName: part.symbol)
+                    .font(.system(size: 13))
+                    .foregroundStyle(.secondary)
+                    .frame(width: 22)
+            }
+            .padding(.leading, part.isIndented ? 26 : 0)
+        }
+        .disabled(!part.isEnabled)
     }
 
     // MARK: - Agents and limits
@@ -320,7 +368,9 @@ struct NotchPreview: View {
     let showsAgents: Bool
     let limit: QuotaReading?
     let showsShelf: Bool
+    let showsNotes: Bool
     let showsStats: Bool
+    let showsTimers: Bool
     let showsMicrophone: Bool
 
     var body: some View {
@@ -329,9 +379,11 @@ struct NotchPreview: View {
                 Image(systemName: "house.fill").foregroundStyle(.white)
                 if showsAgents { Image(systemName: "sparkles") }
                 if showsShelf { Image(systemName: "tray.fill") }
+                if showsNotes { Image(systemName: "note.text") }
                 if showsStats { Image(systemName: "cpu") }
                 Spacer()
                 if showsMicrophone { Image(systemName: "mic.fill") }
+                if showsTimers { Image(systemName: "timer") }
                 Image(systemName: "gear")
             }
             .font(.system(size: 9))

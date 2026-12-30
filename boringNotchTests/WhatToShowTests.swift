@@ -143,5 +143,19 @@ final class WhatToShowTests: XCTestCase {
         XCTAssertEqual(Set(parts.map(\.id)).count, parts.count)
         try XCTUnwrap(parts.first { $0.id == "calendar" }).isOn.wrappedValue = !previous
         XCTAssertEqual(Defaults[.showCalendar], !previous)
+        let ids = parts.map(\.id)
+        for id in ["timers", "meetings", "notes", "screenshots", "headphones", "clipboard"] { XCTAssertTrue(ids.contains(id), id) }
+    }
+
+    @MainActor
+    func testPartsOfSomethingThatIsOffCannotBeChanged() throws {
+        let previous = (Defaults[.quickNotesEnabled], Defaults[.boringShelf])
+        defer { (Defaults[.quickNotesEnabled], Defaults[.boringShelf]) = previous }
+        for isOn in [true, false] {
+            (Defaults[.quickNotesEnabled], Defaults[.boringShelf]) = (isOn, isOn)
+            let parts = NotchPart.open()
+            XCTAssertEqual(try XCTUnwrap(parts.first { $0.id == "clipboard" }).isEnabled, isOn)
+            XCTAssertEqual(try XCTUnwrap(parts.first { $0.id == "screenshots" }).isEnabled, isOn)
+        }
     }
 }

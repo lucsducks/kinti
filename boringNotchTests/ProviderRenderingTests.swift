@@ -190,7 +190,7 @@ final class ProviderRenderingTests: XCTestCase {
         AgentActivityFeedMonitor.shared.apply(items(4))
         let bar = [("codex", true), ("claude", true), ("gemini", true), ("copilot", true), ("openrouter", true), ("mistral", false)]
             .map { CodexBarProvider(id: $0.0, name: AgentProviderCatalog.name(for: $0.0), isOn: $0.1) }
-        let size = CGSize(width: 560, height: 1_180)
+        let size = CGSize(width: 560, height: 1_620)
         try await draw("que-mostrar", WhatToShowSettingsView(codexBar: bar), size: size, background: .windowBackgroundColor)
         try await draw("que-mostrar-claro", WhatToShowSettingsView(codexBar: bar), size: size, background: .white, scheme: .aqua)
     }
