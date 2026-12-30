@@ -877,7 +877,7 @@ struct EventListView: View {
                                 .background(
                                     Capsule().fill(isHovered ? Color.gray.opacity(0.2) : .clear)
                                 )
-                                .animation(.smooth(duration: 0.3), value: isHovered)
+                                .animation(NotchMotion.change, value: isHovered)
                                 .accessibilityLabel("Join \(link.provider.displayName) meeting")
                         } else {
                             Color.clear

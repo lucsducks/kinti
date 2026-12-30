@@ -11,4 +11,6 @@ import SwiftUI
 extension KeyboardShortcuts.Name {
     static let toggleSneakPeek = Self("toggleSneakPeek", initial: .init(.h, modifiers: [.command, .shift]))
     static let toggleNotchOpen = Self("toggleNotchOpen", initial: .init(.i, modifiers: [.command, .shift]))
+    /// Free in macOS, and nothing common uses it.
+    static let quickNote = Self("quickNote", initial: .init(.n, modifiers: [.control, .option, .command]))
 }

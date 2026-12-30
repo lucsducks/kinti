@@ -46,6 +46,7 @@ enum LegacyAppBundleMigration {
 struct DynamicNotchApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
     @Default(.menubarIcon) var showMenuBarIcon
+    @ObservedObject private var instance = AppInstance.shared
     @Environment(\.openWindow) var openWindow
 
     private let sparkleUpdaterDelegate: BoringSparkleUpdaterDelegate
@@ -69,6 +70,8 @@ struct DynamicNotchApp: App {
 
         let updaterController = self.updaterController
         Task { @MainActor in
+            // Nothing is moved or updated under another copy that is still running.
+            guard await AppInstance.shared.isOnlyOnceDecided() else { return }
             let sourceURL = Bundle.main.bundleURL
             if let destinationURL = LegacyAppBundleMigration.destinationURL(for: sourceURL) {
                 let migrated = await XPCHelperClient.shared.migrateLegacyAppBundle(
@@ -87,8 +90,16 @@ struct DynamicNotchApp: App {
         }
     }
 
+    /// Being hidden for now is not what the user has set, so it is not saved.
+    private var isMenuBarIconInserted: Binding<Bool> {
+        Binding(
+            get: { instance.showsMenuBarIcon(isWanted: showMenuBarIcon) },
+            set: { if instance.role == .only { showMenuBarIcon = $0 } }
+        )
+    }
+
     var body: some Scene {
-        MenuBarExtra("boring.notch", systemImage: "sparkle", isInserted: $showMenuBarIcon) {
+        MenuBarExtra("boring.notch", systemImage: "sparkle", isInserted: isMenuBarIconInserted) {
             Button("Settings") {
                 DispatchQueue.main.async {
                     SettingsWindowController.shared.showWindow()
@@ -151,6 +162,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     var window: NSWindow? { windowManager.window }
     var vm: BoringViewModel { windowManager.primaryViewModel }
 
+    /// Of the display the pointer is on, when each has a notch of its own.
+    private var viewModelUnderPointer: BoringViewModel {
+        guard Defaults[.displayMode] == .allDisplays,
+              let uuid = NSScreen.screens.first(where: { $0.frame.contains(NSEvent.mouseLocation) })?.displayUUID
+        else { return vm }
+        return viewModels[uuid] ?? vm
+    }
+
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
         return false
     }
@@ -160,7 +179,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         _ sender: NSApplication,
         hasVisibleWindows flag: Bool
     ) -> Bool {
-        SettingsWindowController.shared.showWindow()
+        // A copy that still waits for another one has nothing to show.
+        if didSetUpApplication { SettingsWindowController.shared.showWindow() }
         return false
     }
 
@@ -190,6 +210,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         MainActor.assumeIsolated {
             MusicManager.shared.destroy()
             NotchAvoidanceController.shared.stopFollowingSetting()
+            MeetingNotifier.shared.stop()
+            CountdownCenter.shared.stop()
             windowManager.cleanup()
         }
         BetterDisplayManager.shared.stopObserving()
@@ -221,16 +243,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
 
         MainActor.assumeIsolated {
-            guard let other = SingleInstanceGuard.otherRunningInstance() else {
-                setUpApplication()
-                return
-            }
-            // Probably a relaunch: give the old instance time to quit.
-            Task { @MainActor [weak self] in
-                if await SingleInstanceGuard.waitForExit(of: other) {
+            AppInstance.shared.decide { [weak self] role in
+                if role == .only {
                     self?.setUpApplication()
                 } else {
-                    SingleInstanceGuard.quitAsDuplicate(keeping: other)
+                    Log.app.notice("Another copy is already running; quitting this one")
+                    NSApplication.shared.terminate(nil)
                 }
             }
         }
@@ -292,6 +310,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
 
         NotchAvoidanceController.shared.followSetting()
+        MeetingNotifier.shared.followSettings()
+        CountdownCenter.shared.start()
+        QuickNoteController.shared.followShortcut { [weak self] in self?.viewModelUnderPointer }
 
         KeyboardShortcuts.onKeyDown(for: .toggleSneakPeek) { [weak self] in
             guard let self = self else { return }
@@ -324,20 +345,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             Task { [weak self] in
                 guard let self = self else { return }
 
-                let mouseLocation = NSEvent.mouseLocation
-
-                var viewModel = self.vm
-
-                if Defaults[.displayMode] == .allDisplays {
-                    for screen in NSScreen.screens {
-                        if screen.frame.contains(mouseLocation) {
-                            if let uuid = screen.displayUUID, let screenViewModel = self.viewModels[uuid] {
-                                viewModel = screenViewModel
-                                break
-                            }
-                        }
-                    }
-                }
+                let viewModel = self.viewModelUnderPointer
 
                 self.closeNotchTask?.cancel()
                 self.closeNotchTask = nil
@@ -528,36 +536,4 @@ enum AppRuntime {
             || environment["XCTestBundlePath"] != nil
             || environment["XCTestSessionIdentifier"] != nil
     }()
-}
-
-/// Keeps a single Boring Notch running. Two instances would draw two notches
-/// and race on the same shelf file and caches. A relaunch (Restart button,
-/// bundle migration, updater) starts the new copy before the old one quits,
-/// so a newcomer first waits for the other instance to exit.
-@MainActor
-enum SingleInstanceGuard {
-    /// How long a new instance waits for an older one to quit (relaunch).
-    static let relaunchGracePeriod: Duration = .seconds(10)
-
-    static func otherRunningInstance() -> NSRunningApplication? {
-        guard let bundleIdentifier = Bundle.main.bundleIdentifier else { return nil }
-        let currentPID = ProcessInfo.processInfo.processIdentifier
-        return NSRunningApplication.runningApplications(withBundleIdentifier: bundleIdentifier)
-            .first { $0.processIdentifier != currentPID && !$0.isTerminated }
-    }
-
-    /// Waits until `other` exits or the grace period ends.
-    /// - Returns: true when the other instance is gone.
-    static func waitForExit(of other: NSRunningApplication) async -> Bool {
-        let deadline = ContinuousClock.now.advanced(by: relaunchGracePeriod)
-        while !other.isTerminated, ContinuousClock.now < deadline {
-            try? await Task.sleep(for: .milliseconds(200))
-        }
-        return other.isTerminated
-    }
-
-    static func quitAsDuplicate(keeping other: NSRunningApplication) {
-        Log.app.notice("Another Boring Notch is already running (pid \(other.processIdentifier, privacy: .public)); quitting this instance")
-        NSApplication.shared.terminate(nil)
-    }
 }

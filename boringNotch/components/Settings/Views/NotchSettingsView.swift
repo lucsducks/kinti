@@ -213,6 +213,9 @@ struct NotchSettingsView: View {
                     }
                 }
             }
+            Defaults.Toggle(key: .secondActivityBubble) {
+                Text("Show a second activity beside the notch")
+            }
             Defaults.Toggle(key: .compactMode) {
                 Text("Compact mode")
             }

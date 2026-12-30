@@ -16,18 +16,18 @@ struct BoringHeader: View {
     @Default(.boringShelf) private var shelfEnabled
     @Default(.systemStatsEnabled) private var statsEnabled
     @Default(.agentActivityFeedEnabled) private var agentsEnabled
+    @Default(.quickNotesEnabled) private var notesEnabled
+    @Default(.timersEnabled) private var timersEnabled
     var body: some View {
         HStack(spacing: 0) {
             HStack {
-                if ((!shelfState.isEmpty || coordinator.alwaysShowTabs) && shelfEnabled) || statsEnabled || agentsEnabled {
+                if ((!shelfState.isEmpty || coordinator.alwaysShowTabs) && shelfEnabled) || statsEnabled || agentsEnabled || notesEnabled {
                     TabSelectionView()
                 } else if vm.notchState == .open {
                     EmptyView()
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .opacity(vm.notchState == .closed ? 0 : 1)
-            .blur(radius: vm.notchState == .closed ? 20 : 0)
             .zIndex(2)
 
             if vm.notchState == .open {
@@ -67,6 +67,23 @@ struct BoringHeader: View {
                             .buttonStyle(PlainButtonStyle())
                         }
                         MicrophoneButton()
+                        if timersEnabled {
+                            Button {
+                                withAnimation(NotchMotion.change) {
+                                    coordinator.currentView = coordinator.currentView == .timer ? .home : .timer
+                                }
+                            } label: {
+                                Image(systemName: "timer")
+                                    .foregroundStyle(coordinator.currentView == .timer ? Countdown.tint : .white)
+                                    .imageScale(.medium)
+                                    .frame(width: 30, height: 30)
+                                    .contentShape(Capsule())
+                            }
+                            .buttonStyle(PlainButtonStyle())
+                            .help("Timers and alarms")
+                            .accessibilityLabel("Timers and alarms")
+                            .accessibilityAddTraits(coordinator.currentView == .timer ? .isSelected : [])
+                        }
                         if Defaults[.settingsIconInNotch] {
                             Button(action: {
                                 DispatchQueue.main.async {
@@ -104,8 +121,6 @@ struct BoringHeader: View {
             }
             .font(.system(.headline, design: .rounded))
             .frame(maxWidth: .infinity, alignment: .trailing)
-            .opacity(vm.notchState == .closed ? 0 : 1)
-            .blur(radius: vm.notchState == .closed ? 20 : 0)
             .zIndex(2)
         }
         .foregroundColor(.gray)

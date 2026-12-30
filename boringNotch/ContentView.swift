@@ -36,19 +36,34 @@ struct ContentView: View {
     @State private var isHoveringMusicArea = false
 
     @State private var haptics: Bool = false
+    @ObservedObject private var meetings = MeetingNotifier.shared
+    @ObservedObject private var countdowns = CountdownCenter.shared
+    @ObservedObject private var notes = NotesStore.shared
+    @ObservedObject private var quickNote = QuickNoteController.shared
+    @State private var agentRowsVersion = 0
+    @State private var lastBubbleItem: LiveActivityItem?
 
+    @ObservedObject private var shelfState = ShelfStateViewModel.shared
+    @Default(.secondActivityBubble) private var showsSecondActivity
     @ObservedObject var notchAvoidance = NotchAvoidanceController.shared
-
-    @Namespace var albumArtNamespace
 
     @Default(.showNotHumanFace) var showNotHumanFace
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    // Use standardized animations from StandardAnimations enum
-    private let animationSpring = StandardAnimations.interactive
+    /// What the closed notch takes, padding included. nil until it was laid out.
+    @State private var closedSize: CGSize?
+    @State private var compactContentHeight: CGFloat = 130
+    /// The shape as it is drawn, or on its way to. Follows `targetMetrics`.
+    @State private var surface: NotchMetrics?
+    /// Where the notch was before it got smaller under the pointer.
+    @State private var formerNotchRect: CGRect?
+
+    private var animationSpring: Animation { NotchMotion.interactive }
 
     private let extendedHoverPadding: CGFloat = 30
     private let zeroHeightHoverPadding: CGFloat = 10
+    /// Space reserved for the title (left of the cutout) and artist (right).
+    private let inlineMusicPeekLabelWidth: CGFloat = 110
     private let nowPlayingFallbackNoticeWidth: CGFloat = 330
     /// Matches the popovers' dismiss delay; long enough to reach a control
     /// inside the panel without closing under the pointer.
@@ -68,44 +83,145 @@ struct ContentView: View {
         Defaults[.compactMode] ? compactCornerRadiusInsets.opened : cornerRadiusInsets.opened
     }
 
-    private var topCornerRadius: CGFloat {
-        // If the notch is open, return the opened radius.
-        if vm.notchState == .open {
-            return openedInsets.top
-        }
-
-        // For the closed notch, scale if enabled
-        let baseClosedTop = cornerRadiusInsets.closed.top
-        guard let scaleFactor = cornerRadiusScaleFactor else {
-            return displayClosedNotchHeight > 0 ? baseClosedTop : 0
-        }
-        return max(0, baseClosedTop * scaleFactor)
+    private var closedCornerRadii: (top: CGFloat, bottom: CGFloat) {
+        let closed = cornerRadiusInsets.closed
+        guard displayClosedNotchHeight > 0 else { return (0, 0) }
+        let scale = cornerRadiusScaleFactor ?? 1
+        // A notice or a row of lyrics makes it a panel, which looks better rounder.
+        let isTall = (closedSize?.height ?? 0) > displayClosedNotchHeight + 12
+        return (max(0, closed.top * scale), isTall ? max(18, closed.bottom * scale) : max(0, closed.bottom * scale))
     }
 
-    private var currentNotchShape: NotchShape {
-        // Scale bottom corner radius for closed notch shape when scaling is enabled.
-        let baseClosedBottom = cornerRadiusInsets.closed.bottom
-        let bottomCorner: CGFloat
+    // MARK: - Shape
 
-        if vm.notchState == .open {
-            bottomCorner = openedInsets.bottom
-        } else if let scaleFactor = cornerRadiusScaleFactor {
-            bottomCorner = max(0, baseClosedBottom * scaleFactor)
-        } else {
-            bottomCorner = displayClosedNotchHeight > 0 ? baseClosedBottom : 0
+    /// What the open notch shows.
+    private enum OpenContent: Equatable {
+        case approval(ApprovalRequest)
+        case notification(SystemNotification)
+        case compact
+        case tab(NotchViews)
+    }
+
+    private var openContent: OpenContent {
+        // An open notch with a live notification is showing that; the usual
+        // tabs can wait until it's dismissed.
+        if let request = pendingApproval { return .approval(request) }
+        if let notification = notificationManager.activeNotification { return .notification(notification) }
+        // Player only, no tab switching. The exception is a file drag, so the
+        // drop has somewhere to land.
+        if Defaults[.compactMode], !vm.shelfOpenedByDrag, coordinator.currentView != .timer { return .compact }
+        return .tab(coordinator.currentView)
+    }
+
+    /// Compact mode drops the tab bar along with the tabs it switches between.
+    private var showsHeader: Bool {
+        if case .tab = openContent { return !Defaults[.compactMode] }
+        return false
+    }
+
+    /// What came down on its own, if anything.
+    private var card: NotchCard? {
+        guard !coordinator.helloAnimationRunning else { return nil }
+        // Someone is writing.
+        if let session = quickNote.session, session.screenUUID == vm.screenUUID { return .quickNote }
+        // Asked for, so it comes whatever else is there, in full screen too.
+        if let ringing = countdowns.ringing.first { return .ringing(ringing) }
+        // Someone who opened the notch is looking for something else, and the
+        // meeting is in the Home tab as well.
+        if let notice = meetings.current, vm.notchState == .closed, !coordinator.isScreenLocked,
+           !(vm.hideOnClosed && Defaults[.hideNotchOption] == .always) {
+            return .meeting(notice)
         }
+        return nil
+    }
 
-        return NotchShape(
-            topCornerRadius: topCornerRadius,
-            bottomCornerRadius: bottomCorner
+    private func section(_ tab: NotchViews) -> NotchSizing.Section {
+        switch tab {
+        case .home: .home
+        case .agents: .agents(activities: agentFeed.board.activities.count, limits: agentFeed.quotas.count)
+        case .shelf: .shelf(isEmpty: shelfState.isEmpty)
+        case .notes: .notes(count: coordinator.isScreenLocked ? 0 : notes.notes.count)
+        case .stats: .stats
+        case .timer: .timer(rows: countdowns.countdowns.count)
+        }
+    }
+
+    private var openSize: CGSize {
+        switch openContent {
+        case .approval(let request):
+            CGSize(width: ApprovalExpandedView.width + openedPadding, height: ApprovalExpandedView.height(for: request, closedHeight: displayClosedNotchHeight))
+        case .notification:
+            CGSize(width: NotificationExpandedView.width + openedPadding, height: 132)
+        case .compact:
+            CGSize(
+                width: CompactHomeView.width + openedPadding,
+                height: displayClosedNotchHeight + compactContentHeight + openNotchContentPadding
+            )
+        case .tab(let tab):
+            CGSize(width: openNotchSize.width, height: NotchSizing.openHeight(section(tab), closedHeight: displayClosedNotchHeight))
+        }
+    }
+
+    private var openedPadding: CGFloat { 2 * (openedInsets.top + openNotchContentPadding) }
+
+    private var bubbleMetrics: NotchBubbleMetrics {
+        var width: CGFloat = 64
+        if case .countdown(let countdown) = lastBubbleItem { width = countdown.bubbleWidth }
+        return NotchBubbleMetrics(width: width, notchHeight: displayClosedNotchHeight)
+    }
+
+    /// The second activity, if it may be shown now.
+    private var bubbleItem: LiveActivityItem? {
+        guard card == nil, vm.notchState == .closed, isBubblePossible, !vm.hideOnClosed, !isNotchHeightZero, !isNotchNarrow,
+              visibleNotice == nil, revealedSide != .right, case .activities(let items) = closedNotchContent,
+              let second = NotchBubble.second(in: items, selected: min(max(activityIndex, 0), items.count - 1))
+        else { return nil }
+        return second
+    }
+
+    /// Where the shape is to go.
+    private var targetMetrics: NotchMetrics {
+        if let card {
+            let size = card.size(closedHeight: displayClosedNotchHeight)
+            return NotchMetrics(width: size.width, height: size.height, topRadius: NotchCard.radii.top, bottomRadius: NotchCard.radii.bottom)
+        }
+        if vm.notchState == .open {
+            let size = openSize
+            return NotchMetrics(width: size.width, height: size.height, topRadius: openedInsets.top, bottomRadius: openedInsets.bottom)
+        }
+        let size = closedSize ?? CGSize(width: vm.closedNotchSize.width, height: displayClosedNotchHeight)
+        let radii = closedCornerRadii
+        return NotchMetrics(
+            width: size.width, height: size.height, topRadius: radii.top, bottomRadius: radii.bottom,
+            bubble: bubbleItem == nil ? 0 : 1
         )
+    }
+
+    private func moveShape(to target: NotchMetrics) {
+        guard let current = surface, closedSize != nil || vm.notchState == .open || card != nil else {
+            surface = target
+            return
+        }
+        guard current != target else { return }
+        if vm.notchState == .open, target.height < current.height {
+            formerNotchRect = notchRectOnScreen(current)
+        }
+        withAnimation(NotchMotion.shape(growing: target.area >= current.area, reduceMotion: reduceMotion)) {
+            surface = target
+        }
+    }
+
+    private func notchRectOnScreen(_ metrics: NotchMetrics) -> CGRect? {
+        getScreenFrame(vm.screenUUID).map {
+            CGRect(x: $0.midX - metrics.width / 2, y: $0.maxY - metrics.height, width: metrics.width, height: metrics.height)
+        }
     }
 
     /// The side that's drawn back to the hardware's notch, for the pointer comes in from there.
     private var revealedSide: NotchSide? {
         // What's only there for a moment isn't taken away, nor is a request waiting for an answer.
         guard
-            vm.notchState == .closed, pendingApproval == nil, !coordinator.helloAnimationRunning,
+            vm.notchState == .closed, card == nil, pendingApproval == nil, !coordinator.helloAnimationRunning,
             !coordinator.expandingView.show, !coordinator.shouldShowSneakPeek(on: vm.screenUUID)
         else {
             return nil
@@ -113,15 +229,11 @@ struct ContentView: View {
         return notchAvoidance.revealedSide(screenUUID: vm.screenUUID)
     }
 
-    private func recordClosedWidth(_ width: CGFloat) {
-        guard NotchAvoidanceController.isSupported, vm.notchState == .closed, !isNotchNarrow else { return }
+    private func recordClosedWidth() {
+        guard NotchAvoidanceController.isSupported, vm.notchState == .closed, !isNotchNarrow, let closedSize else { return }
         Task { @MainActor in
-            notchAvoidance.updateClosedWidth(width, screenUUID: vm.screenUUID)
+            notchAvoidance.updateClosedWidth(closedSize.width, screenUUID: vm.screenUUID)
         }
-    }
-
-    private func revealing<S: Shape>(_ shape: S) -> NotchRevealShape<S> {
-        NotchRevealShape(shape, extents: notchAvoidance.notchExtents(screenUUID: vm.screenUUID), revealed: revealedSide)
     }
 
     /// Whether a live activity has to make way for menu bar items beside the notch.
@@ -161,6 +273,11 @@ struct ContentView: View {
         // Agents waiting for you come before music.
         items.append(contentsOf: LiveActivityItem.agents(agentFeed.attentionActivities))
 
+        // Where the bubble has no room, the time left goes before what is only
+        // nice to know. Otherwise it is last, and the bubble picks it up.
+        let countdown = countdowns.present.map(LiveActivityItem.countdown)
+        if let countdown, !isBubblePossible { items.append(countdown) }
+
         if let quota = agentFeed.alertQuota, quota.usedPercent >= Defaults[.agentQuotaWarningPercent] {
             items.append(.quota(quota))
         }
@@ -174,21 +291,18 @@ struct ContentView: View {
         if musicIsShowing || showingInlineMusicPeek {
             items.append(.music)
         }
+        if let countdown, isBubblePossible { items.append(countdown) }
 
         return items
     }
 
-    /// A notification is a glance, not a workspace — it doesn't need the full
-    /// height the home/shelf tabs are sized for, and stretching to fill it
-    /// just surrounds two lines of text with empty black.
-    /// nil means "size to content".
-    ///
-    /// Compact mode must use nil: this frame bounds hit-testing as well as
-    /// layout, so any value shorter than the content leaves the transport
-    /// row outside the hover region — moving toward the buttons registered
-    /// as a hover-exit and closed the notch. The compact panel's height is
-    /// controlled by its own internal padding instead, which is the honest
-    /// lever anyway.
+    /// Whether the bubble has a place beside the notch, whatever it would show.
+    private var isBubblePossible: Bool {
+        showsSecondActivity && notchAvoidance.hasRoom(
+            for: NotchOutline.bubbleSpan(notchWidth: closedSize?.width ?? 0, bubble: bubbleMetrics), screenUUID: vm.screenUUID
+        )
+    }
+
     /// The approval to show, when approvals are turned on.
     private var pendingApproval: ApprovalRequest? {
         guard Defaults[.agentApprovalsEnabled] else { return nil }
@@ -213,28 +327,9 @@ struct ContentView: View {
         )
     }
 
-    private var openNotchHeight: CGFloat? {
-        if let request = pendingApproval { return ApprovalExpandedView.height(for: request) }
-        if notificationManager.activeNotification != nil { return 132 }
-        return Defaults[.compactMode] ? nil : vm.notchSize.height
-    }
-
-    /// Compact mode drops the tab bar along with the tabs it switches
-    /// between — there's only the player to show, so a switcher would have
-    /// nothing to switch to. Also what keeps the panel narrow, since the
-    /// header spans the full notch width.
-    private var showsHeader: Bool {
-        vm.notchState == .open
-            && notificationManager.activeNotification == nil
-            && pendingApproval == nil
-            && !Defaults[.compactMode]
-    }
-
-    /// The activity currently on top of the stack — what the chin has to be
-    /// sized for.
+    /// On top of the stack.
     private var selectedActivity: LiveActivityItem? {
-        let items = liveActivities
-        guard !items.isEmpty else { return nil }
+        guard case .activities(let items) = closedNotchContent, !isNotchNarrow else { return nil }
         return items[min(max(activityIndex, 0), items.count - 1)]
     }
 
@@ -272,42 +367,6 @@ struct ContentView: View {
         return .idle
     }
 
-    private var computedChinWidth: CGFloat {
-        var chinWidth: CGFloat = vm.closedNotchSize.width
-
-        if shouldDisplayNowPlayingFallbackNotice {
-            chinWidth = nowPlayingFallbackNoticeWidth
-        } else if coordinator.expandingView.type == .battery && coordinator.expandingView.show
-            && vm.notchState == .closed && Defaults[.showPowerStatusNotifications] {
-            chinWidth = 640
-        } else if vm.notchState == .closed, !vm.hideOnClosed, !isNotchNarrow, let activity = selectedActivity {
-            // Sized for whichever activity is actually on top, not for
-            // whichever happens to exist — otherwise swiping to music while a
-            // notification is still in the stack leaves the chin at the
-            // notification's width.
-            switch activity {
-            case .notification:
-                chinWidth += (2 * max(0, vm.effectiveClosedNotchHeight - 12) + 20)
-            case .agent, .waitingAgents, .approval, .quota:
-                chinWidth = AgentPillMetrics(closedNotchWidth: vm.closedNotchSize.width).totalWidth
-            case .music:
-                chinWidth += (2 * max(0, displayClosedNotchHeight - 12) + 20 + 2 * liveActivityEdgeMargin + 2)
-                // The inline song-change peek widens the pill itself, so the
-                // chin has to grow with it — otherwise the hover region is
-                // narrower than what's on screen.
-                if showingInlineMusicPeek {
-                    chinWidth += 2 * inlineMusicPeekLabelWidth
-                }
-            }
-        } else if !coordinator.expandingView.show && vm.notchState == .closed
-            && (!musicManager.isPlaying && musicManager.isPlayerIdle) && Defaults[.showNotHumanFace]
-            && !vm.hideOnClosed && !isNotchNarrow {
-            chinWidth += (2 * max(0, displayClosedNotchHeight - 12) + 20)
-        }
-
-        return chinWidth
-    }
-
     private var shouldDisplayNowPlayingFallbackNotice: Bool {
         vm.notchState == .closed && nowPlayingFallbackNoticeActive
     }
@@ -342,362 +401,424 @@ struct ContentView: View {
             return max(0.6, scaleFactor)
         }()
 
-        ZStack(alignment: .top) {
-            VStack(spacing: 0) {
-                let mainLayout = NotchLayout()
-                    .frame(alignment: .top)
-                    .padding(
-                        .horizontal,
-                        vm.notchState == .open ? openedInsets.top : closedHorizontalPadding
-                    )
-                    .padding([.horizontal, .bottom], vm.notchState == .open ? openNotchContentPadding : 0)
-                    .background {
-                        if NotchAvoidanceController.isSupported {
-                            GeometryReader { proxy in
-                                Color.clear
-                                    .onAppear { recordClosedWidth(proxy.size.width) }
-                                    .onChange(of: proxy.size.width) { _, width in recordClosedWidth(width) }
-                                    .onChange(of: vm.notchState) { _, _ in recordClosedWidth(proxy.size.width) }
-                            }
-                        }
-                    }
-                    .background(.black)
-                    .clipShape(revealing(currentNotchShape))
-                          .overlay(alignment: .top) {
-                              displayClosedNotchHeight.isZero && vm.notchState == .closed ? nil
-                        : Rectangle()
-                            .fill(.black)
-                            .frame(height: 1)
-                            .padding(.horizontal, topCornerRadius)
-                            .clipShape(revealing(Rectangle()))
-                    }
-                    .shadow(
-                        color: ((vm.notchState == .open || isHovering) && Defaults[.enableShadow])
-                            ? .black.opacity(0.7) : .clear, radius: 6
-                    )
-                    // Removed conditional bottom padding when using custom 0 notch to keep layout stable
-                    .opacity((isNotchHeightZero && vm.notchState == .closed) ? 0.01 : 1)
-
-                mainLayout
-                    // alignment: .top matters here — without it this frame
-                    // defaults to centering, and shrinking the height for a
-                    // notification (openNotchHeight < vm.notchSize.height)
-                    // then pulls the visible top edge down by half the
-                    // difference instead of staying flush with the window's
-                    // top-anchored origin. That's what read as "the notch
-                    // sits a bit off the top of the screen."
-                    .frame(height: vm.notchState == .open ? openNotchHeight : nil, alignment: .top)
-                    .conditionalModifier(true) { view in
-                        return view
-                            .animation(vm.notchState == .open ? StandardAnimations.open : StandardAnimations.close, value: vm.notchState)
-                            .animation(.smooth, value: gestureProgress)
-                            .animation(.smooth, value: isNotchNarrow)
-                            .animation(.smooth(duration: 0.2), value: revealedSide)
-                            // Outermost on purpose: it only fires when the
-                            // closed-state content changes (the key is stable
-                            // across open/close), and when several keys change
-                            // at once the innermost animation wins, so the
-                            // open/close springs below keep precedence.
-                            .animation(reduceMotion ? nil : .smooth(duration: 0.3), value: closedNotchContent)
-                            .animation(reduceMotion ? nil : .smooth(duration: 0.35), value: visibleNotice)
-                    }
-                    .contentShape(revealing(Rectangle()))
-                    .onHover { hovering in
-                        handleHover(hovering)
-                    }
-                    .onTapGesture {
-                        if vm.notchState == .closed && !shouldDisplayNowPlayingFallbackNotice {
-                            // Whoever clicks a notice wants to see the agents.
-                            let opensAgents = visibleNotice != nil && !Defaults[.compactMode]
-                            if doOpen(), opensAgents { coordinator.currentView = .agents }
-                        }
-                    }
-                    .conditionalModifier(Defaults[.enableGestures] && !shouldDisplayNowPlayingFallbackNotice) { view in
-                        view
-                            .panGesture(direction: .down) { translation, phase in
-                                handleDownGesture(translation: translation, phase: phase)
-                            }
-                    }
-                    .conditionalModifier(Defaults[.closeGestureEnabled] && Defaults[.enableGestures] && !shouldDisplayNowPlayingFallbackNotice) { view in
-                        view
-                            .panGesture(direction: .up) { translation, phase in
-                                handleUpGesture(translation: translation, phase: phase)
-                            }
-                    }
-                    .conditionalModifier(Defaults[.enableHorizontalMediaGestures] && Defaults[.enableGestures] && !shouldDisplayNowPlayingFallbackNotice) { view in
-                        view
-                            .panGesture(direction: .left) { translation, phase in
-                                handleNextTrackGesture(translation: translation, phase: phase)
-                            }
-                            .panGesture(direction: .right) { translation, phase in
-                                handlePreviousTrackGesture(translation: translation, phase: phase)
-                            }
-                    }
-                    .onReceive(NotificationCenter.default.publisher(for: .sharingDidFinish)) { _ in
-                        scheduleCloseIfNotHovering(overNotch: vm)
-                    }
-                    // A new notification always takes the front of the stack,
-                    // even if the user had swiped away to music.
-                    .onChange(of: notificationManager.activeNotification?.id) { _, newID in
-                        if newID != nil { activityIndex = 0 }
-                    }
-                    .onChange(of: vm.notchState) { _, state in
-                        if state == .open { agentFeed.dismissNotice() }
-                    }
-                    .onChange(of: pendingApproval?.id) { _, newID in
-                        if newID != nil { activityIndex = 0 }
-                    }
-                    // Activities disappear on their own (a notification
-                    // expires, music stops). Keep the selection in range so
-                    // the stack falls back to whatever is left instead of
-                    // pointing past the end.
-                    .onChange(of: liveActivities.count) { _, count in
-                        if activityIndex >= count { activityIndex = max(count - 1, 0) }
-                    }
-                    .onChange(of: vm.isPopoverActive) { _, _ in
-                        scheduleCloseIfNotHovering(overNotch: vm)
-                    }
-                    .sensoryFeedback(.alignment, trigger: haptics)
-                    .contextMenu {
-                        Button("Settings") {
-                            DispatchQueue.main.async {
-                                SettingsWindowController.shared.showWindow()
-                            }
-                        }
-                        .keyboardShortcut(KeyEquivalent(","), modifiers: .command)
-                        //                    Button("Edit") { // Doesnt work....
-                        //                        let dn = DynamicNotch(content: EditPanelView())
-                        //                        dn.toggle()
-                        //                    }
-                        //                    .keyboardShortcut("E", modifiers: .command)
-                    }
+        notch
+            .overlay(alignment: .top) {
                 // Below a notice it would take clicks meant for the window there.
-                if vm.chinHeight > 0, visibleNotice == nil {
+                if vm.chinHeight > 0, visibleNotice == nil, let closedSize {
                     Rectangle()
                         .fill(Color.black.opacity(0.01))
-                        .frame(width: computedChinWidth, height: vm.chinHeight)
+                        .frame(width: closedSize.width, height: vm.chinHeight)
+                        .offset(y: closedSize.height)
                 }
             }
-        }
-        .padding(.bottom, 8)
-        .frame(maxWidth: windowSize.width, maxHeight: windowSize.height, alignment: .top)
-        .ignoresSafeArea(.all)
-        .compositingGroup()
-        .scaleEffect(
-            x: gestureScale,
-            y: gestureScale,
-            anchor: .top
-        )
-        .animation(.smooth, value: gestureProgress)
-        .background(dragDetector)
-        .preferredColorScheme(.dark)
-        .environmentObject(vm)
-        .onChange(of: dropInteraction.anyDropZoneTargeting) { _, isTargeted in
-            anyDropDebounceTask?.cancel()
+            .frame(maxWidth: windowSize.width, maxHeight: windowSize.height, alignment: .top)
+            .ignoresSafeArea(.all)
+            .compositingGroup()
+            .scaleEffect(
+                x: gestureScale,
+                y: gestureScale,
+                anchor: .top
+            )
+            .animation(NotchMotion.change, value: gestureProgress)
+            .background(dragDetector)
+            .preferredColorScheme(.dark)
+            .environmentObject(vm)
+            .onChange(of: dropInteraction.anyDropZoneTargeting) { _, isTargeted in
+                anyDropDebounceTask?.cancel()
 
-            if isTargeted {
-                if Defaults[.boringShelf] && vm.notchState == .closed {
-                    if doOpen() {
-                        coordinator.currentView = .shelf
-                        vm.shelfOpenedByDrag = true
+                if isTargeted {
+                    if Defaults[.boringShelf] && vm.notchState == .closed {
+                        if doOpen() {
+                            coordinator.currentView = .shelf
+                            vm.shelfOpenedByDrag = true
+                        }
                     }
-                }
-                return
-            }
-
-            anyDropDebounceTask = Task { @MainActor in
-                try? await Task.sleep(for: .milliseconds(500))
-                guard !Task.isCancelled else { return }
-
-                if dropInteraction.dropEvent {
-                    dropInteraction.dropEvent = false
                     return
                 }
 
-                dropInteraction.dropEvent = false
-                if !SharingStateManager.shared.preventNotchClose {
-                    vm.close()
+                anyDropDebounceTask = Task { @MainActor in
+                    try? await Task.sleep(for: .milliseconds(500))
+                    guard !Task.isCancelled else { return }
+
+                    if dropInteraction.dropEvent {
+                        dropInteraction.dropEvent = false
+                        return
+                    }
+
+                    dropInteraction.dropEvent = false
+                    if !SharingStateManager.shared.preventNotchClose {
+                        vm.close()
+                    }
                 }
             }
-        }
+    }
+
+    /// The shape with everything on it, and what it does when pointed at.
+    private var notch: some View {
+        let target = targetMetrics
+        return layers
+            .modifier(NotchSurface(
+                metrics: surface ?? target,
+                bubbleMetrics: bubbleMetrics,
+                canvas: windowSize,
+                extents: notchAvoidance.notchExtents(screenUUID: vm.screenUUID),
+                revealed: revealedSide,
+                hasShadow: (vm.notchState == .open || isHovering || card != nil) && Defaults[.enableShadow],
+                isInvisible: isNotchHeightZero && vm.notchState == .closed && card == nil,
+                onHover: { handleHover($0) },
+                bubble: { bubble }
+            ))
+            .onChange(of: target, initial: true) { _, target in moveShape(to: target) }
+            .onTapGesture {
+                if let card {
+                    // Next to the button: the meeting is in the Home tab.
+                    if case .meeting = card {
+                        meetings.dismiss()
+                        openNotch(on: .home)
+                    }
+                } else if vm.notchState == .closed && !shouldDisplayNowPlayingFallbackNotice {
+                    // Whoever clicks a notice wants to see the agents.
+                    let tab: NotchViews? = if visibleNotice != nil {
+                        .agents
+                    } else if case .countdown = selectedActivity {
+                        .timer
+                    } else {
+                        nil
+                    }
+                    openNotch(on: tab)
+                }
+            }
+            .conditionalModifier(Defaults[.enableGestures] && !shouldDisplayNowPlayingFallbackNotice) { view in
+                view
+                    .panGesture(direction: .down) { translation, phase in
+                        handleDownGesture(translation: translation, phase: phase)
+                    }
+            }
+            .conditionalModifier(Defaults[.closeGestureEnabled] && Defaults[.enableGestures] && !shouldDisplayNowPlayingFallbackNotice) { view in
+                view
+                    .panGesture(direction: .up) { translation, phase in
+                        handleUpGesture(translation: translation, phase: phase)
+                    }
+            }
+            .conditionalModifier(Defaults[.enableHorizontalMediaGestures] && Defaults[.enableGestures] && !shouldDisplayNowPlayingFallbackNotice) { view in
+                view
+                    .panGesture(direction: .left) { translation, phase in
+                        handleNextTrackGesture(translation: translation, phase: phase)
+                    }
+                    .panGesture(direction: .right) { translation, phase in
+                        handlePreviousTrackGesture(translation: translation, phase: phase)
+                    }
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .sharingDidFinish)) { _ in
+                scheduleCloseIfNotHovering(overNotch: vm)
+            }
+            // A new notification always takes the front of the stack,
+            // even if the user had swiped away to music.
+            .onChange(of: notificationManager.activeNotification?.id) { _, newID in
+                if newID != nil { activityIndex = 0 }
+            }
+            .onChange(of: vm.notchState) { _, state in
+                if state == .open { agentFeed.dismissNotice() }
+                recordClosedWidth()
+            }
+            .onChange(of: pendingApproval?.id) { _, newID in
+                if newID != nil { activityIndex = 0 }
+            }
+            // Activities disappear on their own (a notification
+            // expires, music stops). Keep the selection in range so
+            // the stack falls back to whatever is left instead of
+            // pointing past the end.
+            .onChange(of: liveActivities.count) { _, count in
+                if activityIndex >= count { activityIndex = max(count - 1, 0) }
+            }
+            .onChange(of: card?.id) { _, id in
+                // It may have covered an open notch the pointer has left since.
+                if id == nil { scheduleCloseIfNotHovering(overNotch: vm) }
+            }
+            .onChange(of: vm.isPopoverActive) { _, _ in
+                scheduleCloseIfNotHovering(overNotch: vm)
+            }
+            .onChange(of: bubbleItem, initial: true) { _, item in
+                // Kept while the bubble goes back in, so that it does not go blank first.
+                if let item { lastBubbleItem = item }
+            }
+            .sensoryFeedback(.alignment, trigger: haptics)
+            .contextMenu {
+                Button("Settings") {
+                    DispatchQueue.main.async {
+                        SettingsWindowController.shared.showWindow()
+                    }
+                }
+                .keyboardShortcut(KeyEquivalent(","), modifiers: .command)
+            }
     }
 
     @ViewBuilder
-    func NotchLayout() -> some View {
+    private var bubble: some View {
+        if let item = bubbleItem ?? lastBubbleItem {
+            NotchBubbleView(item: item)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .onTapGesture {
+                    if case .countdown = item { openNotch(on: .timer) } else { openNotch(on: .agents) }
+                }
+        }
+    }
+
+    /// - Parameter tab: Where to go. Compact mode has no tabs.
+    private func openNotch(on tab: NotchViews?) {
+        if doOpen(), let tab, !Defaults[.compactMode] || tab == .timer { coordinator.currentView = tab }
+    }
+}
+
+// MARK: - Layers
+
+extension ContentView {
+    /// What is on the shape. Each layer is as large as it will be in the end,
+    /// so nothing is squeezed while the shape is on its way.
+    private var layers: some View {
         @Bindable var dropInteraction = vm.dropInteraction
 
-        VStack(alignment: .leading) {
-            VStack(alignment: .leading) {
-                if coordinator.helloAnimationRunning {
-                    Spacer()
-                    HelloAnimation(onFinish: {
-                        vm.closeHello()
-                    }).frame(
-                        width: getClosedNotchSize().width,
-                        height: 80
-                    )
-                    .padding(.top, 40)
-                    Spacer()
-                } else {
-                    if shouldDisplayNowPlayingFallbackNotice,
-                       let notice = musicManager.nowPlayingNotice {
-                        nowPlayingFallbackNotice(notice)
-                            .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .top)))
-                    } else if coordinator.expandingView.type == .battery && coordinator.expandingView.show
-                        && vm.notchState == .closed && Defaults[.showPowerStatusNotifications] {
-                        PowerStatusNotice(notchWidth: vm.closedNotchSize.width, height: displayClosedNotchHeight)
-                        } else if coordinator.shouldShowSneakPeek(on: vm.screenUUID) && Defaults[.inlineOSD] && (coordinator.sneakPeekState(for: vm.screenUUID).type != .music) && (coordinator.sneakPeekState(for: vm.screenUUID).type != .battery) && vm.notchState == .closed {
-                           InlineOSD(
-                              type: coordinator.binding(for: vm.screenUUID).type,
-                              value: coordinator.binding(for: vm.screenUUID).value,
-                              icon: coordinator.binding(for: vm.screenUUID).icon,
-                              accent: coordinator.binding(for: vm.screenUUID).accent,
-                              hoverAnimation: $isHovering,
-                              gestureProgress: $gestureProgress
-                          )
-                              .transition(.opacity)
-                      } else if !liveActivities.isEmpty && vm.notchState == .closed && !vm.hideOnClosed && !isNotchNarrow {
-                          LiveActivityStack(items: liveActivities, index: $activityIndex) { item in
-                              switch item {
-                              case .notification(let notification):
-                                  NotificationLiveActivity(notification: notification)
-                              case .agent, .waitingAgents, .approval, .quota:
-                                  if let pill = item.agentPill {
-                                      AgentLiveActivity(content: pill)
-                                  }
-                              case .music:
-                                  MusicLiveActivity()
-                                      .frame(alignment: .center)
-                                      .closedNotchLyrics(isBelowNotch: $hasLyricsBelowNotch, isHidden: visibleNotice != nil)
-                              }
-                          }
-                      } else if !coordinator.expandingView.show && vm.notchState == .closed && (!musicManager.isPlaying && musicManager.isPlayerIdle) && Defaults[.showNotHumanFace] && !vm.hideOnClosed && !isNotchNarrow {
-                          BoringFaceAnimation()
-                       } else if showsHeader {
-                           // No tab bar over a notification: it's a glance,
-                           // not a place to switch between home and shelf —
-                           // and the header spans the full notch width,
-                           // which is what was stretching the whole panel
-                           // out around a short message.
-                           BoringHeader()
-                               .frame(height: max(38, displayClosedNotchHeight))
-                               .opacity(gestureProgress != 0 ? 1.0 - min(abs(gestureProgress) * 0.1, 0.3) : 1.0)
-                       }
-                        // New case to enable compact notch on external displays
-                        else if !vm.hasNotch {
-                           Rectangle().fill(.clear).frame(width: vm.closedNotchSize.width - 20, height: 11) // idle notch height is halved on non notch display
-                       } else {
-                           Rectangle().fill(.clear).frame(width: emptyNotchWidth, height: displayClosedNotchHeight)
-                       }
-
-                        if coordinator.shouldShowSneakPeek(on: vm.screenUUID) {
-                           if (coordinator.sneakPeekState(for: vm.screenUUID).type != .music) && (coordinator.sneakPeekState(for: vm.screenUUID).type != .battery) && !Defaults[.inlineOSD] && vm.notchState == .closed {
-                              SystemEventIndicatorModifier(
-                                  eventType: coordinator.binding(for: vm.screenUUID).type,
-                                  value: coordinator.binding(for: vm.screenUUID).value,
-                                  icon: coordinator.binding(for: vm.screenUUID).icon,
-                                  accent: coordinator.binding(for: vm.screenUUID).accent,
-                                  sendEventBack: { newVal in
-                                      switch coordinator.sneakPeekState(for: vm.screenUUID).type {
-                                      case .volume:
-                                          VolumeManager.shared.setAbsolute(Float32(newVal))
-                                      case .brightness:
-                                          BrightnessManager.shared.setAbsolute(value: Float32(newVal))
-                                      default:
-                                          break
-                                      }
-                                  }
-                              )
-                              .padding(.bottom, 10)
-                              .padding(.leading, 4)
-                              .padding(.trailing, 8)
-                          }
-                           // Old sneak peek music
-                           else if coordinator.sneakPeekState(for: vm.screenUUID).type == .music {
-                               if vm.notchState == .closed && !vm.hideOnClosed && Defaults[.sneakPeekStyles] == .standard {
-                                   HStack(alignment: .center) {
-                                       Image(systemName: "music.note")
-                                       GeometryReader { geo in
-                                           MarqueeText(musicManager.songTitle + " - " + musicManager.artistName, color: Defaults[.playerColorTinting] ? Color(nsColor: musicManager.avgColor).ensureMinimumBrightness(factor: 0.6) : .gray, delayDuration: 1.0, frameWidth: geo.size.width)
-                                       }
-                                   }
-                                   .foregroundStyle(.gray)
-                                   .padding(.bottom, 10)
-                               }
-                           }
-                       }
-                        }
-                      }
-                      .conditionalModifier((coordinator.shouldShowSneakPeek(on: vm.screenUUID) && (coordinator.sneakPeekState(for: vm.screenUUID).type == .music) && vm.notchState == .closed && !vm.hideOnClosed && Defaults[.sneakPeekStyles] == .standard) || (coordinator.shouldShowSneakPeek(on: vm.screenUUID) && (coordinator.sneakPeekState(for: vm.screenUUID).type != .music) && (vm.notchState == .closed))) { view in
-                          view
-                              .fixedSize()
-                      }
-                      .agentNotice(visibleNotice, width: visibleNotice.map(noticeWidth) ?? 0)
-                      .zIndex(1)
-            if vm.notchState == .open {
-                VStack {
-                    // An open notch with a live notification is showing the
-                    // reply UI — the usual tabs can wait until it's dismissed.
-                    if let request = pendingApproval {
-                        ApprovalExpandedView(request: request)
-                            .id(request.id)
-                    } else if let notification = notificationManager.activeNotification {
-                        NotificationExpandedView(notification: notification)
-                            .id(notification.id)
-                    } else if Defaults[.compactMode] && !vm.shelfOpenedByDrag {
-                        // Player only — no tab switching, so currentView is
-                        // ignored here rather than offering a shelf the
-                        // compact layout has no room (or tab bar) for.
-                        // The exception is a file drag (vm.shelfOpenedByDrag),
-                        // which falls through to the Shelf below so the
-                        // drop has somewhere to land.
-                        // 336 = Atoll's 420 base less 20%, which also lands
-                        // within a few points of their Dynamic Island width
-                        // (340) — the tighter of their two compact sizes.
-                        CompactHomeView(
-                            albumArtNamespace: albumArtNamespace,
-                            horizontalMediaGestureFeedback: horizontalMediaGestureFeedback
-                        )
-                        .frame(width: 336)
-                        .onHover { hovering in
-                            isHoveringMusicArea = hovering
-                        }
-                        .onDisappear {
-                            isHoveringMusicArea = false
-                        }
-                    } else {
-                        switch coordinator.currentView {
-                        case .home:
-                            NotchHomeView(
-                                albumArtNamespace: albumArtNamespace,
-                                horizontalMediaGestureFeedback: horizontalMediaGestureFeedback,
-                                isHoveringMusicArea: $isHoveringMusicArea
-                            )
-                        case .agents:
-                            AgentsTabView()
-                        case .shelf:
-                            ShelfView(
-                                dropInteraction: vm.dropInteraction,
-                                animation: vm.animation
-                            )
-                        case .stats:
-                            SystemStatsView()
-                        }
+        return ZStack(alignment: .top) {
+            if let card {
+                NotchCardView(card: card)
+                    .padding(.top, displayClosedNotchHeight)
+                    .frame(width: card.size(closedHeight: displayClosedNotchHeight).width)
+                    .id(card.id)
+                    .notchExit()
+            } else if vm.notchState == .open {
+                openLayer
+                    .notchExit()
+            } else {
+                closedLayer
+                    .padding(.horizontal, closedHorizontalPadding)
+                    .fixedSize()
+                    .onGeometryChange(for: CGSize.self) { $0.size } action: { size in
+                        closedSize = size
+                        recordClosedWidth()
                     }
-                }
-                .transition(
-                    .scale(scale: 0.8, anchor: .top)
-                    .combined(with: .opacity)
-                    .animation(.smooth(duration: 0.35))
-                )
-                .zIndex(1)
-                .allowsHitTesting(vm.notchState == .open)
-                .opacity(gestureProgress != 0 ? 1.0 - min(abs(gestureProgress) * 0.1, 0.3) : 1.0)
+                    .environment(\.notchIsGrowing, false)
+                    .animation(NotchMotion.shape(growing: visibleNotice != nil, reduceMotion: reduceMotion), value: visibleNotice)
+                    .notchExit()
             }
         }
         .onDrop(of: [.fileURL, .url, .utf8PlainText, .plainText, .data], delegate: GeneralDropTargetDelegate(isTargeted: $dropInteraction.generalDropTargeting))
     }
 
+    private var openLayer: some View {
+        let size = openSize
+        return VStack(spacing: 0) {
+            if showsHeader {
+                BoringHeader()
+                    .frame(height: NotchSizing.headerHeight(closedHeight: displayClosedNotchHeight))
+                    .padding(.horizontal, NotchSizing.headerPadding)
+                    .padding(.bottom, NotchSizing.headerSpacing)
+                    .notchEntrance()
+            } else {
+                Color.clear
+                    .frame(height: displayClosedNotchHeight)
+            }
+            ZStack(alignment: .top) {
+                openSection
+            }
+            .padding(.horizontal, openedInsets.top + openNotchContentPadding)
+        }
+        .frame(width: size.width, height: size.height, alignment: .top)
+        .opacity(gestureProgress != 0 ? 1.0 - min(abs(gestureProgress) * 0.1, 0.3) : 1.0)
+    }
+
+    @ViewBuilder
+    private var openSection: some View {
+        let content = openContent
+        switch content {
+        case .approval(let request):
+            ApprovalExpandedView(request: request)
+                .frame(height: openSize.height - displayClosedNotchHeight - openNotchContentPadding)
+                .id(request.id)
+                .notchEntrance()
+                .notchExit()
+        case .notification(let notification):
+            NotificationExpandedView(notification: notification)
+                .frame(width: NotificationExpandedView.width)
+                .id(notification.id)
+                .notchEntrance()
+                .notchExit()
+        case .compact:
+            CompactHomeView(horizontalMediaGestureFeedback: horizontalMediaGestureFeedback)
+                .frame(width: CompactHomeView.width)
+                .fixedSize(horizontal: false, vertical: true)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { compactContentHeight = $0 }
+                .onHover { hovering in
+                    isHoveringMusicArea = hovering
+                }
+                .onDisappear {
+                    isHoveringMusicArea = false
+                }
+                .notchEntrance()
+                .notchExit()
+        case .tab(let tab):
+            tabContent(tab)
+                .frame(height: NotchSizing.contentHeight(section(tab), closedHeight: displayClosedNotchHeight))
+                .id(tab)
+                .notchExit()
+        }
+    }
+
+    @ViewBuilder
+    private func tabContent(_ tab: NotchViews) -> some View {
+        switch tab {
+        case .home:
+            NotchHomeView(
+                horizontalMediaGestureFeedback: horizontalMediaGestureFeedback,
+                isHoveringMusicArea: $isHoveringMusicArea
+            )
+        case .agents:
+            AgentsTabView()
+                .onReceive(agentFeed.board.objectWillChange) { _ in
+                    // The height follows the number of rows, but only here.
+                    Task { @MainActor in agentRowsVersion += 1 }
+                }
+        case .shelf:
+            ShelfView(dropInteraction: vm.dropInteraction)
+                .notchEntrance()
+        case .notes:
+            NotesTabView()
+        case .stats:
+            SystemStatsView()
+                .notchEntrance()
+        case .timer:
+            TimerPanel()
+        }
+    }
+
+    @ViewBuilder
+    private var closedLayer: some View {
+        switch closedNotchContent {
+        case .hello:
+            HelloAnimation(onFinish: {
+                vm.closeHello()
+            })
+            .frame(width: getClosedNotchSize().width, height: 80)
+            .padding(.top, 40)
+            .notchExit()
+        case .nowPlayingFallback:
+            if let notice = musicManager.nowPlayingNotice {
+                nowPlayingFallbackNotice(notice)
+                    .notchEntrance()
+                    .notchExit()
+            }
+        case .batteryStatus:
+            PowerStatusNotice(notchWidth: vm.closedNotchSize.width, height: displayClosedNotchHeight)
+                .notchEntrance()
+                .notchExit()
+        case .osd(let type) where type != .music && type != .battery && Defaults[.inlineOSD]:
+            InlineOSD(
+                type: coordinator.binding(for: vm.screenUUID).type,
+                value: coordinator.binding(for: vm.screenUUID).value,
+                icon: coordinator.binding(for: vm.screenUUID).icon,
+                accent: coordinator.binding(for: vm.screenUUID).accent,
+                hoverAnimation: $isHovering,
+                gestureProgress: $gestureProgress
+            )
+            .notchEntrance()
+            .notchExit()
+        case .osd, .activities, .face, .idle:
+            VStack(alignment: .leading, spacing: 0) {
+                closedRow
+                sneakPeekRow
+            }
+            .agentNotice(visibleNotice, width: visibleNotice.map(noticeWidth) ?? 0)
+            .notchExit()
+        }
+    }
+
+    /// The row beside the hardware's notch.
+    @ViewBuilder
+    private var closedRow: some View {
+        if showsActivities {
+            LiveActivityStack(items: liveActivities, index: $activityIndex) { item in
+                switch item {
+                case .notification(let notification):
+                    NotificationLiveActivity(notification: notification)
+                case .agent, .waitingAgents, .approval, .quota:
+                    if let pill = item.agentPill {
+                        AgentLiveActivity(content: pill)
+                    }
+                case .countdown(let countdown):
+                    CountdownLiveActivity(countdown: countdown)
+                case .music:
+                    MusicLiveActivity()
+                        .frame(alignment: .center)
+                        .closedNotchLyrics(isBelowNotch: $hasLyricsBelowNotch, isHidden: visibleNotice != nil)
+                }
+            }
+            .notchEntrance()
+            .notchExit()
+        } else if showsFace {
+            BoringFaceAnimation()
+                .notchEntrance()
+                .notchExit()
+        } else if !vm.hasNotch {
+            // idle notch height is halved on non notch display
+            Color.clear.frame(width: vm.closedNotchSize.width - 20, height: 11)
+        } else {
+            Color.clear.frame(width: emptyNotchWidth, height: displayClosedNotchHeight)
+        }
+    }
+
+    private var showsActivities: Bool {
+        !liveActivities.isEmpty && !vm.hideOnClosed && !isNotchNarrow
+    }
+
+    private var showsFace: Bool {
+        !coordinator.expandingView.show && !musicManager.isPlaying && musicManager.isPlayerIdle
+            && Defaults[.showNotHumanFace] && !vm.hideOnClosed && !isNotchNarrow
+    }
+
+    /// Volume and the like, or the song, for a moment.
+    @ViewBuilder
+    private var sneakPeekRow: some View {
+        if coordinator.shouldShowSneakPeek(on: vm.screenUUID) {
+            let state = coordinator.sneakPeekState(for: vm.screenUUID)
+            if state.type == .music {
+                if !vm.hideOnClosed && Defaults[.sneakPeekStyles] == .standard {
+                    HStack(alignment: .center) {
+                        Image(systemName: "music.note")
+                        GeometryReader { geo in
+                            MarqueeText(musicManager.songTitle + " - " + musicManager.artistName, color: Defaults[.playerColorTinting] ? Color(nsColor: musicManager.avgColor).ensureMinimumBrightness(factor: 0.6) : .gray, delayDuration: 1.0, frameWidth: geo.size.width)
+                        }
+                    }
+                    .foregroundStyle(.gray)
+                    .padding(.bottom, 10)
+                    .notchEntrance()
+                    .notchExit()
+                }
+            } else if state.type != .battery && !Defaults[.inlineOSD] {
+                SystemEventIndicatorModifier(
+                    eventType: coordinator.binding(for: vm.screenUUID).type,
+                    value: coordinator.binding(for: vm.screenUUID).value,
+                    icon: coordinator.binding(for: vm.screenUUID).icon,
+                    accent: coordinator.binding(for: vm.screenUUID).accent,
+                    sendEventBack: { newVal in
+                        switch coordinator.sneakPeekState(for: vm.screenUUID).type {
+                        case .volume:
+                            VolumeManager.shared.setAbsolute(Float32(newVal))
+                        case .brightness:
+                            BrightnessManager.shared.setAbsolute(value: Float32(newVal))
+                        default:
+                            break
+                        }
+                    }
+                )
+                .padding(.bottom, 10)
+                .padding(.leading, 4)
+                .padding(.trailing, 8)
+                .notchEntrance()
+                .notchExit()
+            }
+        }
+    }
+
+    @ViewBuilder
     private func nowPlayingFallbackNotice(_ notice: NowPlayingFallbackNotice) -> some View {
         HStack(spacing: 11) {
             Image(systemName: "exclamationmark.triangle.fill")
@@ -780,9 +901,6 @@ struct ContentView: View {
         return margin + (2 * inlineMusicPeekLabelWidth)
     }
 
-    /// Space reserved for the title (left of the cutout) and artist (right).
-    private let inlineMusicPeekLabelWidth: CGFloat = 110
-
     @ViewBuilder
     func MusicLiveActivity() -> some View {
         HStack(spacing: 0) {
@@ -812,7 +930,6 @@ struct ContentView: View {
                     RoundedRectangle(
                         cornerRadius: closedCornerRadius)
                 )
-                .matchedGeometryEffect(id: "albumArt", in: albumArtNamespace)
                 .frame(
                     width: scaledArtSize,
                     height: scaledArtSize
@@ -908,18 +1025,14 @@ struct ContentView: View {
             EmptyView()
         }
     }
-
 }
+
 // MARK: - Gesture & Hover Handling
 
 extension ContentView {
     @discardableResult
     private func doOpen() -> Bool {
-        var didOpen = false
-        withAnimation(animationSpring) {
-            didOpen = vm.open()
-        }
-        return didOpen
+        vm.open()
     }
 
     // MARK: - Hover Management
@@ -943,6 +1056,13 @@ extension ContentView {
                 }
             }
         }
+    }
+
+    /// A few points beside it are as good, for whoever aims at the edge.
+    private func isOnClosedNotch(_ point: CGPoint) -> Bool {
+        guard vm.notchState == .closed, let rect = notchRectOnScreen(targetMetrics) else { return true }
+        // At the very top the pointer is on the edge of the display, not inside.
+        return rect.insetBy(dx: -4, dy: -4).contains(point)
     }
 
     private var isPointerBelowNotch: Bool {
@@ -970,6 +1090,7 @@ extension ContentView {
         }
 
         if hovering {
+            formerNotchRect = nil
             withAnimation(animationSpring) {
                 isHovering = true
             }
@@ -983,6 +1104,11 @@ extension ContentView {
                 notificationManager.holdActive()
             }
 
+            if card != nil {
+                meetings.hold()
+                return
+            }
+
             if vm.notchState == .closed && Defaults[.enableHaptics] {
                 haptics.toggle()
             }
@@ -994,6 +1120,9 @@ extension ContentView {
 
             hoverTask = Task {
                 try? await Task.sleep(for: .seconds(Defaults[.minimumHoverDuration]))
+                // On its way to the menu bar the pointer only passes by.
+                // While the notch folds it may still be under the pointer, and gone a moment later.
+                guard await PointerIntent.rests(where: isOnClosedNotch) else { return }
                 // Lyrics and notices cover the top of other windows. Pointing there is no reason to
                 // open the notch.
                 var wasBelowNotch = false
@@ -1006,7 +1135,7 @@ extension ContentView {
 
                 await MainActor.run {
                     guard self.vm.notchState == .closed,
-                          self.isHovering,
+                          self.isHovering, self.card == nil,
                           !self.shouldDisplayNowPlayingFallbackNotice,
                           !self.coordinator.shouldShowSneakPeek(on: self.vm.screenUUID) else { return }
 
@@ -1016,13 +1145,20 @@ extension ContentView {
         } else {
             hoverTask = Task {
                 try? await Task.sleep(for: .milliseconds(hoverExitDelayMilliseconds))
+                // A shorter tab may leave the pointer outside without it having moved.
+                while !Task.isCancelled, let rect = formerNotchRect, vm.notchState == .open,
+                      rect.contains(NSEvent.mouseLocation) {
+                    try? await Task.sleep(for: .milliseconds(100))
+                }
                 guard !Task.isCancelled else { return }
+                formerNotchRect = nil
 
                 await MainActor.run {
                     withAnimation(animationSpring) {
                         self.isHovering = false
                     }
 
+                    self.meetings.resume()
                     // Pointer left — let the notification age out again.
                     self.notificationManager.resumeDismiss()
 
@@ -1044,12 +1180,15 @@ extension ContentView {
     // MARK: - Gesture Handling
 
     private func handleDownGesture(translation: CGFloat, phase: NSEvent.Phase) {
-        guard vm.notchState == .closed else { return }
+        guard vm.notchState == .closed, card == nil else { return }
 
         if phase == .ended {
             withAnimation(animationSpring) { gestureProgress = .zero }
             return
         }
+
+        // Scrolling reports the whole window; it has to begin on the notch.
+        guard gestureProgress != .zero || isOnClosedNotch(PointerIntent.location()) else { return }
 
         withAnimation(animationSpring) {
             gestureProgress = (translation / Defaults[.gestureSensitivity]) * 20
@@ -1067,6 +1206,10 @@ extension ContentView {
     }
 
     private func handleUpGesture(translation: CGFloat, phase: NSEvent.Phase) {
+        if case .meeting = card {
+            if translation > Defaults[.gestureSensitivity] / 4 { meetings.dismiss() }
+            return
+        }
         guard vm.notchState == .open && !vm.isHoveringCalendar else { return }
 
         withAnimation(animationSpring) {
@@ -1137,7 +1280,7 @@ extension ContentView {
     }
 
     private func triggerHorizontalMediaFeedback(_ feedback: CGFloat) {
-        withAnimation(.interactiveSpring(response: 0.18, dampingFraction: 0.62)) {
+        withAnimation(NotchMotion.touch) {
             horizontalMediaGestureFeedback = feedback
             if vm.notchState == .closed {
                 gestureProgress = 2

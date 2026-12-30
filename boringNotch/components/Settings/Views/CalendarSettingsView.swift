@@ -17,6 +17,8 @@ struct CalendarSettings: View {
     @Default(.autoScrollToNextEvent) var autoScrollToNextEvent
     @Default(.calendarWeekView) var calendarWeekView
     @Default(.weekStartDay) var weekStartDay
+    @Default(.meetingNotices) private var meetingNotices
+    @Default(.meetingNoticeLeadMinutes) private var meetingNoticeLeadMinutes
 
     var body: some View {
         Form {
@@ -58,6 +60,21 @@ struct CalendarSettings: View {
                 }
             } header: {
                 Text("Events")
+            }
+
+            Section {
+                Defaults.Toggle(key: .meetingNotices) {
+                    Text("Announce meetings in the notch")
+                }
+                if meetingNotices {
+                    Picker("Before the start", selection: $meetingNoticeLeadMinutes) {
+                        ForEach([1, 2, 5, 10, 15], id: \.self) { Text("\($0) min").tag($0) }
+                    }
+                }
+            } header: {
+                Text("Meetings")
+            } footer: {
+                Text("Only events with a video call link. Declined and all-day events are left out.")
             }
 
             Section(header: Text("Calendars")) {

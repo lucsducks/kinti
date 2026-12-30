@@ -65,23 +65,23 @@ struct FileShareView: View {
                         .fill(Color.white.opacity(
                             dropInteraction.dropZoneTargeting ? 0.11 : 0.09
                         ))
-                        .frame(width: 55, height: 55)
+                        .frame(width: 46, height: 46)
                     Group {
-                        if let icon = quickShare.icon(for: selectedProvider.id, size: 34) {
+                        if let icon = quickShare.icon(for: selectedProvider.id, size: 28) {
                             Image(nsImage: icon)
                                 .resizable().scaledToFit()
                         } else {
                             Image(systemName: "square.and.arrow.up")
                         }
                     }
-                    .frame(width: 34, height: 34)
+                    .frame(width: 28, height: 28)
                         .foregroundStyle(
                             dropInteraction.dropZoneTargeting ? Color.accentColor : Color.gray
                         )
                         .scaleEffect(
                             dropInteraction.dropZoneTargeting ? 1.06 : 1.0
                         )
-                        .animation(.spring(response: 0.36, dampingFraction: 0.7), value: dropInteraction.dropZoneTargeting)
+                        .animation(NotchMotion.interactive, value: dropInteraction.dropZoneTargeting)
                 }
 
                 Text(selectedProvider.id)
@@ -89,7 +89,7 @@ struct FileShareView: View {
                     .foregroundColor(.white.opacity(0.8))
                     .multilineTextAlignment(.center)
             }
-            .padding(18)
+            .padding(8)
 
             // Loading overlay
             if isProcessing || quickShare.isPickerOpen {

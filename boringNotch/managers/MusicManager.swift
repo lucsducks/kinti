@@ -92,7 +92,6 @@ final class MusicManager: ObservableObject {
     @Published var isPlaying = false
     @Published var album: String = ""
     @Published var isPlayerIdle: Bool = true
-    @Published var animations: BoringAnimations = .init()
     @Published var avgColor: NSColor = .white
     @Published var bundleIdentifier: String?
     @Published var audioCaptureBundleIdentifiers: [String] = []
@@ -499,7 +498,7 @@ final class MusicManager: ObservableObject {
         let playingStateChanged = state.isPlaying != self.isPlaying
         if playingStateChanged {
             NSLog("Playback state changed: \(state.isPlaying ? "Playing" : "Paused")")
-            withAnimation(.smooth) {
+            withAnimation(NotchMotion.change) {
                 self.isPlaying = state.isPlaying
                 self.updateIdleState(state: state.isPlaying)
             }
@@ -713,7 +712,7 @@ final class MusicManager: ObservableObject {
     func updateAlbumArt(newAlbumArt: NSImage) {
         workItem?.cancel()
         averageColorTask?.cancel()
-        withAnimation(.smooth) {
+        withAnimation(NotchMotion.change) {
             self.albumArt = newAlbumArt
             if Defaults[.coloredSpectrogram] {
                 self.calculateAverageColor()
@@ -740,7 +739,7 @@ final class MusicManager: ObservableObject {
                 return
             }
 
-            withAnimation(.smooth) {
+            withAnimation(NotchMotion.change) {
                 self.avgColor = color ?? .white
             }
         }

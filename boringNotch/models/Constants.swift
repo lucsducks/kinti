@@ -492,6 +492,8 @@ extension Defaults.Keys {
     static let inlineOSD = Key<Bool>(PreferenceCompatibility.migratedKeyName("inlineOSD", from: "inlineHUD"), default: false)
 
     // MARK: Layout
+    /// Shows the second most important activity in a bubble beside the closed notch.
+    static let secondActivityBubble = Key<Bool>("secondActivityBubble", default: true)
     /// Swaps the opened notch for a smaller, player-only layout: no tab
     /// bar, calendar or mirror. Off by default so existing users keep the
     /// layout they already have.
@@ -551,6 +553,19 @@ extension Defaults.Keys {
     static let calendarWeekView = Key<Bool>("calendarWeekView", default: false)
     static let weekStartDay = Key<WeekStartDay>("weekStartDay", default: .system)
     static let joinMeetingOnEventTap = Key<Bool>("joinMeetingOnEventTap", default: true)
+
+    // MARK: Meeting notice
+    /// Without access to the calendar it never shows anything, nor asks for it.
+    static let meetingNotices = Key<Bool>("meetingNotices", default: true)
+    static let meetingNoticeLeadMinutes = Key<Int>("meetingNoticeLeadMinutes", default: 2)
+    /// Start times by event, so that none is announced twice.
+    static let announcedMeetings = Key<[String: Double]>("announcedMeetings", default: [:])
+
+    // MARK: Timers and notes
+    static let timersEnabled = Key<Bool>("timersEnabled", default: true)
+    static let countdownSound = Key<Bool>("countdownSound", default: true)
+    static let customTimerMinutes = Key<Int>("customTimerMinutes", default: 10)
+    static let quickNotesEnabled = Key<Bool>("quickNotesEnabled", default: true)
 
     // MARK: Fullscreen Media Detection
     static let hideNotchOption = Key<HideNotchOption>("hideNotchOption", default: .nowPlayingOnly)

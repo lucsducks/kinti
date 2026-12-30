@@ -41,12 +41,12 @@ final class SystemStatsTests: XCTestCase {
     }
 
     func testOptionalTabsFollowTheirSettings() {
-        XCTAssertEqual(visibleTabs(agentsEnabled: false, shelfEnabled: true, statsEnabled: false).map(\.view), [.home, .shelf])
-        XCTAssertEqual(visibleTabs(agentsEnabled: false, shelfEnabled: false, statsEnabled: true).map(\.view), [.home, .stats])
-        XCTAssertEqual(visibleTabs(agentsEnabled: false, shelfEnabled: true, statsEnabled: true).map(\.view), [.home, .shelf, .stats])
+        XCTAssertEqual(visibleTabs(agentsEnabled: false, shelfEnabled: true, notesEnabled: false, statsEnabled: false).map(\.view), [.home, .shelf])
+        XCTAssertEqual(visibleTabs(agentsEnabled: false, shelfEnabled: false, notesEnabled: false, statsEnabled: true).map(\.view), [.home, .stats])
+        XCTAssertEqual(visibleTabs(agentsEnabled: false, shelfEnabled: true, notesEnabled: false, statsEnabled: true).map(\.view), [.home, .shelf, .stats])
         XCTAssertEqual(
-            visibleTabs(agentsEnabled: true, shelfEnabled: true, statsEnabled: true).map(\.view),
-            [.home, .agents, .shelf, .stats]
+            visibleTabs(agentsEnabled: true, shelfEnabled: true, notesEnabled: true, statsEnabled: true).map(\.view),
+            [.home, .agents, .shelf, .notes, .stats]
         )
     }
 

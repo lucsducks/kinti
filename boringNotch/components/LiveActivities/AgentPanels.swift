@@ -59,7 +59,7 @@ struct AgentHomeZone: View {
 
     var body: some View {
         Button {
-            withAnimation(.smooth) { BoringViewCoordinator.shared.currentView = .agents }
+            withAnimation(NotchMotion.change) { BoringViewCoordinator.shared.currentView = .agents }
         } label: {
             VStack(alignment: .leading, spacing: 0) {
                 header
@@ -172,7 +172,7 @@ struct AgentsTabView: View {
                 } else {
                     AgentClock { now in
                         ScrollView {
-                            VStack(spacing: 0) {
+                            LazyVStack(spacing: 0) {
                                 ForEach(board.activities) { row($0, now: now) }
                             }
                         }
@@ -181,6 +181,7 @@ struct AgentsTabView: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .notchEntrance()
 
             if showsLimits {
             Rectangle().fill(AgentStyle.separator).frame(width: 1)
@@ -207,6 +208,7 @@ struct AgentsTabView: View {
             }
             .frame(width: 215)
             .frame(maxHeight: .infinity, alignment: .topLeading)
+            .notchEntrance(step: 1)
             }
         }
         .padding(.top, 2)
@@ -250,7 +252,7 @@ struct AgentsTabView: View {
                 .frame(width: 42, alignment: .trailing)
         }
         .lineLimit(1)
-        .frame(height: 24)
+        .frame(height: 22.5)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: "\(AgentStyle.sentence(for: activity)), \(AgentStyle.age(since: activity.updatedAt, now: now))"))
     }
@@ -261,9 +263,12 @@ struct AgentsTabView: View {
 /// Open-notch card with Allow / Deny. Deny is the safe default: nothing is
 /// allowed unless the user clicks Allow before the request expires.
 struct ApprovalExpandedView: View {
+    static let width: CGFloat = commandWidth + 16 + ApprovalButtonStyle.width + 8
+    private static let commandWidth: CGFloat = 330
+
     /// Lower for commands that fit in one line.
-    static func height(for request: ApprovalRequest) -> CGFloat {
-        request.summary.count > 40 ? 152 : 132
+    static func height(for request: ApprovalRequest, closedHeight: CGFloat) -> CGFloat {
+        closedHeight + openNotchContentPadding + (request.summary.count > 40 ? 94 : 74)
     }
 
     @ObservedObject private var monitor = AgentActivityFeedMonitor.shared
@@ -303,7 +308,7 @@ struct ApprovalExpandedView: View {
                     .background(.white.opacity(0.11), in: RoundedRectangle(cornerRadius: 8))
                     .help(request.summary)
             }
-            .frame(width: 330)
+            .frame(width: Self.commandWidth)
 
             VStack(spacing: 7) {
                 Button("Allow") {
@@ -323,6 +328,8 @@ struct ApprovalExpandedView: View {
 }
 
 private struct ApprovalButtonStyle: ButtonStyle {
+    static let width: CGFloat = 92
+
     let fill: Color
     let text: Color
 
@@ -341,7 +348,7 @@ private struct ApprovalButtonBody: View {
         configuration.label
             .font(.system(size: 12, weight: .semibold))
             .foregroundStyle(text)
-            .frame(width: 92, height: 28)
+            .frame(width: ApprovalButtonStyle.width, height: 28)
             .background(fill, in: RoundedRectangle(cornerRadius: 8))
             .contentShape(RoundedRectangle(cornerRadius: 8))
             .brightness(isHovering ? 0.08 : 0)

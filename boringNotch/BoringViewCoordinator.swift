@@ -47,6 +47,8 @@ final class BoringViewCoordinator: ObservableObject {
 
     @Published var currentView: NotchViews = .home
     @Published var helloAnimationRunning: Bool = false
+    /// Titles and notes are for the owner only.
+    @Published var isScreenLocked: Bool = false
     private var osdEnableTask: Task<Void, Never>?
 
     @AppStorage("firstLaunch") var firstLaunch: Bool = true
@@ -93,6 +95,8 @@ final class BoringViewCoordinator: ObservableObject {
     private var boringShelfCancellable: AnyCancellable?
     private var systemStatsCancellable: AnyCancellable?
     private var agentFeedCancellable: AnyCancellable?
+    private var timersCancellable: AnyCancellable?
+    private var notesCancellable: AnyCancellable?
     private var osdSourceCancellables: [AnyCancellable] = []
     private var notificationLiveActivityCancellable: AnyCancellable?
     private var uiEventCancellable: AnyCancellable?
@@ -214,6 +218,22 @@ final class BoringViewCoordinator: ObservableObject {
                 }
             }
 
+        timersCancellable = Defaults.publisher(.timersEnabled)
+            .sink { [weak self] change in
+                Task { @MainActor in
+                    guard let self, !change.newValue, self.currentView == .timer else { return }
+                    self.currentView = .home
+                }
+            }
+
+        notesCancellable = Defaults.publisher(.quickNotesEnabled)
+            .sink { [weak self] change in
+                Task { @MainActor in
+                    guard let self, !change.newValue, self.currentView == .notes else { return }
+                    self.currentView = .home
+                }
+            }
+
         // Observe changes to the notification live activity toggle; it owns
         // the notification watcher lifecycle.
         notificationLiveActivityCancellable = Defaults.publisher(.notificationLiveActivity)
@@ -267,7 +287,7 @@ final class BoringViewCoordinator: ObservableObject {
                 // If we don't have a state for this screen yet, initialize it
                 var state = self.sneakPeekStates[uuid] ?? SneakPeekState(targetScreenUUID: uuid)
 
-                withAnimation(.smooth) {
+                withAnimation(NotchMotion.change) {
                     state.show = status
                     state.type = type
                     state.value = value
@@ -413,7 +433,7 @@ final class BoringViewCoordinator: ObservableObject {
         browser: BrowserType = .chromium
     ) {
         Task { @MainActor in
-            withAnimation(.smooth) {
+            withAnimation(NotchMotion.change) {
                 self.expandingView.show = status
                 self.expandingView.type = type
                 self.expandingView.value = value

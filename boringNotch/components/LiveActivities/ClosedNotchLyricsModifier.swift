@@ -185,6 +185,6 @@ private struct ClosedNotchLyricsModifier: ViewModifier {
 
     private func show(_ newLine: Line?) {
         guard newLine?.start != line?.start || newLine?.text != line?.text else { return }
-        withAnimation(.smooth(duration: 0.35)) { line = newLine }
+        withAnimation(NotchMotion.change) { line = newLine }
     }
 }

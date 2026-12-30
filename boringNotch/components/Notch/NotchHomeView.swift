@@ -14,7 +14,6 @@ import SwiftUI
 
 struct MusicPlayerView: View {
     @EnvironmentObject var vm: BoringViewModel
-    let albumArtNamespace: Namespace.ID
     let horizontalMediaGestureFeedback: CGFloat
     @Binding var isHoveringMusicArea: Bool
     /// A narrow zone next to others: a small cover with the title beside it,
@@ -26,11 +25,11 @@ struct MusicPlayerView: View {
             if isNarrow {
                 MusicControlsView(
                     horizontalMediaGestureFeedback: horizontalMediaGestureFeedback,
-                    narrowArtNamespace: albumArtNamespace
+                    hasCover: true
                 )
             } else {
                 HStack {
-                    AlbumArtView(vm: vm, albumArtNamespace: albumArtNamespace).frame(width: 120).padding(.all, 5 * (vm.notchSize.height / 190))
+                    AlbumArtView(vm: vm).frame(width: 120).padding(.all, 5)
                     MusicControlsView(horizontalMediaGestureFeedback: horizontalMediaGestureFeedback)
                         .compositingGroup()
                 }
@@ -49,7 +48,6 @@ struct MusicPlayerView: View {
 struct AlbumArtView: View {
     @ObservedObject var musicManager = MusicManager.shared
     @ObservedObject var vm: BoringViewModel
-    let albumArtNamespace: Namespace.ID
     var cornerRadius = MusicPlayerImageSizes.cornerRadiusInset.opened
     var appIconSize: CGFloat = 30
     @Default(.showMediaSourceAppIcon) private var showMediaSourceAppIcon
@@ -107,7 +105,6 @@ struct AlbumArtView: View {
             .clipShape(
                 RoundedRectangle(cornerRadius: cornerRadius)
             )
-            .matchedGeometryEffect(id: "albumArt", in: albumArtNamespace)
     }
 
     @ViewBuilder
@@ -128,7 +125,7 @@ struct MusicControlsView: View {
     @EnvironmentObject var vm: BoringViewModel
     let horizontalMediaGestureFeedback: CGFloat
     /// Set in a narrow zone, where the cover is part of this view.
-    var narrowArtNamespace: Namespace.ID?
+    var hasCover = false
     @State private var sliderValue: Double = 0
     @State private var dragging: Bool = false
     @State private var lastDragged: Date = .distantPast
@@ -140,10 +137,10 @@ struct MusicControlsView: View {
 
     var body: some View {
         Group {
-            if let narrowArtNamespace {
+            if hasCover {
                 VStack(spacing: 0) {
                     HStack(spacing: 11) {
-                        AlbumArtView(vm: vm, albumArtNamespace: narrowArtNamespace, cornerRadius: 9, appIconSize: 18)
+                        AlbumArtView(vm: vm, cornerRadius: 9, appIconSize: 18)
                             .frame(width: Self.narrowArtSize, height: Self.narrowArtSize)
                         GeometryReader { geo in
                             songInfo(width: geo.size.width, font: .system(size: 13, weight: .semibold))
@@ -304,7 +301,7 @@ struct MusicControlSlotButton: View {
                     MusicManager.shared.previousTrack()
                 }
                 .scaleEffect(horizontalMediaGestureFeedback > 0 ? 1.12 : 1)
-                .animation(.interactiveSpring(response: 0.18, dampingFraction: 0.62), value: horizontalMediaGestureFeedback)
+                .animation(NotchMotion.touch, value: horizontalMediaGestureFeedback)
             case .playPause:
                 HoverButton(icon: musicManager.isPlaying ? "pause.fill" : "play.fill", scale: .large) {
                     MusicManager.shared.togglePlay()
@@ -314,7 +311,7 @@ struct MusicControlSlotButton: View {
                     MusicManager.shared.nextTrack()
                 }
                 .scaleEffect(horizontalMediaGestureFeedback < 0 ? 1.12 : 1)
-                .animation(.interactiveSpring(response: 0.18, dampingFraction: 0.62), value: horizontalMediaGestureFeedback)
+                .animation(NotchMotion.touch, value: horizontalMediaGestureFeedback)
             case .repeatMode:
                 HoverButton(icon: repeatIcon, iconColor: repeatIconColor, scale: .medium) {
                     MusicManager.shared.toggleRepeat()
@@ -649,7 +646,6 @@ struct NotchHomeView: View {
     @ObservedObject var coordinator = BoringViewCoordinator.shared
     @ObservedObject private var agentFeed = AgentActivityFeedMonitor.shared
     @ObservedObject private var agentBoard = AgentActivityFeedMonitor.shared.board
-    let albumArtNamespace: Namespace.ID
     let horizontalMediaGestureFeedback: CGFloat
     @Binding var isHoveringMusicArea: Bool
     @Default(.hidePlayerWhenAppClosed) private var hidePlayerWhenAppClosed
@@ -659,7 +655,6 @@ struct NotchHomeView: View {
 
     var body: some View {
         mainContent
-            .transition(.opacity)
     }
 
     private var shouldShowCamera: Bool {
@@ -689,12 +684,11 @@ struct NotchHomeView: View {
                 }
                 content(of: zone, layout: layout)
                     .frame(width: layout.width(of: zone))
-                    .transition(.opacity)
+                    .notchEntrance(step: index)
+                    .notchExit()
             }
         }
-        .animation(reduceMotion ? nil : .smooth, value: layout)
-        .transition(.opacity)
-        .blur(radius: vm.notchState == .closed ? 30 : 0)
+        .animation(reduceMotion ? nil : NotchMotion.change, value: layout)
     }
 
     @ViewBuilder
@@ -703,7 +697,6 @@ struct NotchHomeView: View {
         switch zone {
         case .music:
             MusicPlayerView(
-                albumArtNamespace: albumArtNamespace,
                 horizontalMediaGestureFeedback: horizontalMediaGestureFeedback,
                 isHoveringMusicArea: $isHoveringMusicArea,
                 isNarrow: width < NotchHomeLayout.widePlayerWidth
@@ -727,7 +720,6 @@ struct NotchHomeView: View {
         case .camera:
             CameraPreviewView(camera: vm.camera)
                 .scaledToFit()
-                .opacity(vm.notchState == .closed ? 0 : 1)
         }
     }
 }
@@ -867,7 +859,7 @@ struct CustomSlider: View {
                         lastDragged = Date()
                     }
             )
-            .animation(.spring(response: 0.35, dampingFraction: 0.7), value: dragging)
+            .animation(NotchMotion.interactive, value: dragging)
         }
     }
 }

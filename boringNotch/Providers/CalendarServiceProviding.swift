@@ -81,6 +81,16 @@ class CalendarService: CalendarServiceProviding {
         return events.sorted { $0.start < $1.start }
     }
 
+    /// Without reminders, which take much longer, and without canceled events.
+    func calendarEvents(from start: Date, to end: Date, calendars ids: [String]) -> [EventModel] {
+        guard hasAccess(to: .event) else { return [] }
+        let calendars = store.calendars(for: .event).filter { ids.contains($0.calendarIdentifier) }
+        guard !calendars.isEmpty else { return [] }
+        return store.events(matching: store.predicateForEvents(withStart: start, end: end, calendars: calendars))
+            .filter { $0.status != .canceled }
+            .compactMap { EventModel(from: $0) }
+    }
+
     private func fetchReminders(from start: Date, to end: Date, calendars: [EKCalendar]) async -> [EventModel] {
         return await withCheckedContinuation { continuation in
             // Create predicate for reminders with due dates in the specified range

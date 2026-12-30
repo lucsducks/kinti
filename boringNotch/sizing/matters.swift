@@ -10,8 +10,12 @@ import Foundation
 import SwiftUI
 
 let shadowPadding: CGFloat = 20
+/// The largest the open notch gets. How tall it is depends on what it shows, see `NotchSizing`.
 let openNotchSize: CGSize = .init(width: 640, height: 190)
-let windowSize: CGSize = .init(width: openNotchSize.width, height: openNotchSize.height + shadowPadding)
+/// Room on either side for the bounce when it opens.
+let openNotchSideRoom: CGFloat = 12
+/// The window never changes size. Where nothing is drawn, clicks go through it.
+let windowSize: CGSize = .init(width: openNotchSize.width + 2 * openNotchSideRoom, height: openNotchSize.height + shadowPadding)
 let cornerRadiusInsets: (opened: (top: CGFloat, bottom: CGFloat), closed: (top: CGFloat, bottom: CGFloat)) = (opened: (top: 19, bottom: 24), closed: (top: 6, bottom: 14))
 
 /// What the standard open layout leaves for its content between the paddings

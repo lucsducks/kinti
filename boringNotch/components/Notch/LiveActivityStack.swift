@@ -32,6 +32,8 @@ enum LiveActivityItem: Identifiable, Equatable {
     /// A plan limit above the warning threshold.
     case quota(QuotaReading)
     case music
+    /// A timer, or an alarm about to go off.
+    case countdown(Countdown)
 
     var id: String {
         switch self {
@@ -41,6 +43,7 @@ enum LiveActivityItem: Identifiable, Equatable {
         case .approval(let request, _): "approval-\(request.id)"
         case .quota(let quota): "quota-\(quota.id)"
         case .music: "music"
+        case .countdown(let countdown): "countdown-\(countdown.id)"
         }
     }
 
@@ -51,7 +54,7 @@ enum LiveActivityItem: Identifiable, Equatable {
         case .waitingAgents(let activities): AgentPillContent(waiting: activities)
         case .approval(let request, let pending): AgentPillContent(request, pending: pending)
         case .quota(let quota): AgentPillContent(quota)
-        case .notification, .music: nil
+        case .notification, .music, .countdown: nil
         }
     }
 
@@ -102,8 +105,8 @@ struct LiveActivityStack<Content: View>: View {
                     ))
             }
         }
-        .animation(.smooth(duration: 0.3), value: clampedIndex)
-        .animation(.smooth(duration: 0.3), value: items.count)
+        .animation(NotchMotion.change, value: clampedIndex)
+        .animation(NotchMotion.change, value: items.count)
         .contentShape(Rectangle())
         // minimumDistance keeps taps (open the notch) and the notch's own
         // vertical pan gestures working — this only claims deliberate
@@ -129,7 +132,7 @@ struct LiveActivityStack<Content: View>: View {
     private func move(by delta: Int) {
         let next = clampedIndex + delta
         guard items.indices.contains(next) else { return }
-        withAnimation(.smooth(duration: 0.3)) { index = next }
+        withAnimation(NotchMotion.change) { index = next }
         if Defaults[.enableHaptics] { haptics.toggle() }
     }
 }

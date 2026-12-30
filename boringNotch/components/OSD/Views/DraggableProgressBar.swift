@@ -90,13 +90,13 @@ public struct DraggableProgressBar: View {
     private func dragGesture(in geo: GeometryProxy) -> some Gesture {
         DragGesture(minimumDistance: 0)
             .onChanged { gesture in
-                withAnimation(.smooth(duration: 0.12)) {
+                withAnimation(NotchMotion.quick) {
                     isDragging = true
                     updateValue(from: gesture.location.x, in: geo.size.width)
                 }
             }
             .onEnded { _ in
-                withAnimation(.smooth(duration: 0.12)) {
+                withAnimation(NotchMotion.quick) {
                     isDragging = false
                 }
             }

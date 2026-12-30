@@ -147,7 +147,8 @@ private struct AgentNoticeModifier: ViewModifier {
                     AgentNoticeRow(notice: notice)
                         .padding(.horizontal, inset)
                         .frame(height: AgentNoticeMetrics.rowHeight)
-                        .transition(.opacity)
+                        .notchEntrance()
+                        .notchExit()
                 }
             }
     }

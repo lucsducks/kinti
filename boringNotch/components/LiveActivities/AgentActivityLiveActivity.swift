@@ -26,18 +26,20 @@ struct AgentPillMetrics: Equatable {
     let closedNotchWidth: CGFloat
     /// Set while a notice needs the notch to be wider than the pill.
     var minimumWidth: CGFloat = 0
+    /// More than usual for something longer than a symbol.
+    var sideWidth: CGFloat = AgentPillMetrics.sideWidth
 
     /// As drawn, including ContentView's padding.
     var totalWidth: CGFloat {
-        max(minimumWidth, closedNotchWidth - Self.notchSlack + 2 * Self.sideWidth)
+        max(minimumWidth, closedNotchWidth - Self.notchSlack + 2 * sideWidth)
     }
 
     /// Layout width of either side, without the padding.
-    var slotWidth: CGFloat { Self.sideWidth - Self.edgePadding }
+    var slotWidth: CGFloat { sideWidth - Self.edgePadding }
     var gapWidth: CGFloat { max(0, totalWidth - 2 * Self.edgePadding - 2 * slotWidth) }
 
     /// Room for content between the shape's edge and the notch.
-    var visibleWidth: CGFloat { Self.sideWidth - Self.edgeCurve }
+    var visibleWidth: CGFloat { sideWidth - Self.edgeCurve }
     /// From the middle of the slot to the middle of what is visible.
     var outwardOffset: CGFloat { (Self.edgePadding - Self.edgeCurve) / 2 }
 
@@ -99,27 +101,24 @@ struct AgentPillContent: Equatable {
     }
 }
 
-struct AgentLiveActivity: View {
-    @EnvironmentObject private var vm: BoringViewModel
-    @Environment(\.closedNotchMinimumWidth) private var minimumWidth
-    let content: AgentPillContent
-
-    private var iconSize: CGFloat { AgentPillMetrics.iconSize(notchHeight: vm.effectiveClosedNotchHeight) }
-    private var textSize: CGFloat { min(iconSize, 12) }
+/// One thing on either side of the hardware's notch, each in the middle of
+/// what is visible there.
+struct NotchPill<Left: View, Right: View>: View {
+    let metrics: AgentPillMetrics
+    let height: CGFloat
+    @ViewBuilder let left: Left
+    @ViewBuilder let right: Right
 
     var body: some View {
-        let metrics = AgentPillMetrics(closedNotchWidth: vm.closedNotchSize.width, minimumWidth: minimumWidth)
         HStack(spacing: 0) {
-            Image(systemName: content.sourceSymbol)
-                .font(.system(size: iconSize, weight: .semibold))
-                .foregroundStyle(.white.opacity(0.92))
+            left
                 .frame(width: metrics.visibleWidth)
                 .offset(x: -metrics.outwardOffset)
                 .frame(width: metrics.slotWidth)
 
             Color.clear.frame(width: metrics.gapWidth)
 
-            badge
+            right
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
                 .padding(.horizontal, 1)
@@ -127,15 +126,41 @@ struct AgentLiveActivity: View {
                 .offset(x: metrics.outwardOffset)
                 .frame(width: metrics.slotWidth)
         }
-        .frame(height: vm.effectiveClosedNotchHeight)
+        .frame(height: height)
+    }
+}
+
+struct AgentLiveActivity: View {
+    @EnvironmentObject private var vm: BoringViewModel
+    @Environment(\.closedNotchMinimumWidth) private var minimumWidth
+    let content: AgentPillContent
+
+    private var iconSize: CGFloat { AgentPillMetrics.iconSize(notchHeight: vm.effectiveClosedNotchHeight) }
+
+    var body: some View {
+        let metrics = AgentPillMetrics(closedNotchWidth: vm.closedNotchSize.width, minimumWidth: minimumWidth)
+        NotchPill(metrics: metrics, height: vm.effectiveClosedNotchHeight) {
+            Image(systemName: content.sourceSymbol)
+                .font(.system(size: iconSize, weight: .semibold))
+                .foregroundStyle(.white.opacity(0.92))
+        } right: {
+            AgentPillBadge(badge: content.badge, iconSize: iconSize)
+        }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(content.description)
         .help(content.description)
     }
+}
 
-    @ViewBuilder
-    private var badge: some View {
-        switch content.badge {
+/// What state it is in, at the right of the pill and in the bubble.
+struct AgentPillBadge: View {
+    let badge: AgentPillContent.Badge
+    let iconSize: CGFloat
+
+    private var textSize: CGFloat { min(iconSize, 12) }
+
+    var body: some View {
+        switch badge {
         case .symbol(let name, let tint):
             Image(systemName: name)
                 .font(.system(size: iconSize, weight: .semibold))
