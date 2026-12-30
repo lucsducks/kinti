@@ -5414,6 +5414,16 @@
         }
       }
     },
+    "Change…" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambiar…"
+          }
+        }
+      }
+    },
     "Changing the app language requires restarting Boring Notch." : {
       "localizations" : {
         "de" : {
@@ -6669,6 +6679,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Elige las apps en Notificaciones"
+          }
+        }
+      }
+    },
+    "Choose the folder of your screenshots" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige la carpeta de tus capturas"
           }
         }
       }
@@ -12825,6 +12845,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Videoyu çevir"
+          }
+        }
+      }
+    },
+    "Folder: %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carpeta: %@"
           }
         }
       }
@@ -23977,6 +24007,16 @@
         }
       }
     },
+    "Put new screenshots on the shelf" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Poner las capturas nuevas en la Bandeja"
+          }
+        }
+      }
+    },
     "Quick Look" : {
       "comment" : "Context menu item: Quick Look",
       "localizations" : {
@@ -26508,6 +26548,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "隱藏劉海模式下圓角自適應縮放"
+          }
+        }
+      }
+    },
+    "Screenshots" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Capturas de pantalla"
           }
         }
       }
@@ -30973,6 +31023,26 @@
         }
       }
     },
+    "The files stay where macOS saves them, also when they leave the shelf. It keeps the last %lld. macOS saves a screenshot once its floating thumbnail is gone." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los archivos se quedan donde macOS los guarda, también cuando salen de la Bandeja. Se muestran las últimas %lld. macOS guarda la captura cuando desaparece su miniatura flotante."
+          }
+        }
+      }
+    },
+    "The folder cannot be read. Choose it again." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se puede leer la carpeta. Elígela otra vez."
+          }
+        }
+      }
+    },
     "The highest one" : {
       "localizations" : {
         "es" : {
@@ -30999,6 +31069,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "El que elegiste (sin datos)"
+          }
+        }
+      }
+    },
+    "This is where macOS saves your screenshots. Confirm it so that Kinti can see the new ones." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aquí guarda macOS tus capturas. Confírmala para que Kinti pueda ver las nuevas."
           }
         }
       }
@@ -33729,6 +33809,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "音量源"
+          }
+        }
+      }
+    },
+    "Watching %@, but macOS now saves them in %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se vigila %1$@, pero macOS ahora las guarda en %2$@"
           }
         }
       }

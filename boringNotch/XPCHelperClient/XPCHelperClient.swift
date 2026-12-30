@@ -506,6 +506,10 @@ extension XPCHelperClient {
         await ask(orElse: false) { $0.showOrcaTerminal(handle, with: $1) }
     }
 
+    func screenshotFolder() async -> String? {
+        await ask(orElse: nil) { service, reply in service.screenshotFolder { reply($0) } }
+    }
+
     /// One question to the helper, and what to go on with if it cannot be reached.
     private func ask<Answer: Sendable>(
         orElse fallback: Answer, _ question: @escaping (any BoringNotchXPCHelperProtocol, @escaping (Answer) -> Void) -> Void

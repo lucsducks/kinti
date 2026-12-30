@@ -212,6 +212,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             NotchAvoidanceController.shared.stopFollowingSetting()
             MeetingNotifier.shared.stop()
             CountdownCenter.shared.stop()
+            ScreenshotShelf.shared.stop()
             windowManager.cleanup()
         }
         BetterDisplayManager.shared.stopObserving()
@@ -312,6 +313,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NotchAvoidanceController.shared.followSetting()
         MeetingNotifier.shared.followSettings()
         CountdownCenter.shared.start()
+        ScreenshotShelf.shared.followSettings()
         QuickNoteController.shared.followShortcut { [weak self] in self?.viewModelUnderPointer }
 
         KeyboardShortcuts.onKeyDown(for: .toggleSneakPeek) { [weak self] in

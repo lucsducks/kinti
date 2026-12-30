@@ -67,6 +67,8 @@ final class BNLunarBrightnessEvent: NSObject, NSSecureCoding {
     func runAgentFeedCommand(_ command: String, module: String, language: String, with reply: @escaping (Int32, String) -> Void)
     /// Shows a folder in the Finder. Replies false unless it is one.
     func showFolder(_ path: String, with reply: @escaping (Bool) -> Void)
+    /// Where macOS saves screenshots, which the sandboxed app cannot read.
+    func screenshotFolder(with reply: @escaping (String) -> Void)
     /// Asks the running Orca to show one of its terminals, and says whether it did.
     func showOrcaTerminal(_ handle: String, with reply: @escaping (Bool) -> Void)
 }

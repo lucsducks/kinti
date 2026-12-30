@@ -72,6 +72,14 @@ class BoringNotchXPCHelper: NSObject, BoringNotchXPCHelperProtocol {
         DispatchQueue.main.async { reply(AgentPlaces.showFolder(path)) }
     }
 
+    @objc func screenshotFolder(with reply: @escaping (String) -> Void) {
+        let domain = "com.apple.screencapture" as CFString
+        CFPreferencesAppSynchronize(domain)
+        let chosen = CFPreferencesCopyAppValue("location" as CFString, domain) as? String ?? ""
+        // The Desktop unless something else was chosen.
+        reply(((chosen.isEmpty ? "~/Desktop" : chosen) as NSString).expandingTildeInPath)
+    }
+
     @objc func showOrcaTerminal(_ handle: String, with reply: @escaping (Bool) -> Void) {
         DispatchQueue.global(qos: .userInitiated).async { reply(AgentPlaces.showOrcaTerminal(handle)) }
     }

@@ -52,6 +52,8 @@ struct ShelfSettingsView: View {
                 Text("General")
             }
 
+            ScreenshotSettingsSection()
+
             Section {
                 HStack {
                     Text("Copies of dropped files")
