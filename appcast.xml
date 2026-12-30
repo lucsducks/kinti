@@ -3,6 +3,47 @@
     <channel>
         <title>Kinti</title>
         <item>
+            <title>1.3.0</title>
+            <pubDate>Wed, 30 Dec 2026 15:45:46 -0500</pubDate>
+            <link>https://github.com/lucsducks/kinti</link>
+            <sparkle:version>277</sparkle:version>
+            <sparkle:shortVersionString>1.3.0</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <description sparkle:format="markdown"><![CDATA[# Kinti 1.3.0
+
+**Un notch más limpio**
+- Cada sección muestra una sola cosa. Los botones pasan a una barrita debajo, siempre en el mismo lugar.
+- Inicio: tu música en grande y una línea con lo pendiente. Agenda y límites tienen ahora su propio espacio.
+- Hoy: tu próxima reunión, con el botón para unirte. Aparece si tienes el calendario encendido.
+- El naranja queda solo para lo que te necesita.
+
+**El notch cerrado te cuenta más con menos**
+- Una línea de luz en el borde muestra el avance de la canción, un agente trabajando, un temporizador o una reunión que se acerca. Si un agente te espera, late en naranja.
+- Se ve una sola actividad, la más urgente, y los avisos llegan de uno en uno.
+- La luz se queda quieta con Reducir movimiento, bajo consumo o batería baja.
+
+**Música**
+- Un video o un estado en el navegador ya no le quita el lugar a Spotify ni a Música, y los botones siguen actuando sobre tu app. Puedes cambiarlo o ignorar apps en Ajustes → Multimedia.
+
+**Agentes**
+- Haz clic en un agente para volver a la app o terminal donde corre. En Terminal, iTerm2 y Orca también se abre su pestaña. Actualiza los módulos en Catálogo para usarlo.
+- Límites de todos los proveedores que tengas activos en CodexBar, y módulos para más agentes.
+- La Mac puede seguir despierta mientras un agente trabaja.
+
+**También nuevo**
+- Una página en Ajustes, «Qué mostrar», para elegir todo lo que aparece en el notch. Lo que ya habías elegido no cambia.
+- Capturas de pantalla en la Bandeja. El archivo original no se mueve ni se borra. Apagado al inicio.
+- Batería de los AirPods y otros audífonos, un momento al conectarlos.
+- Historial del portapapeles en Notas: solo texto y solo en esta Mac. Apagado al inicio; al apagarlo se borra.
+- Botón y atajo para silenciar el micrófono en todas las apps.
+
+**Permisos:** macOS solo los pide si hacen falta: controlar Terminal o tu app de música, la carpeta de tus capturas y leer lo que copias.
+
+Gracias a Ramez Amr Ibrahim (batería) y Pratyush038 (portapapeles), de la comunidad de Boring Notch.
+]]></description>
+            <enclosure url="https://github.com/lucsducks/kinti/releases/download/v1.3.0/Kinti-1.3.0.dmg" length="19322160" type="application/octet-stream" sparkle:edSignature="ywmWB5SW4HriGd2EjrleCjXvXE+pZ/AtgD2oHO8ZDZ2a8EFKXOHn7fT3gSKfKjfOIF5sbMufe0Wq1RzoH2AwCA=="/>
+        </item>
+        <item>
             <title>1.2.0</title>
             <pubDate>Wed, 30 Dec 2026 11:51:44 -0500</pubDate>
             <link>https://github.com/lucsducks/kinti</link>
