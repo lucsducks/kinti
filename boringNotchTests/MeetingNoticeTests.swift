@@ -90,6 +90,19 @@ final class MeetingNoticeTests: XCTestCase {
         afterRestart.stop()
     }
 
+    /// Its line closes beside the notch from ten minutes before.
+    func testItIsUpcomingWhileItIsClose() async {
+        let date = now
+        for (minutes, isClose) in [(12.0, false), (9.9, true), (0, true), (-0.9, true), (-2, false)] {
+            let event = event("a", in: minutes)
+            let notifier = MeetingNotifier(fetch: { _, _ in [event] }, now: { date })
+            await notifier.refresh()
+            XCTAssertEqual(notifier.upcoming != nil, isClose, "\(minutes)")
+            notifier.stop()
+            XCTAssertNil(notifier.upcoming)
+        }
+    }
+
     func testNothingIsReadWhileItIsOff() async {
         Defaults[.meetingNotices] = false
         var reads = 0

@@ -23,6 +23,13 @@ final class MeetingNotifier: ObservableObject {
     /// What is under the notch now.
     @Published private(set) var current: MeetingNotice?
 
+    /// The next one, while it is close. Its line closes beside the notch.
+    @Published private(set) var upcoming: MeetingNotice?
+    /// How long before the start it is close.
+    nonisolated static let approach: TimeInterval = 10 * 60
+    /// It stays this long after the start.
+    private static let grace: TimeInterval = 60
+
     /// How long it stays when nobody touches it.
     static let displayDuration: Duration = .seconds(20)
     /// The calendar is read again after this, even if nothing changed.
@@ -32,6 +39,8 @@ final class MeetingNotifier: ObservableObject {
     private let now: () -> Date
     private var queue: [MeetingNotice] = []
     private let timer = WallClockTimer()
+    private let upcomingTimer = WallClockTimer()
+    private var candidates: [MeetingNotice] = []
     private var foldTask: Task<Void, Never>?
     private var refreshTask: Task<Void, Never>?
     private var cancellables = Set<AnyCancellable>()
@@ -69,6 +78,7 @@ final class MeetingNotifier: ObservableObject {
         refreshTask?.cancel()
         timer.cancel()
         nextLook = nil
+        follow([])
     }
 
     private func refreshSoon() {
@@ -82,11 +92,13 @@ final class MeetingNotifier: ObservableObject {
             nextLook = nil
             queue = []
             dismiss()
+            follow([])
             return
         }
         let date = now()
         let events = await fetch(date.addingTimeInterval(-MeetingNoticePlan.lateLimit), date.addingTimeInterval(MeetingNoticePlan.horizon))
         guard !Task.isCancelled else { return }
+        follow(events)
         let plan = MeetingNoticePlan(
             events: events,
             lead: Double(Defaults[.meetingNoticeLeadMinutes]) * 60,
@@ -104,6 +116,28 @@ final class MeetingNotifier: ObservableObject {
         let next = min(plan.nextDate(after: date) ?? .distantFuture, date.addingTimeInterval(Self.longestWait))
         nextLook = next
         timer.schedule(at: next) { [weak self] in self?.refreshSoon() }
+    }
+
+    // MARK: Coming up
+
+    private func follow(_ events: [EventModel]) {
+        candidates = events.filter(MeetingNoticePlan.isCandidate)
+            .compactMap { event in event.meetingLink.map { MeetingNotice(event, link: $0) } }
+            .sorted { $0.start < $1.start }
+        updateUpcoming()
+    }
+
+    private func updateUpcoming() {
+        let date = now()
+        let next = candidates.first { $0.start.addingTimeInterval(Self.grace) > date }
+        let close = next.flatMap { $0.start.addingTimeInterval(-Self.approach) <= date ? $0 : nil }
+        if close != upcoming { upcoming = close }
+        guard let next else {
+            upcomingTimer.cancel()
+            return
+        }
+        let moment = next.start.addingTimeInterval(close == nil ? -Self.approach : Self.grace)
+        upcomingTimer.schedule(at: moment) { [weak self] in self?.updateUpcoming() }
     }
 
     // MARK: Showing
@@ -150,6 +184,10 @@ final class MeetingNotifier: ObservableObject {
     /// For pictures of made-up data.
     func present(_ notice: MeetingNotice?) {
         current = notice
+    }
+
+    func presentUpcoming(_ notice: MeetingNotice?) {
+        upcoming = notice
     }
     #endif
 }
