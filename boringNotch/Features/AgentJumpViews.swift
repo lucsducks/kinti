@@ -7,7 +7,9 @@
 
 import SwiftUI
 
-/// A row that leads to where its agent runs.
+/// A row that leads to where its agent runs. Not a `Button`, which with its
+/// tooltip takes several times as long to make as the row itself, and the
+/// list makes new ones whenever the order changes.
 struct AgentJumpButton<Label: View>: View {
     let activity: AgentActivity
     let now: Date
@@ -15,23 +17,25 @@ struct AgentJumpButton<Label: View>: View {
     @State private var isHovering = false
 
     var body: some View {
-        Button {
-            Task {
-                // Whatever has to be explained is explained in the Agents tab.
-                if await AgentJump.shared.go(to: activity) != .tab {
-                    withAnimation(NotchMotion.change) { BoringViewCoordinator.shared.currentView = .agents }
-                }
+        label
+            .background(.white.opacity(isHovering ? 0.08 : 0), in: RoundedRectangle(cornerRadius: 6))
+            .contentShape(Rectangle())
+            .onTapGesture(perform: go)
+            .onHover { isHovering = $0 }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(verbatim: "\(AgentStyle.sentence(for: activity)), \(AgentStyle.age(since: activity.updatedAt, now: now))"))
+            .accessibilityHint("Go to where it runs")
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction(.default, go)
+    }
+
+    private func go() {
+        Task {
+            // Whatever has to be explained is explained in the Agents tab.
+            if await AgentJump.shared.go(to: activity) != .tab {
+                withAnimation(NotchMotion.change) { BoringViewCoordinator.shared.currentView = .agents }
             }
-        } label: {
-            label
-                .contentShape(Rectangle())
-                .background(.white.opacity(isHovering ? 0.08 : 0), in: RoundedRectangle(cornerRadius: 6))
         }
-        .buttonStyle(.plain)
-        .onHover { isHovering = $0 }
-        .help("Go to where it runs")
-        .accessibilityLabel(Text(verbatim: "\(AgentStyle.sentence(for: activity)), \(AgentStyle.age(since: activity.updatedAt, now: now))"))
-        .accessibilityHint("Go to where it runs")
     }
 }
 

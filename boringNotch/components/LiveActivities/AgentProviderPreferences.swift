@@ -115,7 +115,7 @@ struct AgentReportedSource: Identifiable, Equatable, Sendable {
     var hasLimit: Bool { limitUpdatedAt != nil }
 
     static func all(in items: [FeedItem]) -> [AgentReportedSource] {
-        var sources: [String: AgentReportedSource] = [:]
+        var sources: [String: AgentReportedSource] = [:], active: Set<String> = []
         func update(_ source: String, _ change: (inout AgentReportedSource) -> Void) {
             let id = AgentProviderCatalog.canonicalID(for: source)
             change(&sources[id, default: AgentReportedSource(id: id)])
@@ -123,7 +123,7 @@ struct AgentReportedSource: Identifiable, Equatable, Sendable {
         for item in items {
             switch item {
             case .activity(let activity):
-                update(activity.source) { $0.hasActivity = true }
+                if active.insert(activity.source).inserted { update(activity.source) { $0.hasActivity = true } }
             case .quota(let quota):
                 update(quota.source) {
                     $0.limits.append(quota)

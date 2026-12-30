@@ -59,9 +59,12 @@ struct AgentHomeZone: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Button(action: showAll) { header.contentShape(Rectangle()) }
-                .buttonStyle(.plain)
+            // A click anywhere but on an agent shows them all.
+            header
+                .accessibilityElement(children: .combine)
                 .accessibilityHint("Show all agents")
+                .accessibilityAddTraits(.isButton)
+                .accessibilityAction(.default, showAll)
                 .padding(.bottom, 5)
             if board.activities.isEmpty {
                 Text("No agents at work")

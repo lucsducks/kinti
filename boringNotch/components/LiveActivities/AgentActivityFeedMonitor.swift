@@ -312,9 +312,12 @@ final class AgentActivityFeedMonitor: ObservableObject {
         }
         let visibility = visibility ?? .current
 
-        let shown = activities.filter { visibility.showsActivity(of: $0.source) }
+        // Asked once per agent, not once per record.
+        let sources = Set(activities.map(\.source))
+        let hidden = sources.filter { !visibility.showsActivity(of: $0) }, silent = sources.filter { !visibility.notifies(about: $0) }
+        let shown = hidden.isEmpty ? activities : activities.filter { !hidden.contains($0.source) }
         let attention = AgentActivityFeed.attentionActivities(
-            from: shown.filter { visibility.notifies(about: $0.source) }, now: now
+            from: silent.isEmpty ? shown : shown.filter { !silent.contains($0.source) }, now: now
         )
         if attention != attentionActivities { attentionActivities = attention }
 
