@@ -225,6 +225,16 @@ final class AudioRouteManager: ObservableObject {
         return ids.filter(hasOutputStreams)
     }
 
+    /// Bluetooth devices that play sound.
+    static func bluetoothOutputs() -> Set<HeadphoneDevice> {
+        Set(fetchOutputDeviceIDs().compactMap { id in
+            guard [kAudioDeviceTransportTypeBluetooth, kAudioDeviceTransportTypeBluetoothLE].contains(transportType(id)),
+                  let uid = stringProperty(id, kAudioDevicePropertyDeviceUID), let name = stringProperty(id, kAudioObjectPropertyName)
+            else { return nil }
+            return HeadphoneDevice(uid: uid, name: name)
+        })
+    }
+
     private static func hasOutputStreams(_ deviceID: AudioDeviceID) -> Bool {
         var address = AudioObjectPropertyAddress(
             mSelector: kAudioDevicePropertyStreams,

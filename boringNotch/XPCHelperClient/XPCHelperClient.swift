@@ -185,11 +185,11 @@ final class XPCHelperClient: NSObject, ObservableObject {
         }
     }
 
-    func airPodsBattery(_ name: String) async -> [String: NSNumber] {
+    func headphoneBattery(name: String, address: String = "") async -> [String: NSNumber] {
         do {
             let service = ensureRemoteService()
             return try await service.withContinuation { proxy, continuation in
-                proxy.airPodsBattery(name) { continuation.resume(returning: $0) }
+                proxy.headphoneBattery(name, address: address) { continuation.resume(returning: $0) }
             }
         } catch {
             lastError = .transport(underlying: error)

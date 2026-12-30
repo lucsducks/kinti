@@ -1498,6 +1498,16 @@
         }
       }
     },
+    "AirPods and other Bluetooth headphones that report it to macOS. Nothing is shown for the rest." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AirPods y otros audífonos Bluetooth que la informan a macOS. Para los demás no se muestra nada."
+          }
+        }
+      }
+    },
     "All Applications" : {
       "localizations" : {
         "es" : {
@@ -5708,6 +5718,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "電池充電中"
+          }
+        }
+      }
+    },
+    "Charging case" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estuche de carga"
           }
         }
       }
@@ -14112,6 +14132,16 @@
         }
       }
     },
+    "Headphones" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Audífonos"
+          }
+        }
+      }
+    },
     "Helper Service Unavailable" : {
       "localizations" : {
         "es" : {
@@ -16803,6 +16833,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "佈局預覽"
+          }
+        }
+      }
+    },
+    "Left earbud" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Audífono izquierdo"
           }
         }
       }
@@ -26476,6 +26516,16 @@
         }
       }
     },
+    "Right earbud" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Audífono derecho"
+          }
+        }
+      }
+    },
     "Scale corner radius for closed notch" : {
       "localizations" : {
         "de" : {
@@ -29633,6 +29683,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mostrar la actividad de %@"
+          }
+        }
+      }
+    },
+    "Show the battery of headphones when they connect" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar la batería de los audífonos al conectarlos"
           }
         }
       }

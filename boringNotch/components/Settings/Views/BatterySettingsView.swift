@@ -22,6 +22,15 @@ struct BatterySettingsView: View {
                 Text("General")
             }
             Section {
+                Defaults.Toggle(key: .headphoneBatteryNotices) {
+                    Text("Show the battery of headphones when they connect")
+                }
+            } header: {
+                Text("Headphones")
+            } footer: {
+                Text("AirPods and other Bluetooth headphones that report it to macOS. Nothing is shown for the rest.")
+            }
+            Section {
                 Defaults.Toggle(key: .showBatteryPercentage) {
                     Text("Show battery percentage")
                 }

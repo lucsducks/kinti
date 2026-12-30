@@ -351,7 +351,7 @@ private struct OutputBatteryLevels: View {
         .task(id: name) {
             levels = [:]
             while !Task.isCancelled {
-                let result = await XPCHelperClient.shared.airPodsBattery(name)
+                let result = await XPCHelperClient.shared.headphoneBattery(name: name)
                 guard !Task.isCancelled else { return }
                 levels = result
                 do { try await Task.sleep(for: .seconds(15)) } catch { return }

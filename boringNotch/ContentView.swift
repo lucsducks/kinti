@@ -40,6 +40,7 @@ struct ContentView: View {
     @ObservedObject private var countdowns = CountdownCenter.shared
     @ObservedObject private var notes = NotesStore.shared
     @ObservedObject private var quickNote = QuickNoteController.shared
+    @ObservedObject private var headphones = HeadphoneBattery.shared
     @State private var agentRowsVersion = 0
     @State private var lastBubbleItem: LiveActivityItem?
 
@@ -222,7 +223,7 @@ struct ContentView: View {
         // What's only there for a moment isn't taken away, nor is a request waiting for an answer.
         guard
             vm.notchState == .closed, card == nil, pendingApproval == nil, !coordinator.helloAnimationRunning,
-            !coordinator.expandingView.show, !coordinator.shouldShowSneakPeek(on: vm.screenUUID)
+            !coordinator.expandingView.show, !coordinator.shouldShowSneakPeek(on: vm.screenUUID), headphones.notice == nil
         else {
             return nil
         }
@@ -315,7 +316,7 @@ struct ContentView: View {
     private var visibleNotice: AgentNotice? {
         guard vm.notchState == .closed, !vm.hideOnClosed, !isNotchHeightZero, !isNotchNarrow,
               !coordinator.helloAnimationRunning, !coordinator.expandingView.show,
-              !coordinator.shouldShowSneakPeek(on: vm.screenUUID), !nowPlayingFallbackNoticeActive
+              !coordinator.shouldShowSneakPeek(on: vm.screenUUID), !nowPlayingFallbackNoticeActive, headphones.notice == nil
         else { return nil }
         return agentFeed.notice
     }
@@ -337,6 +338,7 @@ struct ContentView: View {
         case hello
         case nowPlayingFallback
         case batteryStatus
+        case headphones(HeadphoneNotice)
         case osd(SneakContentType)
         case activities([LiveActivityItem])
         case face
@@ -354,6 +356,7 @@ struct ContentView: View {
         if coordinator.shouldShowSneakPeek(on: vm.screenUUID) {
             return .osd(coordinator.sneakPeekState(for: vm.screenUUID).type)
         }
+        if let notice = headphones.notice, !vm.hideOnClosed, !isNotchHeightZero { return .headphones(notice) }
         if !liveActivities.isEmpty, !vm.hideOnClosed {
             return .activities(liveActivities)
         }
@@ -726,6 +729,10 @@ extension ContentView {
             }
         case .batteryStatus:
             PowerStatusNotice(notchWidth: vm.closedNotchSize.width, height: displayClosedNotchHeight)
+                .notchEntrance()
+                .notchExit()
+        case .headphones(let notice):
+            HeadphoneNoticeView(notice: notice, notchWidth: vm.closedNotchSize.width, height: displayClosedNotchHeight)
                 .notchEntrance()
                 .notchExit()
         case .osd(let type) where type != .music && type != .battery && Defaults[.inlineOSD]:
